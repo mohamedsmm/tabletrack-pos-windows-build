@@ -8,3 +8,9 @@ build/
 .vscode/
 tool/out/
 *.zip
+
+# Logs and dumps never belong in the source
+*.log
+flutter_*.log
+*.orig
+*.rej

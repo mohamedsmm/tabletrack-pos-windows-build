@@ -1,6 +1,5 @@
 version: 1.0.{build}
 image: Visual Studio 2022
-clone_depth: 1
 
 environment:
   FLUTTER_VERSION: 3.50.2

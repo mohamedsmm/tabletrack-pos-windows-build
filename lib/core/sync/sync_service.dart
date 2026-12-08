@@ -49,23 +49,36 @@ class SyncService {
   Stream<void> get changes => _controller.stream;
 
   Future<int> pendingOrders() async {
-    final rows = await (_db.select(_db.offlineOrders)
-          ..where((t) => t.status.equals('pending')))
-        .get();
+    final rows = await (_db.select(
+      _db.offlineOrders,
+    )..where((t) => t.status.equals('pending'))).get();
     return rows.length;
   }
 
   Future<int> pendingAudit() async {
-    final rows = await (_db.select(_db.auditEvents)
-          ..where((t) => t.uploaded.equals(false)))
-        .get();
+    final rows = await (_db.select(
+      _db.auditEvents,
+    )..where((t) => t.uploaded.equals(false))).get();
     return rows.length;
   }
 
+  /// One outbox row by its uuid, so a screen can read what happened to the
+  /// write it just made without holding the object in memory.
+  Future<OutboxEntry?> outboxRow(String uuid) => (_db.select(
+    _db.outboxEntries,
+  )..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+
+  /// Everything the server refused, newest first, with its reason kept.
+  Future<List<OfflineOrder>> failedOrders() =>
+      (_db.select(_db.offlineOrders)
+            ..where((t) => t.status.equals('failed'))
+            ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
+          .get();
+
   Future<int> pendingOutbox() async {
-    final rows = await (_db.select(_db.outboxEntries)
-          ..where((t) => t.status.equals('pending')))
-        .get();
+    final rows = await (_db.select(
+      _db.outboxEntries,
+    )..where((t) => t.status.equals('pending'))).get();
     return rows.length;
   }
 
@@ -79,7 +92,9 @@ class SyncService {
     required String? userName,
     required DateTime createdAt,
   }) async {
-    await _db.into(_db.offlineOrders).insertOnConflictUpdate(
+    await _db
+        .into(_db.offlineOrders)
+        .insertOnConflictUpdate(
           OfflineOrdersCompanion.insert(
             uuid: uuid,
             payload: jsonEncode(payload),
@@ -103,7 +118,9 @@ class SyncService {
     Map<String, dynamic>? details,
     String? clientUuid,
   }) async {
-    await _db.into(_db.auditEvents).insertOnConflictUpdate(
+    await _db
+        .into(_db.auditEvents)
+        .insertOnConflictUpdate(
           AuditEventsCompanion.insert(
             clientUuid: clientUuid ?? _uuid.v4(),
             action: action,
@@ -124,7 +141,9 @@ class SyncService {
     required Map<String, dynamic> payload,
     int? userId,
   }) async {
-    await _db.into(_db.outboxEntries).insertOnConflictUpdate(
+    await _db
+        .into(_db.outboxEntries)
+        .insertOnConflictUpdate(
           OutboxEntriesCompanion.insert(
             uuid: uuid,
             kind: kind,
@@ -147,63 +166,111 @@ class SyncService {
     var failed = 0;
     var sentAudit = 0;
 
+    // Held outside the try so a batch-level refusal (409: the uuid already
+    // belongs to another branch) can be written onto the rows it covers.
+    var pending = <OfflineOrder>[];
     try {
-      final pending = await (_db.select(_db.offlineOrders)
-            ..where((t) => t.status.equals('pending'))
-            ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
-            ..limit(50))
-          .get();
+      pending =
+          await (_db.select(_db.offlineOrders)
+                ..where((t) => t.status.equals('pending'))
+                ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
+                ..limit(50))
+              .get();
 
       if (pending.isNotEmpty) {
-        final body = {
-          'orders': [
-            for (final row in pending)
-              {
-                'uuid': row.uuid,
-                'created_at': row.createdAt.toIso8601String(),
-                'payload': jsonDecode(row.payload),
-                if (row.paymentJson != null) 'payment': jsonDecode(row.paymentJson!),
-                'offline_approved_by': null,
+        // `order_type` is required on create and the sync route runs the same
+        // check, so an order that lacks it is refused here with a message
+        // instead of being sent to fail on the server.
+        final ready = <Map<String, dynamic>>[];
+        for (final row in pending) {
+          final payload = Map<String, dynamic>.from(
+            jsonDecode(row.payload) as Map,
+          );
+          final type = payload['order_type'];
+          if (type is! String || type.trim().isEmpty) {
+            await (_db.update(
+              _db.offlineOrders,
+            )..where((t) => t.uuid.equals(row.uuid))).write(
+              const OfflineOrdersCompanion(
+                status: Value('failed'),
+                lastError: Value(
+                  'الأوردر ناقص نوع الأوردر (صالة / توصيل / استلام) — اترفض على الجهاز قبل ما يتبعت للسيرفر.',
+                ),
+              ),
+            );
+            continue;
+          }
+          ready.add({
+            'uuid': row.uuid,
+            'created_at': row.createdAt.toIso8601String(),
+            'payload': payload,
+            if (row.paymentJson != null)
+              'payment': jsonDecode(row.paymentJson!),
+            'offline_approved_by': null,
+          });
+        }
+        if (ready.isNotEmpty) {
+          final body = {'orders': ready};
+          final response = await _api.post('/pos/sync/orders', body: body);
+          // Results come back per order, keyed by the uuid we sent. Never trust
+          // the array order: a batch that comes back shuffled must not mark the
+          // wrong order as synced.
+          final results = _asList(response);
+          final byUuid = <String, Map<String, dynamic>>{};
+          for (final item in results) {
+            if (item is Map && item['uuid'] != null) {
+              byUuid[item['uuid'].toString()] = Map<String, dynamic>.from(item);
+            }
+          }
+          for (final row in pending) {
+            final result = byUuid[row.uuid] ?? const <String, dynamic>{};
+            final status = result['status']?.toString();
+            final orderId = (result['order_id'] as num?)?.toInt();
+            if (status == 'created' || status == 'duplicate') {
+              if (status == 'created') {
+                created++;
+              } else {
+                duplicate++;
               }
-          ],
-        };
-        final response = await _api.post('/pos/sync/orders', body: body);
-        final results = _asList(response);
-        for (var i = 0; i < pending.length; i++) {
-          final row = pending[i];
-          final result = i < results.length && results[i] is Map
-              ? Map<String, dynamic>.from(results[i] as Map)
-              : const <String, dynamic>{};
-          final status = result['status']?.toString();
-          if (status == 'created') {
-            created++;
-            await (_db.update(_db.offlineOrders)
-                  ..where((t) => t.uuid.equals(row.uuid)))
-                .write(OfflineOrdersCompanion(
-              status: const Value('synced'),
-              orderId: Value((result['order_id'] as num?)?.toInt()),
-            ));
-          } else if (status == 'duplicate') {
-            duplicate++;
-            await (_db.update(_db.offlineOrders)
-                  ..where((t) => t.uuid.equals(row.uuid)))
-                .write(OfflineOrdersCompanion(
-              status: const Value('synced'),
-              orderId: Value((result['order_id'] as num?)?.toInt()),
-            ));
-          } else {
-            failed++;
-            await (_db.update(_db.offlineOrders)
-                  ..where((t) => t.uuid.equals(row.uuid)))
-                .write(const OfflineOrdersCompanion(status: Value('failed')));
+              await (_db.update(
+                _db.offlineOrders,
+              )..where((t) => t.uuid.equals(row.uuid))).write(
+                OfflineOrdersCompanion(
+                  status: const Value('synced'),
+                  orderId: Value(orderId),
+                  lastError: const Value(null),
+                ),
+              );
+            } else {
+              // 'failed', or no answer for this uuid at all.
+              failed++;
+              final reason =
+                  (result['message'] ?? result['error'] ?? result['reason'])
+                      ?.toString();
+              await (_db.update(
+                _db.offlineOrders,
+              )..where((t) => t.uuid.equals(row.uuid))).write(
+                OfflineOrdersCompanion(
+                  status: const Value('failed'),
+                  lastError: Value(
+                    reason == null || reason.trim().isEmpty
+                        ? (status == null
+                              ? 'السيرفر مردّش على الأوردر ده في الدفعة.'
+                              : 'رفض السيرفر الأوردر من غير رسالة.')
+                        : reason,
+                  ),
+                ),
+              );
+            }
           }
         }
       }
 
-      final events = await (_db.select(_db.auditEvents)
-            ..where((t) => t.uploaded.equals(false))
-            ..limit(100))
-          .get();
+      final events =
+          await (_db.select(_db.auditEvents)
+                ..where((t) => t.uploaded.equals(false))
+                ..limit(100))
+              .get();
       if (events.isNotEmpty) {
         final body = {
           'events': [
@@ -217,34 +284,55 @@ class SyncService {
                 'approved_by': e.approvedBy,
                 'needs_review': e.needsReview,
                 if (e.details != null) 'details': jsonDecode(e.details!),
-              }
+              },
           ],
         };
         await _api.post('/pos/audit-logs', body: body, withMachine: true);
         sentAudit = events.length;
-        await (_db.update(_db.auditEvents)..where((t) => t.uploaded.equals(false)))
+        await (_db.update(_db.auditEvents)
+              ..where((t) => t.uploaded.equals(false)))
             .write(const AuditEventsCompanion(uploaded: Value(true)));
       }
 
       // Simple outbox entries (payments, cash movements) go one by one.
-      final queued = await (_db.select(_db.outboxEntries)
-            ..where((t) => t.status.equals('pending'))
-            ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
-            ..limit(50))
-          .get();
+      final queued =
+          await (_db.select(_db.outboxEntries)
+                ..where((t) => t.status.equals('pending'))
+                ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
+                ..limit(50))
+              .get();
       for (final entry in queued) {
         try {
-          await _api.post(_pathFor(entry.kind), body: jsonDecode(entry.payload));
-          await (_db.update(_db.outboxEntries)..where((t) => t.id.equals(entry.id)))
-              .write(const OutboxEntriesCompanion(status: Value('sent')));
+          final payload = Map<String, dynamic>.from(
+            jsonDecode(entry.payload) as Map,
+          );
+          final reply = await _api.post(
+            _pathFor(entry.kind, payload),
+            body: payload,
+          );
+          await (_db.update(
+            _db.outboxEntries,
+          )..where((t) => t.id.equals(entry.id))).write(
+            OutboxEntriesCompanion(
+              status: const Value('sent'),
+              // The screen reads what the server decided from here, so it never
+              // recomputes money or guesses the next allowed statuses.
+              responseJson: Value(
+                reply is Map || reply is List ? jsonEncode(reply) : null,
+              ),
+            ),
+          );
         } on ApiException catch (error) {
           if (error.isOffline) rethrow;
-          await (_db.update(_db.outboxEntries)..where((t) => t.id.equals(entry.id)))
-              .write(OutboxEntriesCompanion(
-            status: const Value('failed'),
-            attempts: Value(entry.attempts + 1),
-            lastError: Value(error.message),
-          ));
+          await (_db.update(
+            _db.outboxEntries,
+          )..where((t) => t.id.equals(entry.id))).write(
+            OutboxEntriesCompanion(
+              status: const Value('failed'),
+              attempts: Value(entry.attempts + 1),
+              lastError: Value(error.message),
+            ),
+          );
         }
       }
 
@@ -259,16 +347,37 @@ class SyncService {
       );
     } on ApiException catch (error) {
       online = !error.isOffline;
+      // 409 is a real refusal, not a duplicate: the same uuid is already used
+      // on another branch. Keep the reason and stop retrying it in a loop.
+      if (error.statusCode == 409 && pending.isNotEmpty) {
+        for (final row in pending) {
+          await (_db.update(
+            _db.offlineOrders,
+          )..where((t) => t.uuid.equals(row.uuid))).write(
+            OfflineOrdersCompanion(
+              status: const Value('failed'),
+              lastError: Value(error.message),
+            ),
+          );
+        }
+      }
       _controller.add(null);
-      return SyncOutcome(error: error.message, online: online);
+      return SyncOutcome(
+        error: error.message,
+        failed: error.statusCode == 409 ? pending.length : 0,
+        online: online,
+      );
     }
   }
 
-  String _pathFor(String kind) => switch (kind) {
-        'payment' => '/pos/orders/0/pay',
-        'audit' => '/pos/audit-logs',
-        _ => '/pos/orders',
-      };
+  /// The route an outbox row belongs to. A payment carries the order it settles
+  /// in its own payload, so it never lands on a placeholder order.
+  String _pathFor(String kind, Map<String, dynamic> payload) => switch (kind) {
+    'payment' => '/pos/orders/${payload['order_id'] ?? payload['id']}/pay',
+    'audit' => '/pos/audit-logs',
+    'kot' => '/pos/orders/${payload['order_id']}/kot',
+    _ => '/pos/orders',
+  };
 
   List<dynamic> _asList(dynamic value) {
     if (value is List) return value;

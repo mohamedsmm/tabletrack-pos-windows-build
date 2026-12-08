@@ -78,24 +78,62 @@ class RefundListView extends StatelessWidget {
                               children: [
                                 Row(
                                   children: [
-                                    Text(order.displayNumber,
-                                        style: T.label.copyWith(color: p.t1)),
-                                    const Spacer(),
-                                    Text(
-                                      '${order.orderTypeName ?? 'صالة'}${order.tableName != null ? ' · طاولة ${order.tableName}' : ''}',
-                                      style: T.tiny.copyWith(color: p.t4),
+                                    if (order.createdAt != null)
+                                      Text(
+                                        '${order.createdAt!.hour.toString().padLeft(2, '0')}:${order.createdAt!.minute.toString().padLeft(2, '0')}',
+                                        style: T.tiny.copyWith(
+                                            color: p.t4, fontSize: 10.5),
+                                      ),
+                                    const SizedBox(width: 6),
+                                    Expanded(
+                                      child: Text(
+                                        '${order.orderTypeName ?? 'صالة'}${order.tableName != null ? ' · طاولة ${order.tableName}' : ''}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: T.tiny.copyWith(
+                                            color: p.t4, fontSize: 10.5),
+                                      ),
                                     ),
+                                    const SizedBox(width: 6),
+                                    Text('#${order.orderNumber}',
+                                        style: T.label.copyWith(
+                                            color: p.t1, fontSize: 12.5)),
                                   ],
                                 ),
                                 const SizedBox(height: 6),
                                 Text(order.customerName ?? 'بدون اسم',
-                                    style: T.small.copyWith(color: p.t2)),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: T.label.copyWith(
+                                        color: p.t1,
+                                        fontSize: 12.5,
+                                        fontWeight: FontWeight.w700)),
+                                if (order.items.isNotEmpty) ...[
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    order.items
+                                        .take(3)
+                                        .map((line) =>
+                                            '${line.name} ${line.quantity}×')
+                                        .join('، '),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: T.tiny.copyWith(
+                                        color: p.t4, fontSize: 10.5),
+                                  ),
+                                ],
                                 const Spacer(),
                                 Row(
                                   children: [
                                     MoneyText(order.total,
                                         style: T.money.copyWith(fontSize: 15), symbol: true),
                                     const Spacer(),
+                                    Text(
+                                      order.isPaid ? 'نقدًا + بطاقة' : 'نقدًا',
+                                      style: T.tiny.copyWith(
+                                          color: p.t4, fontSize: 10),
+                                    ),
+                                    const SizedBox(width: 6),
                                     StatusPill(
                                       label: order.isPaid ? 'مدفوع' : 'غير مدفوع',
                                       tone: order.isPaid ? PillTone.good : PillTone.neutral,
@@ -126,6 +164,40 @@ class RefundPanel extends StatefulWidget {
 }
 
 class _RefundPanelState extends State<RefundPanel> {
+
+  Widget _chip(Palette p, String label, bool active, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+          decoration: BoxDecoration(
+            color: active ? p.w06 : p.card,
+            borderRadius: BorderRadius.circular(R.chip),
+            border: Border.all(color: active ? p.w14 : p.w06),
+          ),
+          child: Text(label,
+              style: T.tiny.copyWith(
+                  color: active ? p.t1 : p.t3,
+                  fontSize: 11.5,
+                  fontWeight: active ? FontWeight.w700 : FontWeight.w500)),
+        ),
+      ),
+    );
+  }
+
+  Money get _itemsTotal {
+    final order = widget.order;
+    if (order == null) return Money.zero;
+    var minor = 0;
+    for (final line in order.items) {
+      final quantity = _quantities[line.id] ?? 0;
+      if (quantity > 0) minor += line.price.minor * quantity;
+    }
+    return Money(minor);
+  }
+
   final Map<int, int> _quantities = {};
   int? _reasonId;
   String _method = 'cash';
@@ -186,12 +258,11 @@ class _RefundPanelState extends State<RefundPanel> {
                         runSpacing: 6,
                         children: [
                           for (final reason in widget.reasons)
-                            SoftButton(
-                              label: reason.reason,
-                              height: 34,
-                              fontSize: 12,
-                              active: _reasonId == reason.id,
-                              onTap: () => setState(() => _reasonId = reason.id),
+                            _chip(
+                              p,
+                              reason.reason,
+                              _reasonId == reason.id,
+                              () => setState(() => _reasonId = reason.id),
                             ),
                         ],
                       ),
@@ -200,24 +271,18 @@ class _RefundPanelState extends State<RefundPanel> {
                       const SizedBox(height: 8),
                       Row(
                         children: [
-                          Expanded(
-                            child: SoftButton(
-                              label: 'نقدًا من الدرج',
-                              height: 40,
-                              fontSize: 12.5,
-                              active: _method == 'cash',
-                              onTap: () => setState(() => _method = 'cash'),
-                            ),
+                          _chip(
+                            p,
+                            'نقدًا من الدرج',
+                            _method == 'cash',
+                            () => setState(() => _method = 'cash'),
                           ),
                           const SizedBox(width: 8),
-                          Expanded(
-                            child: SoftButton(
-                              label: 'نفس طريقة الدفع',
-                              height: 40,
-                              fontSize: 12.5,
-                              active: _method == 'original',
-                              onTap: () => setState(() => _method = 'original'),
-                            ),
+                          _chip(
+                            p,
+                            'نفس طريقة الدفع',
+                            _method == 'original',
+                            () => setState(() => _method = 'original'),
                           ),
                         ],
                       ),
@@ -228,6 +293,26 @@ class _RefundPanelState extends State<RefundPanel> {
                 CardBox(
                   child: Column(
                     children: [
+                      Row(
+                        children: [
+                          Text('الأصناف المرتجعة',
+                              style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                          const Spacer(),
+                          Num(_itemsTotal.format(),
+                              style: T.tiny.copyWith(color: p.t2, fontSize: 11.5)),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Text('الخدمة والضريبة بنفس النسبة',
+                              style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                          const Spacer(),
+                          Text('—',
+                              style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
                       Row(
                         children: [
                           Text('إجمالي المرتجع', style: T.label.copyWith(color: p.t1)),
@@ -248,13 +333,27 @@ class _RefundPanelState extends State<RefundPanel> {
                   ),
                 ),
                 const SizedBox(height: 10),
-                PrimaryButton(
-                  label: 'طلب موافقة المدير',
-                  height: 52,
-                  expand: true,
-                  enabled: _reasonId != null && _quantities.values.any((q) => q > 0),
-                  onTap: () {},
-                ),
+                if (_reasonId != null && _quantities.values.any((q) => q > 0))
+                  PrimaryButton(
+                    label: 'طلب موافقة المدير',
+                    height: 52,
+                    expand: true,
+                    onTap: () {},
+                  )
+                else
+                  Container(
+                    height: 52,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: p.w06,
+                      borderRadius: BorderRadius.circular(R.chip),
+                    ),
+                    child: Text('طلب موافقة المدير',
+                        style: T.label.copyWith(
+                            color: p.t4,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700)),
+                  ),
                 const SizedBox(height: 6),
                 Text(
                   'يُسجّل المرتجع باسم الكاشير والمدير ويظهر في تقرير الوردية.',

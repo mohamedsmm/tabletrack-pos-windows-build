@@ -3,7 +3,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/money.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/widgets.dart';
 import '../../catalog/domain/models.dart';
+import '../../orders/data/orders_repository.dart';
+import '../../orders/domain/models.dart';
+import '../../receipt/controllers/print_controller.dart';
 import '../controllers/sale_controller.dart';
 import 'item_dialog.dart';
 import 'main_view.dart';
@@ -95,8 +100,11 @@ class MainScreen extends ConsumerWidget {
       order = await controller.submit(action: 'bill');
       if (order == null || order.id == 0) {
         if (!context.mounted) return;
+        // The server's own reason beats a generic line: the cashier needs to
+        // know what is blocking the order, not that something did.
+        final sale = ref.read(saleProvider);
         ref.read(noticeProvider.notifier).show(
-              ref.read(saleProvider).info ?? 'تعذّر حفظ الطلب قبل الدفع.',
+              sale.error ?? sale.info ?? 'تعذّر حفظ الطلب قبل الدفع.',
               isError: true,
             );
         return;
@@ -105,7 +113,9 @@ class MainScreen extends ConsumerWidget {
     if (!context.mounted) return;
     final result = await showDialog<({Money amount, String method})>(
       context: context,
-      builder: (_) => PayDialog(total: order!.total, paid: order.amountPaid),
+      builder: (dialogContext) {
+    return PayDialog(total: order!.total, paid: order.amountPaid);
+      },
     );
     if (result == null) return;
     final ok = await controller.pay(
@@ -115,12 +125,46 @@ class MainScreen extends ConsumerWidget {
     );
     if (!context.mounted) return;
     if (ok) {
-      ref.read(noticeProvider.notifier).show('تم تسجيل الدفع.', isSuccess: true);
+      final printer = await _printReceipt(ref, order!.id);
+      final paymentId = await OrdersRepository(
+        ref.read(servicesProvider).api,
+      ).paymentId(order!.id);
+      final receipt = controller.lastReceipt;
+      if (context.mounted) {
+        await showDialog<void>(
+          context: context,
+          builder: (_) => _PaymentDone(
+            orderNumber: order!.orderNumber,
+            paymentId: paymentId,
+            paid: receipt?.paid,
+            change: receipt?.change,
+            tableFreed: receipt?.tableFreed ?? false,
+            printer: printer,
+          ),
+        );
+      }
       controller.finishOrder();
     }
   }
 
+  /// The receipt is printed from the order as the server now holds it, so the
+  /// paid amount and the balance on paper match what was just taken.
+  Future<String?> _printReceipt(WidgetRef ref, int orderId) async {
+    final services = ref.read(servicesProvider);
+    PosOrder paid;
+    try {
+      paid = await OrdersRepository(services.api).get(orderId);
+    } catch (error) {
+      return 'تم الدفع، لكن تعذّر قراءة الطلب لطباعة الفاتورة.';
+    }
+    return ref.read(printControllerProvider).customerReceipt(paid);
+  }
+
   Future<void> _openTablePicker(BuildContext context, WidgetRef ref) async {
+    if (ref.read(saleProvider).tables.isEmpty) {
+      await ref.read(saleProvider.notifier).refreshTables();
+    }
+    if (!context.mounted) return;
     final tables = ref.read(saleProvider).tables;
     final picked = await showDialog<dynamic>(
       context: context,
@@ -129,5 +173,87 @@ class MainScreen extends ConsumerWidget {
     if (picked != null) {
       ref.read(saleProvider.notifier).setTable(picked as dynamic);
     }
+  }
+}
+
+
+/// What the cashier reads back to the customer: what was taken, what goes back,
+/// the order number and whether the table is free again, all from the server's
+/// own payment reply. The printer's state is a line under the numbers, never a
+/// replacement for them.
+class _PaymentDone extends StatelessWidget {
+  const _PaymentDone({
+    required this.orderNumber,
+    required this.paymentId,
+    required this.paid,
+    required this.change,
+    required this.tableFreed,
+    this.printer,
+  });
+
+  final String orderNumber;
+  final int? paymentId;
+  final Money? paid;
+  final Money? change;
+  final bool tableFreed;
+  final String? printer;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    Widget row(String label, Widget value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Text(label, style: T.small.copyWith(color: p.t4)),
+          const Spacer(),
+          value,
+        ],
+      ),
+    );
+    Widget money(Money? value) => value == null
+        ? Text('بانتظار السيرفر', style: T.small.copyWith(color: p.t4))
+        : MoneyText(value, style: T.money, symbol: true);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: SizedBox(
+        width: 400,
+        child: Panel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('تم التحصيل', style: T.h2.copyWith(color: p.t1)),
+              const SizedBox(height: 10),
+              row(
+                'رقم الأوردر',
+                Text(orderNumber, style: T.money.copyWith(color: p.t1)),
+              ),
+              if (paymentId != null)
+                row(
+                  'رقم العملية',
+                  Text('$paymentId', style: T.money.copyWith(color: p.t1)),
+                ),
+              row('المدفوع', money(paid)),
+              row('الباقي', money(change)),
+              if (tableFreed)
+                row('الطاولة', Text('اتحررت', style: T.small.copyWith(color: p.good))),
+              if (printer != null) ...[
+                const SizedBox(height: 10),
+                Text(printer!, style: T.tiny.copyWith(color: p.bad)),
+              ],
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: 'تم',
+                height: 52,
+                expand: true,
+                onTap: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }

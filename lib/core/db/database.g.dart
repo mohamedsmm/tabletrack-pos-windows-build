@@ -1393,6 +1393,17 @@ class $OutboxEntriesTable extends OutboxEntries
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _responseJsonMeta = const VerificationMeta(
+    'responseJson',
+  );
+  @override
+  late final GeneratedColumn<String> responseJson = GeneratedColumn<String>(
+    'response_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
   @override
   late final GeneratedColumn<int> userId = GeneratedColumn<int>(
@@ -1412,6 +1423,7 @@ class $OutboxEntriesTable extends OutboxEntries
     status,
     attempts,
     lastError,
+    responseJson,
     userId,
   ];
   @override
@@ -1479,6 +1491,15 @@ class $OutboxEntriesTable extends OutboxEntries
         lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
       );
     }
+    if (data.containsKey('response_json')) {
+      context.handle(
+        _responseJsonMeta,
+        responseJson.isAcceptableOrUnknown(
+          data['response_json']!,
+          _responseJsonMeta,
+        ),
+      );
+    }
     if (data.containsKey('user_id')) {
       context.handle(
         _userIdMeta,
@@ -1530,6 +1551,10 @@ class $OutboxEntriesTable extends OutboxEntries
         DriftSqlType.string,
         data['${effectivePrefix}last_error'],
       ),
+      responseJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}response_json'],
+      ),
       userId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}user_id'],
@@ -1552,6 +1577,11 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
   final String status;
   final int attempts;
   final String? lastError;
+
+  /// The server's reply for this write, kept so the screen can show what the
+  /// server decided (change due, the new allowed-next lists) without asking
+  /// again and without recomputing money on the device.
+  final String? responseJson;
   final int? userId;
   const OutboxEntry({
     required this.id,
@@ -1562,6 +1592,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     required this.status,
     required this.attempts,
     this.lastError,
+    this.responseJson,
     this.userId,
   });
   @override
@@ -1576,6 +1607,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     map['attempts'] = Variable<int>(attempts);
     if (!nullToAbsent || lastError != null) {
       map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || responseJson != null) {
+      map['response_json'] = Variable<String>(responseJson);
     }
     if (!nullToAbsent || userId != null) {
       map['user_id'] = Variable<int>(userId);
@@ -1595,6 +1629,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       lastError: lastError == null && nullToAbsent
           ? const Value.absent()
           : Value(lastError),
+      responseJson: responseJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responseJson),
       userId: userId == null && nullToAbsent
           ? const Value.absent()
           : Value(userId),
@@ -1615,6 +1652,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       status: serializer.fromJson<String>(json['status']),
       attempts: serializer.fromJson<int>(json['attempts']),
       lastError: serializer.fromJson<String?>(json['lastError']),
+      responseJson: serializer.fromJson<String?>(json['responseJson']),
       userId: serializer.fromJson<int?>(json['userId']),
     );
   }
@@ -1630,6 +1668,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       'status': serializer.toJson<String>(status),
       'attempts': serializer.toJson<int>(attempts),
       'lastError': serializer.toJson<String?>(lastError),
+      'responseJson': serializer.toJson<String?>(responseJson),
       'userId': serializer.toJson<int?>(userId),
     };
   }
@@ -1643,6 +1682,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     String? status,
     int? attempts,
     Value<String?> lastError = const Value.absent(),
+    Value<String?> responseJson = const Value.absent(),
     Value<int?> userId = const Value.absent(),
   }) => OutboxEntry(
     id: id ?? this.id,
@@ -1653,6 +1693,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     status: status ?? this.status,
     attempts: attempts ?? this.attempts,
     lastError: lastError.present ? lastError.value : this.lastError,
+    responseJson: responseJson.present ? responseJson.value : this.responseJson,
     userId: userId.present ? userId.value : this.userId,
   );
   OutboxEntry copyWithCompanion(OutboxEntriesCompanion data) {
@@ -1665,6 +1706,9 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
       status: data.status.present ? data.status.value : this.status,
       attempts: data.attempts.present ? data.attempts.value : this.attempts,
       lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      responseJson: data.responseJson.present
+          ? data.responseJson.value
+          : this.responseJson,
       userId: data.userId.present ? data.userId.value : this.userId,
     );
   }
@@ -1680,6 +1724,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
           ..write('status: $status, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
+          ..write('responseJson: $responseJson, ')
           ..write('userId: $userId')
           ..write(')'))
         .toString();
@@ -1695,6 +1740,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
     status,
     attempts,
     lastError,
+    responseJson,
     userId,
   );
   @override
@@ -1709,6 +1755,7 @@ class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
           other.status == this.status &&
           other.attempts == this.attempts &&
           other.lastError == this.lastError &&
+          other.responseJson == this.responseJson &&
           other.userId == this.userId);
 }
 
@@ -1721,6 +1768,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
   final Value<String> status;
   final Value<int> attempts;
   final Value<String?> lastError;
+  final Value<String?> responseJson;
   final Value<int?> userId;
   const OutboxEntriesCompanion({
     this.id = const Value.absent(),
@@ -1731,6 +1779,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
     this.status = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.responseJson = const Value.absent(),
     this.userId = const Value.absent(),
   });
   OutboxEntriesCompanion.insert({
@@ -1742,6 +1791,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
     this.status = const Value.absent(),
     this.attempts = const Value.absent(),
     this.lastError = const Value.absent(),
+    this.responseJson = const Value.absent(),
     this.userId = const Value.absent(),
   }) : uuid = Value(uuid),
        kind = Value(kind),
@@ -1756,6 +1806,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
     Expression<String>? status,
     Expression<int>? attempts,
     Expression<String>? lastError,
+    Expression<String>? responseJson,
     Expression<int>? userId,
   }) {
     return RawValuesInsertable({
@@ -1767,6 +1818,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
       if (status != null) 'status': status,
       if (attempts != null) 'attempts': attempts,
       if (lastError != null) 'last_error': lastError,
+      if (responseJson != null) 'response_json': responseJson,
       if (userId != null) 'user_id': userId,
     });
   }
@@ -1780,6 +1832,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
     Value<String>? status,
     Value<int>? attempts,
     Value<String?>? lastError,
+    Value<String?>? responseJson,
     Value<int?>? userId,
   }) {
     return OutboxEntriesCompanion(
@@ -1791,6 +1844,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
       status: status ?? this.status,
       attempts: attempts ?? this.attempts,
       lastError: lastError ?? this.lastError,
+      responseJson: responseJson ?? this.responseJson,
       userId: userId ?? this.userId,
     );
   }
@@ -1822,6 +1876,9 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
     if (lastError.present) {
       map['last_error'] = Variable<String>(lastError.value);
     }
+    if (responseJson.present) {
+      map['response_json'] = Variable<String>(responseJson.value);
+    }
     if (userId.present) {
       map['user_id'] = Variable<int>(userId.value);
     }
@@ -1839,6 +1896,7 @@ class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
           ..write('status: $status, ')
           ..write('attempts: $attempts, ')
           ..write('lastError: $lastError, ')
+          ..write('responseJson: $responseJson, ')
           ..write('userId: $userId')
           ..write(')'))
         .toString();
@@ -1936,6 +1994,17 @@ class $OfflineOrdersTable extends OfflineOrders
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
   @override
   late final GeneratedColumn<int> userId = GeneratedColumn<int>(
@@ -1966,6 +2035,7 @@ class $OfflineOrdersTable extends OfflineOrders
     status,
     orderId,
     realNumber,
+    lastError,
     userId,
     userName,
   ];
@@ -2040,6 +2110,12 @@ class $OfflineOrdersTable extends OfflineOrders
         realNumber.isAcceptableOrUnknown(data['real_number']!, _realNumberMeta),
       );
     }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
     if (data.containsKey('user_id')) {
       context.handle(
         _userIdMeta,
@@ -2093,6 +2169,10 @@ class $OfflineOrdersTable extends OfflineOrders
         DriftSqlType.string,
         data['${effectivePrefix}real_number'],
       ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
       userId: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}user_id'],
@@ -2119,6 +2199,10 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
   final String status;
   final int? orderId;
   final String? realNumber;
+
+  /// The server's own refusal text when a sync is rejected (422 and friends).
+  /// A failed order keeps its reason, so the cashier sees why it did not go up.
+  final String? lastError;
   final int? userId;
   final String? userName;
   const OfflineOrder({
@@ -2130,6 +2214,7 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
     required this.status,
     this.orderId,
     this.realNumber,
+    this.lastError,
     this.userId,
     this.userName,
   });
@@ -2149,6 +2234,9 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
     }
     if (!nullToAbsent || realNumber != null) {
       map['real_number'] = Variable<String>(realNumber);
+    }
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
     }
     if (!nullToAbsent || userId != null) {
       map['user_id'] = Variable<int>(userId);
@@ -2175,6 +2263,9 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
       realNumber: realNumber == null && nullToAbsent
           ? const Value.absent()
           : Value(realNumber),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
       userId: userId == null && nullToAbsent
           ? const Value.absent()
           : Value(userId),
@@ -2198,6 +2289,7 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
       status: serializer.fromJson<String>(json['status']),
       orderId: serializer.fromJson<int?>(json['orderId']),
       realNumber: serializer.fromJson<String?>(json['realNumber']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
       userId: serializer.fromJson<int?>(json['userId']),
       userName: serializer.fromJson<String?>(json['userName']),
     );
@@ -2214,6 +2306,7 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
       'status': serializer.toJson<String>(status),
       'orderId': serializer.toJson<int?>(orderId),
       'realNumber': serializer.toJson<String?>(realNumber),
+      'lastError': serializer.toJson<String?>(lastError),
       'userId': serializer.toJson<int?>(userId),
       'userName': serializer.toJson<String?>(userName),
     };
@@ -2228,6 +2321,7 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
     String? status,
     Value<int?> orderId = const Value.absent(),
     Value<String?> realNumber = const Value.absent(),
+    Value<String?> lastError = const Value.absent(),
     Value<int?> userId = const Value.absent(),
     Value<String?> userName = const Value.absent(),
   }) => OfflineOrder(
@@ -2239,6 +2333,7 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
     status: status ?? this.status,
     orderId: orderId.present ? orderId.value : this.orderId,
     realNumber: realNumber.present ? realNumber.value : this.realNumber,
+    lastError: lastError.present ? lastError.value : this.lastError,
     userId: userId.present ? userId.value : this.userId,
     userName: userName.present ? userName.value : this.userName,
   );
@@ -2258,6 +2353,7 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
       realNumber: data.realNumber.present
           ? data.realNumber.value
           : this.realNumber,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
       userId: data.userId.present ? data.userId.value : this.userId,
       userName: data.userName.present ? data.userName.value : this.userName,
     );
@@ -2274,6 +2370,7 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
           ..write('status: $status, ')
           ..write('orderId: $orderId, ')
           ..write('realNumber: $realNumber, ')
+          ..write('lastError: $lastError, ')
           ..write('userId: $userId, ')
           ..write('userName: $userName')
           ..write(')'))
@@ -2290,6 +2387,7 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
     status,
     orderId,
     realNumber,
+    lastError,
     userId,
     userName,
   );
@@ -2305,6 +2403,7 @@ class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
           other.status == this.status &&
           other.orderId == this.orderId &&
           other.realNumber == this.realNumber &&
+          other.lastError == this.lastError &&
           other.userId == this.userId &&
           other.userName == this.userName);
 }
@@ -2318,6 +2417,7 @@ class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
   final Value<String> status;
   final Value<int?> orderId;
   final Value<String?> realNumber;
+  final Value<String?> lastError;
   final Value<int?> userId;
   final Value<String?> userName;
   final Value<int> rowid;
@@ -2330,6 +2430,7 @@ class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
     this.status = const Value.absent(),
     this.orderId = const Value.absent(),
     this.realNumber = const Value.absent(),
+    this.lastError = const Value.absent(),
     this.userId = const Value.absent(),
     this.userName = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2343,6 +2444,7 @@ class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
     this.status = const Value.absent(),
     this.orderId = const Value.absent(),
     this.realNumber = const Value.absent(),
+    this.lastError = const Value.absent(),
     this.userId = const Value.absent(),
     this.userName = const Value.absent(),
     this.rowid = const Value.absent(),
@@ -2359,6 +2461,7 @@ class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
     Expression<String>? status,
     Expression<int>? orderId,
     Expression<String>? realNumber,
+    Expression<String>? lastError,
     Expression<int>? userId,
     Expression<String>? userName,
     Expression<int>? rowid,
@@ -2372,6 +2475,7 @@ class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
       if (status != null) 'status': status,
       if (orderId != null) 'order_id': orderId,
       if (realNumber != null) 'real_number': realNumber,
+      if (lastError != null) 'last_error': lastError,
       if (userId != null) 'user_id': userId,
       if (userName != null) 'user_name': userName,
       if (rowid != null) 'rowid': rowid,
@@ -2387,6 +2491,7 @@ class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
     Value<String>? status,
     Value<int?>? orderId,
     Value<String?>? realNumber,
+    Value<String?>? lastError,
     Value<int?>? userId,
     Value<String?>? userName,
     Value<int>? rowid,
@@ -2400,6 +2505,7 @@ class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
       status: status ?? this.status,
       orderId: orderId ?? this.orderId,
       realNumber: realNumber ?? this.realNumber,
+      lastError: lastError ?? this.lastError,
       userId: userId ?? this.userId,
       userName: userName ?? this.userName,
       rowid: rowid ?? this.rowid,
@@ -2433,6 +2539,9 @@ class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
     if (realNumber.present) {
       map['real_number'] = Variable<String>(realNumber.value);
     }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
     if (userId.present) {
       map['user_id'] = Variable<int>(userId.value);
     }
@@ -2456,6 +2565,7 @@ class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
           ..write('status: $status, ')
           ..write('orderId: $orderId, ')
           ..write('realNumber: $realNumber, ')
+          ..write('lastError: $lastError, ')
           ..write('userId: $userId, ')
           ..write('userName: $userName, ')
           ..write('rowid: $rowid')
@@ -4719,6 +4829,7 @@ typedef $$OutboxEntriesTableCreateCompanionBuilder =
       Value<String> status,
       Value<int> attempts,
       Value<String?> lastError,
+      Value<String?> responseJson,
       Value<int?> userId,
     });
 typedef $$OutboxEntriesTableUpdateCompanionBuilder =
@@ -4731,6 +4842,7 @@ typedef $$OutboxEntriesTableUpdateCompanionBuilder =
       Value<String> status,
       Value<int> attempts,
       Value<String?> lastError,
+      Value<String?> responseJson,
       Value<int?> userId,
     });
 
@@ -4780,6 +4892,11 @@ class $$OutboxEntriesTableFilterComposer
 
   ColumnFilters<String> get lastError => $composableBuilder(
     column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get responseJson => $composableBuilder(
+    column: $table.responseJson,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -4838,6 +4955,11 @@ class $$OutboxEntriesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get responseJson => $composableBuilder(
+    column: $table.responseJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get userId => $composableBuilder(
     column: $table.userId,
     builder: (column) => ColumnOrderings(column),
@@ -4876,6 +4998,11 @@ class $$OutboxEntriesTableAnnotationComposer
 
   GeneratedColumn<String> get lastError =>
       $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<String> get responseJson => $composableBuilder(
+    column: $table.responseJson,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<int> get userId =>
       $composableBuilder(column: $table.userId, builder: (column) => column);
@@ -4920,6 +5047,7 @@ class $$OutboxEntriesTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<String?> responseJson = const Value.absent(),
                 Value<int?> userId = const Value.absent(),
               }) => OutboxEntriesCompanion(
                 id: id,
@@ -4930,6 +5058,7 @@ class $$OutboxEntriesTableTableManager
                 status: status,
                 attempts: attempts,
                 lastError: lastError,
+                responseJson: responseJson,
                 userId: userId,
               ),
           createCompanionCallback:
@@ -4942,6 +5071,7 @@ class $$OutboxEntriesTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<int> attempts = const Value.absent(),
                 Value<String?> lastError = const Value.absent(),
+                Value<String?> responseJson = const Value.absent(),
                 Value<int?> userId = const Value.absent(),
               }) => OutboxEntriesCompanion.insert(
                 id: id,
@@ -4952,6 +5082,7 @@ class $$OutboxEntriesTableTableManager
                 status: status,
                 attempts: attempts,
                 lastError: lastError,
+                responseJson: responseJson,
                 userId: userId,
               ),
           withReferenceMapper: (p0) => p0
@@ -4998,6 +5129,7 @@ typedef $$OfflineOrdersTableCreateCompanionBuilder =
       Value<String> status,
       Value<int?> orderId,
       Value<String?> realNumber,
+      Value<String?> lastError,
       Value<int?> userId,
       Value<String?> userName,
       Value<int> rowid,
@@ -5012,6 +5144,7 @@ typedef $$OfflineOrdersTableUpdateCompanionBuilder =
       Value<String> status,
       Value<int?> orderId,
       Value<String?> realNumber,
+      Value<String?> lastError,
       Value<int?> userId,
       Value<String?> userName,
       Value<int> rowid,
@@ -5063,6 +5196,11 @@ class $$OfflineOrdersTableFilterComposer
 
   ColumnFilters<String> get realNumber => $composableBuilder(
     column: $table.realNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -5126,6 +5264,11 @@ class $$OfflineOrdersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get userId => $composableBuilder(
     column: $table.userId,
     builder: (column) => ColumnOrderings(column),
@@ -5176,6 +5319,9 @@ class $$OfflineOrdersTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
   GeneratedColumn<int> get userId =>
       $composableBuilder(column: $table.userId, builder: (column) => column);
 
@@ -5222,6 +5368,7 @@ class $$OfflineOrdersTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<int?> orderId = const Value.absent(),
                 Value<String?> realNumber = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
                 Value<int?> userId = const Value.absent(),
                 Value<String?> userName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5234,6 +5381,7 @@ class $$OfflineOrdersTableTableManager
                 status: status,
                 orderId: orderId,
                 realNumber: realNumber,
+                lastError: lastError,
                 userId: userId,
                 userName: userName,
                 rowid: rowid,
@@ -5248,6 +5396,7 @@ class $$OfflineOrdersTableTableManager
                 Value<String> status = const Value.absent(),
                 Value<int?> orderId = const Value.absent(),
                 Value<String?> realNumber = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
                 Value<int?> userId = const Value.absent(),
                 Value<String?> userName = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
@@ -5260,6 +5409,7 @@ class $$OfflineOrdersTableTableManager
                 status: status,
                 orderId: orderId,
                 realNumber: realNumber,
+                lastError: lastError,
                 userId: userId,
                 userName: userName,
                 rowid: rowid,

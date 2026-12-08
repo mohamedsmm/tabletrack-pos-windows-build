@@ -1,320 +1,250 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import '../../orders/domain/models.dart';
 import '../domain/models.dart';
 
 class FloorView extends StatelessWidget {
   const FloorView({
     super.key,
     required this.tables,
-    required this.onRefresh,
+    this.reservations = const [],
     this.loading = false,
     this.error,
+    this.selected,
+    this.order,
+    this.onlineOrder,
+    this.onSelect,
+    this.onAddItems,
+    this.onPay,
+    this.onRefresh,
   });
 
   final List<PosTable> tables;
-  final VoidCallback onRefresh;
+  final List<Reservation> reservations;
   final bool loading;
   final String? error;
+  final PosTable? selected;
+  final PosOrder? order;
+  final PosOrder? onlineOrder;
+  final ValueChanged<PosTable>? onSelect;
+  final ValueChanged<PosTable>? onAddItems;
+  final ValueChanged<PosTable>? onPay;
+  final VoidCallback? onRefresh;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final running = tables.where((t) => t.isRunning).length;
-    final areas = <String, List<PosTable>>{};
-    for (final table in tables) {
-      areas.putIfAbsent(table.areaName ?? 'الرئيسية', () => []).add(table);
-    }
-
-    return Panel(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('الصالة', style: T.h1.copyWith(color: p.t1)),
-                  const SizedBox(height: 2),
-                  Text('${tables.length} طاولة · $running مشغولة',
-                      style: T.small.copyWith(color: p.t4)),
-                ],
-              ),
-              const Spacer(),
-              const StatusPill(label: 'فاضية', tone: PillTone.neutral, dot: true),
-              const SizedBox(width: 6),
-              const StatusPill(label: 'مشغولة', tone: PillTone.accent, dot: true),
-              const SizedBox(width: 6),
-              const StatusPill(label: 'محجوزة', tone: PillTone.info, dot: true),
-              const SizedBox(width: 10),
-              SoftButton(label: 'تحديث', icon: Icons.refresh, height: 42, onTap: onRefresh),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-            decoration: BoxDecoration(
-              color: const Color(0xFF3B82F6).withValues(alpha: 0.10),
-              borderRadius: BorderRadius.circular(R.chip),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.notifications_active_outlined,
-                    size: 18, color: const Color(0xFF2563EB)),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text('طاولة 9 تطلب الويتر · منذ 2 د',
-                      style: T.small.copyWith(color: const Color(0xFF2563EB))),
-                ),
-                StatusPill(label: 'تمت الاستجابة', tone: PillTone.info),
-              ],
-            ),
-          ),
-          if (error != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(error!, style: T.small.copyWith(color: p.bad)),
-            ),
-          const SizedBox(height: 12),
-          Expanded(
-            child: loading && tables.isEmpty
-                ? const Center(child: CircularProgressIndicator())
-                : tables.isEmpty
-                    ? const EmptyState(message: 'لا توجد طاولات. تأكد من إعداد الفرع.')
-                    : ListView(
-                        children: [
-                          for (final entry in areas.entries) ...[
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8),
-                              child: SectionLabel(entry.key),
-                            ),
-                            Wrap(
-                              spacing: 12,
-                              runSpacing: 12,
-                              children: [
-                                for (final table in entry.value)
-                                  _TableTile(table: table),
-                              ],
-                            ),
-                            const SizedBox(height: 16),
-                          ],
-                        ],
-                      ),
-          ),
-        ],
-      ),
+    final current = selected ?? (tables.isEmpty ? null : tables.first);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: _Canvas(
+          tables: tables,
+          reservations: reservations,
+          selected: selected,
+          onlineOrder: onlineOrder,
+          loading: loading,
+          error: error,
+          onRefresh: onRefresh,
+          onSelect: onSelect,
+        )),
+        const SizedBox(width: 12),
+        SizedBox(width: 392, child: _detail(context, p, current)),
+      ],
     );
   }
-}
 
-class _TableTile extends StatelessWidget {
-  const _TableTile({required this.table});
-
-  final PosTable table;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final (bg, border, text) = switch (table.state) {
-      TableState.running => (
-          Palette.accent.withValues(alpha: 0.10),
-          Palette.accent,
-          p.t1
-        ),
-      TableState.lockedByOther => (p.card, p.w14, p.t2),
-      TableState.lockedByMe => (p.card, p.w14, p.t2),
-      TableState.available => (p.panel, p.w08, p.t2),
-    };
-    return Container(
-      width: 150,
-      height: 150,
-      decoration: BoxDecoration(
-        color: bg,
-        shape: BoxShape.circle,
-        border: Border.all(color: border, width: 1.5),
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(table.code, style: T.h2.copyWith(color: text, fontSize: 22)),
-          const SizedBox(height: 2),
-          Text(
-            table.isRunning ? '${table.runningTotal.format()} ج.م' : '${table.seats} مقاعد',
-            style: T.tiny.copyWith(color: p.t4, fontSize: 11),
-          ),
-          if (table.pax > 0) ...[
-            const SizedBox(height: 6),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < table.pax.clamp(0, 6); i++)
-                  Container(
-                    width: 4,
-                    height: 4,
-                    margin: const EdgeInsets.symmetric(horizontal: 1.5),
-                    decoration: BoxDecoration(
-                      color: table.isRunning ? Palette.accent : p.t5,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-}
-
-class TableDetailPanel extends StatelessWidget {
-  const TableDetailPanel({super.key, this.table, this.reservations = const []});
-
-  final PosTable? table;
-  final List<Reservation> reservations;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    final current = table;
-    return Panel(
+  Widget _detail(BuildContext context, Palette p, PosTable? table) {
+    return CardBox(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Text(current == null ? 'الصالة' : 'طاولة ${current.code}',
-                  style: T.h1.copyWith(color: p.t1)),
-              const Spacer(),
-              if (current != null)
-                StatusPill(
-                  label: current.isRunning ? 'مشغولة' : 'فاضية',
-                  tone: current.isRunning ? PillTone.accent : PillTone.neutral,
-                  dot: true,
+      child: table == null
+          ? const EmptyState(
+              message: 'اختر طاولة لعرض تفاصيلها.',
+              icon: Icons.table_restaurant_outlined,
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    StatusPill(
+                      label: table.isRunning
+                          ? 'مشغولة'
+                          : table.isLocked
+                              ? 'ويتر آخر'
+                              : 'فاضية',
+                      tone: table.isRunning
+                          ? PillTone.accent
+                          : table.isLocked
+                              ? PillTone.info
+                              : PillTone.neutral,
+                      fontSize: 10.5,
+                    ),
+                    const Spacer(),
+                    Text('طاولة ${table.label}', style: T.h2.copyWith(color: p.t1)),
+                  ],
                 ),
-            ],
-          ),
-          if (current != null) ...[
-            const SizedBox(height: 2),
-            Text('${current.areaName ?? 'الصالة الرئيسية'} · ${current.seats} مقاعد',
-                style: T.small.copyWith(color: p.t4)),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(child: _Tile(label: 'الأفراد', value: '${current.pax} من ${current.seats}')),
-                const SizedBox(width: 8),
-                Expanded(child: _Tile(label: 'الويتر', value: current.waiterName ?? '—')),
-                const SizedBox(width: 8),
-                Expanded(child: _Tile(label: 'المدة', value: '${current.runningMinutes} دقيقة')),
-              ],
-            ),
-            const SizedBox(height: 12),
-            CardBox(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    children: [
-                      Text(current.orderNumber ?? 'لا يوجد حساب',
-                          style: T.label.copyWith(color: p.t1)),
-                      const Spacer(),
-                      if (current.orderNumber != null)
-                        StatusPill(label: 'حساب مفتوح', tone: PillTone.neutral),
-                    ],
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      Text('الإجمالي', style: T.small.copyWith(color: p.t4)),
-                      const Spacer(),
-                      MoneyText(current.runningTotal,
-                          style: T.moneyBig.copyWith(fontSize: 22), symbol: true),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 10),
-            PrimaryButton(label: 'إضافة أصناف للطلب', height: 50, expand: true, onTap: () {}),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(child: SoftButton(label: 'طباعة الحساب', height: 44, onTap: () {})),
-                const SizedBox(width: 6),
-                Expanded(child: SoftButton(label: 'تقسيم', height: 44, onTap: () {})),
-                const SizedBox(width: 6),
-                Expanded(child: SoftButton(label: 'نقل', height: 44, onTap: () {})),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SoftButton(
-              label: 'تحصيل الحساب وتحرير الطاولة',
-              height: 50,
-              expand: true,
-              active: true,
-              onTap: () {},
-            ),
-          ],
-          const SizedBox(height: 16),
-          SectionLabel('حجوزات اليوم'),
-          const SizedBox(height: 8),
-          Expanded(
-            child: reservations.isEmpty
-                ? const EmptyState(message: 'لا حجوزات اليوم.')
-                : ListView.separated(
-                    itemCount: reservations.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 6),
-                    itemBuilder: (context, index) {
-                      final reservation = reservations[index];
-                      return CardBox(
-                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                        child: Row(
+                const SizedBox(height: 2),
+                Text(
+                  '${table.areaName ?? 'الصالة الرئيسية'} · ${table.seats} مقاعد',
+                  textAlign: TextAlign.end,
+                  style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Expanded(
+                        child: _metaTile(p, 'الأفراد', '${table.pax} من ${table.seats}')),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: _metaTile(
+                            p, 'الويتر', table.waiterName ?? table.lockedByName ?? '—')),
+                    const SizedBox(width: 8),
+                    Expanded(
+                        child: _metaTile(p, 'المدة', '${table.runningMinutes} دقيقة')),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                if (table.isRunning)
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                    decoration: BoxDecoration(
+                      color: p.card,
+                      borderRadius: BorderRadius.circular(R.card),
+                      border: Border.all(color: p.w06),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
                           children: [
-                            Num(reservation.time,
-                                style: T.label.copyWith(color: p.t2, fontSize: 13)),
-                            const SizedBox(width: 10),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
+                            StatusPill(
+                                label: table.hasKot ? 'أرسل للمطبخ' : 'حساب مفتوح',
+                                tone:
+                                    table.hasKot ? PillTone.good : PillTone.neutral,
+                                fontSize: 10),
+                            const Spacer(),
+                            Text('#${order?.orderNumber ?? table.orderNumber ?? '—'}',
+                                style:
+                                    T.label.copyWith(color: p.t1, fontSize: 12.5)),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        if (order != null && order!.items.isNotEmpty) ...[
+                          for (final line in order!.items)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 5),
+                              child: Row(
                                 children: [
-                                  Text(reservation.name,
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: T.small.copyWith(color: p.t1)),
-                                  Text(
-                                    'طاولة ${reservation.tableCode} · ${reservation.partySize} أفراد',
-                                    style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+                                  Num('${line.quantity}×',
+                                      style: T.tiny.copyWith(
+                                          color: p.t3, fontSize: 11)),
+                                  const SizedBox(width: 6),
+                                  Expanded(
+                                    child: Text(line.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: T.label.copyWith(
+                                            color: p.t1, fontSize: 12)),
                                   ),
+                                  MoneyText(line.price,
+                                      style: T.tiny.copyWith(
+                                          color: p.t2, fontSize: 11.5)),
                                 ],
                               ),
                             ),
-                            StatusPill(label: reservation.statusLabel, tone: PillTone.info),
+                          const SizedBox(height: 4),
+                          Divider(color: p.w06, height: 1),
+                          const SizedBox(height: 6),
+                          Row(
+                            children: [
+                              Text('خدمة 12% + ضريبة 14%',
+                                  style: T.tiny.copyWith(color: p.t4, fontSize: 10.5)),
+                              const Spacer(),
+                              MoneyText(_extras(order!),
+                                  style:
+                                      T.tiny.copyWith(color: p.t4, fontSize: 10.5)),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                        ],
+                        Row(
+                          children: [
+                            MoneyText(order?.total ?? table.runningTotal,
+                                style: T.money.copyWith(fontSize: 18), symbol: true),
+                            const Spacer(),
+                            Text('الإجمالي',
+                                style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
                           ],
                         ),
-                      );
-                    },
+                      ],
+                    ),
+                  )
+                else
+                  Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: p.card,
+                      borderRadius: BorderRadius.circular(R.card),
+                      border: Border.all(color: p.w06),
+                    ),
+                    child: Text('الطاولة فاضية وجاهزة للاستخدام.',
+                        style: T.small.copyWith(color: p.t5)),
                   ),
-          ),
-        ],
-      ),
+                const SizedBox(height: 10),
+                PrimaryButton(
+                  label: 'إضافة أصناف للطلب',
+                  height: 44,
+                  onTap: () => onAddItems?.call(table),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    Expanded(child: SoftButton(label: 'الحساب', height: 38, onTap: () {})),
+                    const SizedBox(width: 6),
+                    Expanded(child: SoftButton(label: 'تقسيم', height: 38, onTap: () {})),
+                    const SizedBox(width: 6),
+                    Expanded(child: SoftButton(label: 'نقل', height: 38, onTap: () {})),
+                    const SizedBox(width: 6),
+                    Expanded(child: SoftButton(label: 'دمج', height: 38, onTap: () {})),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                _DarkButton(
+                  label: 'تحصيل الحساب وتحرير الطاولة',
+                  onTap: () => onPay?.call(table),
+                ),
+                const SizedBox(height: 14),
+                SectionLabel('حجوزات اليوم'),
+                const SizedBox(height: 6),
+                Expanded(
+                  child: SingleChildScrollView(
+                    child: reservations.isEmpty
+                        ? Text('لا حجوزات اليوم.',
+                            style: T.tiny.copyWith(color: p.t5, fontSize: 11.5))
+                        : Column(
+                            children: [
+                              for (final r in reservations) _reservationRow(p, r),
+                            ],
+                          ),
+                  ),
+                ),
+              ],
+            ),
     );
   }
-}
 
-class _Tile extends StatelessWidget {
-  const _Tile({required this.label, required this.value});
+  Money _extras(PosOrder order) {
+    final lines = order.items.fold<int>(0, (sum, line) => sum + line.price.minor);
+    return Money(order.total.minor - lines);
+  }
 
-  final String label;
-  final String value;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
+  Widget _metaTile(Palette p, String label, String value) {
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 8),
+      padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
       decoration: BoxDecoration(
         color: p.card,
         borderRadius: BorderRadius.circular(14),
@@ -322,13 +252,561 @@ class _Tile extends StatelessWidget {
       ),
       child: Column(
         children: [
-          Text(label, style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+          Text(label, style: T.tiny.copyWith(color: p.t4, fontSize: 10.5)),
           const SizedBox(height: 2),
           Text(value,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: T.label.copyWith(color: p.t1, fontSize: 13)),
+              style: T.label.copyWith(color: p.t1, fontSize: 12.5)),
         ],
+      ),
+    );
+  }
+
+  Widget _reservationRow(Palette p, Reservation r) {
+    final confirmed = r.status.contains('مؤكد') || r.status.contains('وصل');
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: p.w06),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Text(r.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: T.label.copyWith(color: p.t1, fontSize: 12)),
+                  Text('طاولة ${r.tableCode} · ${r.partySize} أفراد',
+                      style: T.tiny.copyWith(color: p.t4, fontSize: 10.5)),
+                ],
+              ),
+            ),
+            const SizedBox(width: 8),
+            StatusPill(
+              label: r.status,
+              tone: confirmed ? PillTone.good : PillTone.neutral,
+              fontSize: 10,
+            ),
+            const SizedBox(width: 8),
+            Num(r.time,
+                style: T.tiny.copyWith(
+                    color: p.t2, fontSize: 11.5, fontWeight: FontWeight.w600)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+
+class _Canvas extends StatefulWidget {
+  const _Canvas({
+    required this.tables,
+    required this.reservations,
+    required this.selected,
+    required this.onlineOrder,
+    required this.loading,
+    required this.error,
+    required this.onRefresh,
+    required this.onSelect,
+  });
+
+  final List<PosTable> tables;
+  final List<Reservation> reservations;
+  final PosTable? selected;
+  final PosOrder? onlineOrder;
+  final bool loading;
+  final String? error;
+  final VoidCallback? onRefresh;
+  final ValueChanged<PosTable>? onSelect;
+
+  @override
+  State<_Canvas> createState() => _CanvasState();
+}
+
+class _CanvasState extends State<_Canvas> {
+  String? _area;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final tables = widget.tables;
+    final areas = <String, List<PosTable>>{};
+    for (final table in tables) {
+      areas.putIfAbsent(table.areaName ?? 'الصالة الرئيسية', () => []).add(table);
+    }
+    final active = _area ??
+        widget.selected?.areaName ??
+        (areas.isEmpty ? 'الصالة الرئيسية' : areas.keys.first);
+    final shown = areas[active] ?? const <PosTable>[];
+    final running = shown.where((t) => t.isRunning).length;
+    final free = shown.where((t) => t.state == TableState.available).length;
+    final held = shown.where((t) => t.isLocked).length;
+
+    return CardBox(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              for (final entry in areas.entries) ...[
+                _areaPill(
+                  p,
+                  entry.key,
+                  '${entry.value.where((t) => t.isRunning).length}/${entry.value.length}',
+                  entry.key == active,
+                  () => setState(() => _area = entry.key),
+                ),
+                const SizedBox(width: 6),
+              ],
+              const Spacer(),
+              _countChip(p, 'فاضية', free, p.w25),
+              const SizedBox(width: 6),
+              _countChip(p, 'مشغولة', running, const Color(0xFFF4B183)),
+              const SizedBox(width: 6),
+              _countChip(p, 'طلب الحساب', held, const Color(0xFF8FB8F6)),
+              const SizedBox(width: 6),
+              _countChip(p, 'محجوزة', widget.reservations.length,
+                  const Color(0xFF9AD9C0)),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('الصالة', style: T.h2.copyWith(color: p.t1)),
+                  const SizedBox(height: 2),
+                  Text('$running طاولات مشغولة من ${shown.length}',
+                      style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                ],
+              ),
+              const Spacer(),
+              if (widget.onRefresh != null)
+                SoftButton(
+                    label: 'تحديث',
+                    icon: Icons.refresh,
+                    height: 30,
+                    onTap: widget.onRefresh!),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (widget.onlineOrder != null) ...[
+            _onlineBanner(context, p, widget.onlineOrder!),
+            const SizedBox(height: 10),
+          ],
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: p.bg,
+                borderRadius: BorderRadius.circular(R.panel),
+              ),
+              child: widget.loading
+                  ? const Center(child: CircularProgressIndicator(strokeWidth: 2))
+                  : widget.error != null
+                      ? EmptyState(message: widget.error!, icon: Icons.wifi_off)
+                      : shown.isEmpty
+                          ? const EmptyState(
+                              message: 'لا توجد طاولات في هذه الصالة.',
+                              icon: Icons.table_restaurant_outlined,
+                            )
+                          : CustomPaint(
+                              painter: _DotGrid(color: p.w07),
+                              child: SingleChildScrollView(
+                                padding: const EdgeInsets.fromLTRB(18, 18, 18, 18),
+                                child: Wrap(
+                                  spacing: 30,
+                                  runSpacing: 30,
+                                  crossAxisAlignment: WrapCrossAlignment.center,
+                                  children: [
+                                    for (final table in shown)
+                                      _TableCircle(
+                                        table: table,
+                                        selected: widget.selected?.id == table.id,
+                                        onTap: () => widget.onSelect?.call(table),
+                                      ),
+                                    if (active.contains('الرئيسية'))
+                                      const _DashedPlaceholder(label: 'البار'),
+                                  ],
+                                ),
+                              ),
+                            ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _areaPill(
+      Palette p, String label, String count, bool active, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: MouseRegion(
+        cursor: SystemMouseCursors.click,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+          decoration: BoxDecoration(
+            color: active ? p.t1 : p.card,
+            borderRadius: BorderRadius.circular(R.chip),
+            border: Border.all(color: active ? p.t1 : p.w06),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(label,
+                  style: T.tiny.copyWith(
+                      color: active ? p.bg : p.t3,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600)),
+              const SizedBox(width: 6),
+              Num(count,
+                  style: T.tiny.copyWith(color: active ? p.bg : p.t4, fontSize: 10.5)),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _countChip(Palette p, String label, int count, Color dot) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      decoration: BoxDecoration(
+        color: p.card,
+        borderRadius: BorderRadius.circular(R.chip),
+        border: Border.all(color: p.w06),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+                color: dot, borderRadius: BorderRadius.circular(2)),
+          ),
+          const SizedBox(width: 6),
+          Text(label, style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+          const SizedBox(width: 5),
+          Num('$count',
+              style: T.tiny.copyWith(
+                  color: p.t1, fontSize: 11, fontWeight: FontWeight.w700)),
+        ],
+      ),
+    );
+  }
+
+  Widget _onlineBanner(BuildContext context, Palette p, PosOrder online) {
+    const blue = Color(0xFF3B82F6);
+    final raw = online.createdAt == null
+        ? 0
+        : DateTime.now().difference(online.createdAt!).inMinutes;
+    final minutes = raw < 0 ? 0 : raw;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+      decoration: BoxDecoration(
+        color: blue.withValues(alpha: 0.07),
+        borderRadius: BorderRadius.circular(R.card),
+        border: Border.all(color: blue.withValues(alpha: 0.22)),
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 34,
+            height: 34,
+            decoration: BoxDecoration(
+              color: blue.withValues(alpha: 0.16),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: const Icon(Icons.wifi_tethering, size: 17, color: blue),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'طاولة ${online.tableName ?? '—'} طلب أونلاين · منذ $minutes د'
+              '${online.customerName != null ? ' · ${online.customerName}' : ''}',
+              style: T.label.copyWith(color: p.t1, fontSize: 12.5),
+            ),
+          ),
+          SoftButton(label: 'عرض الطاولة', height: 32, onTap: () {}),
+          const SizedBox(width: 6),
+          SoftButton(label: 'تمت الاستجابة', height: 32, onTap: () {}),
+        ],
+      ),
+    );
+  }
+}
+
+class _TableCircle extends StatefulWidget {
+  const _TableCircle({
+    required this.table,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final PosTable table;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  State<_TableCircle> createState() => _TableCircleState();
+}
+
+class _TableCircleState extends State<_TableCircle> {
+  bool _hover = false;
+
+  double get _size {
+    final seats = widget.table.seats;
+    if (seats <= 2) return 88;
+    if (seats <= 4) return 104;
+    if (seats <= 6) return 118;
+    return 132;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final table = widget.table;
+    final running = table.isRunning;
+    final locked = table.isLocked;
+    final accent = running ? Palette.accent : const Color(0xFF3B82F6);
+    final background = widget.selected
+        ? Palette.accent.withValues(alpha: 0.14)
+        : running
+            ? Palette.accent.withValues(alpha: 0.08)
+            : locked
+                ? const Color(0xFF3B82F6).withValues(alpha: 0.08)
+                : p.card;
+    final border = widget.selected
+        ? p.t1
+        : running
+            ? Palette.accent.withValues(alpha: 0.35)
+            : locked
+                ? const Color(0xFF3B82F6).withValues(alpha: 0.35)
+                : p.w06;
+    final dotCount = table.pax > 0 ? table.pax : table.seats;
+
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hover = true),
+      onExit: (_) => setState(() => _hover = false),
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        onTap: widget.onTap,
+        child: SizedBox(
+          width: _size + 24,
+          height: _size + 22,
+          child: Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.center,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 140),
+                width: _size,
+                height: _size,
+                decoration: BoxDecoration(
+                  color: background,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                      color: border, width: widget.selected ? 2 : 1),
+                  boxShadow: _hover || widget.selected
+                      ? [
+                          BoxShadow(
+                              color: Colors.black.withValues(alpha: 0.07),
+                              blurRadius: 14,
+                              offset: const Offset(0, 4)),
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(table.label,
+                        style: T.h2.copyWith(color: p.t1, fontSize: 22, height: 1.05)),
+                    const SizedBox(height: 2),
+                    Text('مقاعد ${table.seats}',
+                        style: T.tiny.copyWith(color: p.t4, fontSize: 9.5)),
+                    const SizedBox(height: 3),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        for (var i = 0; i < dotCount.clamp(1, 8); i++)
+                          Container(
+                            width: 4,
+                            height: 4,
+                            margin: const EdgeInsets.symmetric(horizontal: 1.4),
+                            decoration: BoxDecoration(
+                                color: running || locked ? accent : p.w25,
+                                shape: BoxShape.circle),
+                          ),
+                      ],
+                    ),
+                    if (running) ...[
+                      const SizedBox(height: 3),
+                      MoneyText(table.runningTotal,
+                          style: T.tiny.copyWith(
+                              color: p.t1,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w700)),
+                      Num('${table.runningMinutes} د',
+                          style: T.tiny.copyWith(color: accent, fontSize: 9)),
+                      if ((table.waiterName ?? '').isNotEmpty)
+                        Text(
+                          table.waiterName!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: T.tiny.copyWith(color: p.t4, fontSize: 9),
+                        ),
+                    ],
+                  ],
+                ),
+              ),
+              if (running)
+                Positioned(
+                  top: -8,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: p.t1,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      table.hasKot ? 'الحساب' : 'طلب جديد',
+                      style: T.tiny.copyWith(
+                          color: p.bg,
+                          fontSize: 9.5,
+                          fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              if (locked)
+                Positioned(
+                  top: -8,
+                  child: Container(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF2F6FD0),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text('طلب الحساب',
+                        style: T.tiny.copyWith(
+                            color: Colors.white,
+                            fontSize: 9.5,
+                            fontWeight: FontWeight.w700)),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedPlaceholder extends StatelessWidget {
+  const _DashedPlaceholder({required this.label});
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return SizedBox(
+      width: 240,
+      height: 110,
+      child: CustomPaint(
+        painter: _DashedBorder(color: p.w14),
+        child: Center(
+          child: Text(label, style: T.label.copyWith(color: p.t5, fontSize: 12.5)),
+        ),
+      ),
+    );
+  }
+}
+
+class _DashedBorder extends CustomPainter {
+  _DashedBorder({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final rrect = RRect.fromRectAndRadius(
+      Offset.zero & size,
+      const Radius.circular(24),
+    );
+    final path = Path()..addRRect(rrect);
+    for (final metric in path.computeMetrics()) {
+      double distance = 0;
+      while (distance < metric.length) {
+        canvas.drawPath(metric.extractPath(distance, distance + 6), paint);
+        distance += 12;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorder oldDelegate) => oldDelegate.color != color;
+}
+
+class _DotGrid extends CustomPainter {
+  _DotGrid({required this.color});
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()..color = color;
+    for (double x = 12; x < size.width; x += 24) {
+      for (double y = 12; y < size.height; y += 24) {
+        canvas.drawCircle(Offset(x, y), 1, paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DotGrid oldDelegate) => oldDelegate.color != color;
+}
+
+class _DarkButton extends StatelessWidget {
+  const _DarkButton({required this.label, required this.onTap});
+
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 44,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: p.t1,
+          borderRadius: BorderRadius.circular(R.chip),
+        ),
+        child: Text(label,
+            maxLines: 1,
+            style: T.label.copyWith(
+                color: p.bg, fontSize: 12.5, fontWeight: FontWeight.w700)),
       ),
     );
   }

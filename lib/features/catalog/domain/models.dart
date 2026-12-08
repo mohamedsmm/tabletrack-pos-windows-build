@@ -9,10 +9,10 @@ class Menu {
   final int sortOrder;
 
   factory Menu.fromJson(Map<String, dynamic> json) => Menu(
-        id: asInt(pick(json, ['id', 'menu_id'])) ?? 0,
-        name: localizedName(json, ['menu_name', 'name', 'title']),
-        sortOrder: asInt(pick(json, ['sort_order', 'order'])) ?? 0,
-      );
+    id: asInt(pick(json, ['id', 'menu_id'])) ?? 0,
+    name: localizedName(json, ['menu_name', 'name', 'title']),
+    sortOrder: asInt(pick(json, ['sort_order', 'order'])) ?? 0,
+  );
 }
 
 class ItemCategory {
@@ -29,25 +29,29 @@ class ItemCategory {
   final int itemCount;
 
   factory ItemCategory.fromJson(Map<String, dynamic> json) => ItemCategory(
-        id: asInt(pick(json, ['id', 'category_id'])) ?? 0,
-        name: localizedName(json, ['category_name', 'name', 'title']),
-        sortOrder: asInt(pick(json, ['sort_order', 'order'])) ?? 0,
-        itemCount: asInt(pick(json, ['items_count', 'item_count', 'items'])) ?? 0,
-      );
+    id: asInt(pick(json, ['id', 'category_id'])) ?? 0,
+    name: localizedName(json, ['category_name', 'name', 'title']),
+    sortOrder: asInt(pick(json, ['sort_order', 'order'])) ?? 0,
+    itemCount: asInt(pick(json, ['items_count', 'item_count', 'items'])) ?? 0,
+  );
 }
 
 class ModifierOption {
-  const ModifierOption({required this.id, required this.name, this.price = Money.zero});
+  const ModifierOption({
+    required this.id,
+    required this.name,
+    this.price = Money.zero,
+  });
 
   final int id;
   final String name;
   final Money price;
 
   factory ModifierOption.fromJson(Map<String, dynamic> json) => ModifierOption(
-        id: asInt(pick(json, ['id', 'modifier_id'])) ?? 0,
-        name: localizedName(json, ['name', 'modifier_name', 'title']),
-        price: asMoney(pick(json, ['price', 'amount', 'modifier_price'])),
-      );
+    id: asInt(pick(json, ['id', 'modifier_id'])) ?? 0,
+    name: localizedName(json, ['name', 'modifier_name', 'title']),
+    price: asMoney(pick(json, ['price', 'amount', 'modifier_price'])),
+  );
 }
 
 class ModifierGroup {
@@ -66,28 +70,35 @@ class ModifierGroup {
   final List<ModifierOption> options;
 
   factory ModifierGroup.fromJson(Map<String, dynamic> json) => ModifierGroup(
-        id: asInt(pick(json, ['id', 'modifier_group_id'])) ?? 0,
-        name: localizedName(json, ['name', 'group_name', 'title']),
-        required: asBool(pick(json, ['is_required', 'required'])),
-        multiSelect: asBool(pick(json, ['is_multiple', 'multiple', 'multi_select']), fallback: true),
-        options: asMapList(pick(json, ['modifiers', 'options', 'modifier_options']))
-            .map(ModifierOption.fromJson)
-            .toList(),
-      );
+    id: asInt(pick(json, ['id', 'modifier_group_id'])) ?? 0,
+    name: localizedName(json, ['name', 'group_name', 'title']),
+    required: asBool(pick(json, ['is_required', 'required'])),
+    multiSelect: asBool(
+      pick(json, ['is_multiple', 'multiple', 'multi_select']),
+      fallback: true,
+    ),
+    options: asMapList(pick(json, ['modifiers', 'options', 'modifier_options']))
+        .map(ModifierOption.fromJson)
+        .toList(),
+  );
 }
 
 class Variation {
-  const Variation({required this.id, required this.name, this.price = Money.zero});
+  const Variation({
+    required this.id,
+    required this.name,
+    this.price = Money.zero,
+  });
 
   final int id;
   final String name;
   final Money price;
 
   factory Variation.fromJson(Map<String, dynamic> json) => Variation(
-        id: asInt(pick(json, ['id', 'variation_id'])) ?? 0,
-        name: localizedName(json, ['name', 'variation_name', 'title']),
-        price: asMoney(pick(json, ['price', 'amount'])),
-      );
+    id: asInt(pick(json, ['id', 'variation_id'])) ?? 0,
+    name: localizedName(json, ['name', 'variation_name', 'title']),
+    price: asMoney(pick(json, ['price', 'amount'])),
+  );
 }
 
 class MenuItem {
@@ -98,6 +109,7 @@ class MenuItem {
     this.categoryId,
     this.menuId,
     this.imageUrl,
+    this.photoUrl,
     this.prices = const {},
     this.variations = const [],
     this.modifierGroups = const [],
@@ -112,6 +124,10 @@ class MenuItem {
   final int? categoryId;
   final int? menuId;
   final String? imageUrl;
+
+  /// The server's ready-to-use photo link (`item_photo_url`). Always prefer it
+  /// over building a path from `imageUrl`.
+  final String? photoUrl;
 
   /// Price per order type id. `0` holds the base price when the API only sends one.
   final Map<int, Money> prices;
@@ -138,7 +154,8 @@ class MenuItem {
     final priceMap = <int, Money>{};
     final prices = json['prices'] ?? json['item_prices'] ?? json['price_list'];
     for (final row in asMapList(prices)) {
-      final typeId = asInt(pick(row, ['order_type_id', 'orderTypeId', 'type_id'])) ?? 0;
+      final typeId =
+          asInt(pick(row, ['order_type_id', 'orderTypeId', 'type_id'])) ?? 0;
       priceMap[typeId] = asMoney(pick(row, ['price', 'amount', 'item_price']));
     }
     final basePrice = pick(json, ['price', 'item_price', 'base_price']);
@@ -150,18 +167,25 @@ class MenuItem {
       description: asString(pick(json, ['description', 'item_description'])),
       categoryId: asInt(pick(json, ['category_id', 'item_category_id'])),
       menuId: asInt(pick(json, ['menu_id'])),
-      imageUrl: asString(pick(json, ['image', 'image_url', 'thumb', 'thumbnail'])),
+      imageUrl: asString(
+        pick(json, ['image', 'image_url', 'thumb', 'thumbnail']),
+      ),
+      photoUrl: asString(
+        pick(json, ['item_photo_url', 'photo_url', 'image_photo_url']),
+      ),
       prices: priceMap,
       variations: asMapList(pick(json, ['variations', 'item_variations']))
           .map(Variation.fromJson)
           .toList(),
-      modifierGroups:
-          asMapList(pick(json, ['modifier_groups', 'modifierGroups', 'modifiers']))
-              .map(ModifierGroup.fromJson)
-              .toList(),
+      modifierGroups: asMapList(
+        pick(json, ['modifier_groups', 'modifierGroups', 'modifiers']),
+      ).map(ModifierGroup.fromJson).toList(),
       sortOrder: asInt(pick(json, ['sort_order', 'order'])) ?? 0,
       taxPercent: asInt(pick(json, ['tax_percentage', 'tax_percent'])) ?? 0,
-      isAvailable: asBool(pick(json, ['is_available', 'available']), fallback: true),
+      isAvailable: asBool(
+        pick(json, ['is_available', 'available']),
+        fallback: true,
+      ),
     );
   }
 }
@@ -185,5 +209,6 @@ class ItemSelection {
   Money get modifiersTotal =>
       modifiers.fold(Money.zero, (sum, m) => sum + m.price);
 
-  Money get unitPrice => (variation?.price ?? item.priceFor(null)) + modifiersTotal;
+  Money get unitPrice =>
+      (variation?.price ?? item.priceFor(null)) + modifiersTotal;
 }

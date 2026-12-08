@@ -42,7 +42,9 @@ class SessionController extends Notifier<Session> {
   Future<void> setTheme(bool dark) => update(state.copyWith(themeDark: dark));
 }
 
-final sessionProvider = NotifierProvider<SessionController, Session>(SessionController.new);
+final sessionProvider = NotifierProvider<SessionController, Session>(
+  SessionController.new,
+);
 
 /// Whether the last request reached the server.
 class ConnectivityController extends Notifier<bool> {
@@ -58,8 +60,9 @@ class ConnectivityController extends Notifier<bool> {
   void markOffline() => report(online: false);
 }
 
-final connectivityProvider =
-    NotifierProvider<ConnectivityController, bool>(ConnectivityController.new);
+final connectivityProvider = NotifierProvider<ConnectivityController, bool>(
+  ConnectivityController.new,
+);
 
 /// A short-lived banner message shown at the top of a screen.
 class Notice {
@@ -88,7 +91,9 @@ class NoticeController extends Notifier<Notice?> {
   void clear() => state = null;
 }
 
-final noticeProvider = NotifierProvider<NoticeController, Notice?>(NoticeController.new);
+final noticeProvider = NotifierProvider<NoticeController, Notice?>(
+  NoticeController.new,
+);
 
 /// Turns any exception into something the cashier can read.
 String readableError(Object error) {

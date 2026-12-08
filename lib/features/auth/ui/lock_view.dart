@@ -361,6 +361,7 @@ class LockView extends StatelessWidget {
       context: context,
       builder: (context) => Dialog(
         backgroundColor: Colors.transparent,
+        elevation: 0,
         child: SizedBox(
           width: 440,
           child: Panel(

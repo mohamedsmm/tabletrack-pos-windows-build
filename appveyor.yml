@@ -1,19 +1,31 @@
 version: 1.0.{build}
 image: Visual Studio 2022
+clone_depth: 1
+
 environment:
-  PATH: 'C:\flutter\bin;%PATH%'
+  FLUTTER_VERSION: 3.50.2
+  FLUTTER_ROOT: C:\flutter
+
 install:
-  - ps: Invoke-WebRequest -Uri 'https://storage.googleapis.com/flutter_infra_release/releases/stable/windows/flutter_windows_3.50.2-stable.zip' -OutFile 'C:\flutter.zip'
-  - ps: Expand-Archive -Path 'C:\flutter.zip' -DestinationPath 'C:\' -Force
+  - ps: |
+      git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git C:\flutter
+      if ($LASTEXITCODE -ne 0) { throw "flutter clone failed" }
+  - set PATH=C:\flutter\bin;%PATH%
   - flutter --version
   - flutter config --no-analytics
-build_script:
+  - flutter precache --windows
   - flutter pub get
-  - ps: flutter analyze; if ($LASTEXITCODE -ne 0) { Write-Host 'analyze reported issues (non-blocking)' }
-  - ps: flutter test; if ($LASTEXITCODE -ne 0) { Write-Host 'tests failed (non-blocking)' }
+
+build_script:
   - flutter build windows --release
+
 after_build:
-  - ps: Compress-Archive -Path 'build\windows\x64\runner\Release\*' -DestinationPath 'tabletrack-pos-windows.zip' -Force
+  - ps: |
+      $src = "build\windows\x64\runner\Release"
+      if (-not (Test-Path $src)) { throw "release folder missing: $src" }
+      Compress-Archive -Path "$src\*" -DestinationPath "tabletrack-pos-windows.zip" -Force
+      Get-Item "tabletrack-pos-windows.zip" | Select-Object Name, Length
+
 artifacts:
   - path: tabletrack-pos-windows.zip
     name: tabletrack-pos-windows

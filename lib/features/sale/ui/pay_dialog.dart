@@ -18,7 +18,53 @@ class PayDialog extends StatefulWidget {
 class _PayDialogState extends State<PayDialog> {
   late final TextEditingController _amount =
       TextEditingController(text: (widget.total - widget.paid).toApi());
+
+  /// The amount opens with the due amount already in it. Selecting it on focus
+  /// means the first digit the cashier types replaces it instead of landing in
+  /// front of it (200 typed over 191.52 used to become 20091.52).
+  late final FocusNode _amountFocus = FocusNode()
+    ..addListener(() {
+      if (!_amountFocus.hasFocus && mounted && _amount.text.isEmpty) {
+        _amount.text = _due.toApi();
+      }
+      if (_amountFocus.hasFocus && mounted) {
+        _amount.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _amount.text.length,
+        );
+      }
+    });
   String _method = 'cash';
+
+  @override
+  void initState() {
+    super.initState();
+    // The field opens focused with the due amount in it; selecting the whole
+    // value means the first digit typed replaces it.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _selectAll());
+  }
+
+  /// A tap on the amount clears the prefilled due amount, so the digits the
+  /// cashier types are the amount they meant. Tapping away without typing puts
+  /// the due amount back.
+  void _clearForTyping() {
+    if (!mounted) return;
+    if (_amount.text == _due.toApi()) _amount.clear();
+  }
+
+  void _selectAll() {
+    if (!mounted) return;
+    _amount.selection = TextSelection(
+      baseOffset: 0,
+      extentOffset: _amount.text.length,
+    );
+  }
+
+  @override
+  void dispose() {
+    _amountFocus.dispose();
+    super.dispose();
+  }
 
   Money get _value => Money.parse(_amount.text);
   Money get _due => widget.total - widget.paid;
@@ -29,6 +75,7 @@ class _PayDialogState extends State<PayDialog> {
     final p = Palette.of(context);
     return Dialog(
       backgroundColor: Colors.transparent,
+      elevation: 0,
       child: SizedBox(
         width: 460,
         child: Panel(
@@ -68,11 +115,15 @@ class _PayDialogState extends State<PayDialog> {
                 ],
               ),
               const SizedBox(height: 14),
-              PosField(
-                label: 'المبلغ المدفوع',
-                controller: _amount,
-                keyboardType: TextInputType.number,
-                onChanged: (_) => setState(() {}),
+              Listener(
+                onPointerDown: (_) => _clearForTyping(),
+                child: PosField(
+                  label: 'المبلغ المدفوع',
+                  controller: _amount,
+                  focusNode: _amountFocus,
+                  keyboardType: TextInputType.number,
+                  onChanged: (_) => setState(() {}),
+                ),
               ),
               const SizedBox(height: 12),
               Row(

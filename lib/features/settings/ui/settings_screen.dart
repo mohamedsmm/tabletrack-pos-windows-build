@@ -6,6 +6,7 @@ import '../../../core/arabic_date.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import 'printer_settings_screen.dart';
 
 class SyncCounts {
   const SyncCounts({this.orders = 0, this.audit = 0, this.outbox = 0, this.lastSync});
@@ -40,6 +41,7 @@ class SettingsSection {
 
 const settingsSections = [
   SettingsSection('sync', 'الجهاز والمزامنة', 'الاتصال والبيانات المحلية', Icons.sync),
+  SettingsSection('printer', 'الطابعة', 'عرض الورق والاتصال وطباعة تجريبية', Icons.print_outlined),
   SettingsSection('receipt', 'المطبوعات', 'الإيصالات وتذاكر المطبخ', Icons.print_outlined),
   SettingsSection('receiptSettings', 'الإيصال', 'ما يظهر على الفاتورة', Icons.receipt_long_outlined),
   SettingsSection('taxes', 'الضرائب والرسوم', 'الضريبة والخدمة والتوصيل', Icons.percent),
@@ -51,13 +53,20 @@ const settingsSections = [
   SettingsSection('license', 'الاشتراك', 'الترخيص والتجديد', Icons.verified_outlined),
 ];
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key, this.onOpen});
 
   final ValueChanged<String>? onOpen;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  String _selected = 'sync';
+
+  @override
+  Widget build(BuildContext context) {
     final session = ref.watch(sessionProvider);
     final counts = ref.watch(syncCountsProvider);
     final online = ref.watch(connectivityProvider);
@@ -66,7 +75,9 @@ class SettingsScreen extends ConsumerWidget {
     return Row(
       children: [
         Expanded(
-          child: Panel(
+          child: _selected == 'printer'
+              ? const PrinterSettingsPanel()
+              : Panel(
             padding: const EdgeInsets.all(20),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -186,9 +197,15 @@ class SettingsScreen extends ConsumerWidget {
                     separatorBuilder: (context, index) => const SizedBox(height: 6),
                     itemBuilder: (context, index) {
                       final section = settingsSections[index];
-                      final active = section.id == 'sync';
+                      final active = section.id == _selected;
                       return GestureDetector(
-                        onTap: () => onOpen?.call(section.id),
+                        onTap: () {
+                          if (section.id == 'printer') {
+                            setState(() => _selected = 'printer');
+                            return;
+                          }
+                          widget.onOpen?.call(section.id);
+                        },
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                           decoration: BoxDecoration(

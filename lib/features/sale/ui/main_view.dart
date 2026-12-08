@@ -5,6 +5,7 @@ import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../catalog/domain/models.dart';
+import '../../floor/domain/models.dart';
 import '../../orders/domain/models.dart';
 import '../domain/sale_state.dart';
 import '../domain/cart.dart';
@@ -131,16 +132,20 @@ class MainView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          // A delivery or pickup order has no table to sit at, so the table and
+          // its area are not shown at all instead of showing a dash.
           Row(
             children: [
-              Expanded(
-                child: _InfoTile(
-                  label: 'الطاولة',
-                  value: state.table?.code ?? '—',
-                  onTap: onPickTable,
+              if (state.needsTable) ...[
+                Expanded(
+                  child: _InfoTile(
+                    label: 'الطاولة',
+                    value: state.table?.code ?? '—',
+                    onTap: onPickTable,
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
+                const SizedBox(width: 8),
+              ],
               Expanded(
                 child: _InfoTile(
                   label: 'الأفراد',
@@ -148,13 +153,15 @@ class MainView extends StatelessWidget {
                   onTap: () => onPax(state.pax % 12 + 1),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: _InfoTile(
-                  label: 'المنطقة',
-                  value: state.table?.areaName ?? 'الرئيسية',
+              if (state.needsTable) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _InfoTile(
+                    label: 'المنطقة',
+                    value: state.table?.areaName ?? 'الرئيسية',
+                  ),
                 ),
-              ),
+              ],
             ],
           ),
           const SizedBox(height: 12),
@@ -185,14 +192,18 @@ class MainView extends StatelessWidget {
                     value: -totals.discount,
                     color: p.bad,
                   ),
-                _TotalRow(
-                  label: 'خدمة ${totals.servicePercent}%',
-                  value: totals.service,
-                ),
-                _TotalRow(
-                  label: 'ضريبة القيمة المضافة ${totals.taxPercent}%',
-                  value: totals.tax,
-                ),
+                // A zero-rate line reads as a missing setting, so it is not
+                // shown at all when the branch charges nothing.
+                if (totals.servicePercent > 0)
+                  _TotalRow(
+                    label: 'خدمة ${totals.servicePercent}%',
+                    value: totals.service,
+                  ),
+                if (totals.taxPercent > 0)
+                  _TotalRow(
+                    label: 'ضريبة القيمة المضافة ${totals.taxPercent}%',
+                    value: totals.tax,
+                  ),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Divider(height: 1),
@@ -717,11 +728,32 @@ class DiscountDialogState extends State<DiscountDialog> {
   late final TextEditingController _controller =
       TextEditingController(text: widget.initial.isZero ? '' : widget.initial.toApi());
 
+  /// Same rule as the payment amount: a tap clears the value the dialog opened
+  /// with, so a typed amount replaces it instead of landing in front of it.
+  late final FocusNode _discountFocus = FocusNode()
+    ..addListener(() {
+      if (!_discountFocus.hasFocus && mounted && _controller.text.isEmpty) {
+        _controller.text = widget.initial.isZero ? '' : widget.initial.toApi();
+      }
+    });
+
+  void _clearForTyping() {
+    final initial = widget.initial.isZero ? '' : widget.initial.toApi();
+    if (_controller.text == initial) _controller.clear();
+  }
+
+  @override
+  void dispose() {
+    _discountFocus.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     return Dialog(
       backgroundColor: Colors.transparent,
+      elevation: 0,
       child: SizedBox(
         width: 420,
         child: Panel(
@@ -734,10 +766,14 @@ class DiscountDialogState extends State<DiscountDialog> {
               Text('المجموع قبل الخصم ${widget.subtotal.format()} ج.م',
                   style: T.small.copyWith(color: p.t4)),
               const SizedBox(height: 16),
-              PosField(
-                label: 'قيمة الخصم (ج.م)',
-                controller: _controller,
-                keyboardType: TextInputType.number,
+              Listener(
+                onPointerDown: (_) => _clearForTyping(),
+                child: PosField(
+                  label: 'قيمة الخصم (ج.م)',
+                  controller: _controller,
+                  focusNode: _discountFocus,
+                  keyboardType: TextInputType.number,
+                ),
               ),
               const SizedBox(height: 18),
               PrimaryButton(
@@ -753,16 +789,25 @@ class DiscountDialogState extends State<DiscountDialog> {
   }
 }
 
-class TablePicker extends StatelessWidget {
-  const TablePicker({required this.tables});
+class TablePicker extends StatefulWidget {
+  const TablePicker({super.key, required this.tables});
 
-  final List<dynamic> tables;
+  final List<PosTable> tables;
+
+  @override
+  State<TablePicker> createState() => _TablePickerState();
+}
+
+class _TablePickerState extends State<TablePicker> {
+  String? _blocked;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final free = widget.tables.where((t) => t.isFree).length;
     return Dialog(
-      backgroundColor: Colors.transparent,
+      // The app's dialogTheme supplies the shape and drops the shadow frame.
+      insetPadding: const EdgeInsets.all(16),
       child: SizedBox(
         width: 620,
         height: 460,
@@ -770,27 +815,154 @@ class TablePicker extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('اختر الطاولة', style: T.h2.copyWith(color: p.t1)),
-              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Text('اختر الطاولة', style: T.h2.copyWith(color: p.t1)),
+                  const Spacer(),
+                  Text(
+                    '$free فاضية من ${widget.tables.length}',
+                    style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              if (_blocked != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Palette.accent.withValues(alpha: 0.10),
+                      borderRadius: BorderRadius.circular(R.tile),
+                      border: Border.all(
+                        color: Palette.accent.withValues(alpha: 0.30),
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.block,
+                          size: 15,
+                          color: Palette.accent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _blocked!,
+                            style: T.tiny.copyWith(
+                              color: p.t1,
+                              fontSize: 11.5,
+                              height: 1.4,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               Expanded(
-                child: tables.isEmpty
-                    ? const EmptyState(message: 'الترابيزات هتظهر بعد تحميل بيانات الفرع.')
+                child: widget.tables.isEmpty
+                    ? const EmptyState(
+                        message: 'الترابيزات هتظهر بعد تحميل بيانات الفرع.',
+                      )
                     : GridView.count(
                         crossAxisCount: 5,
                         mainAxisSpacing: 8,
                         crossAxisSpacing: 8,
                         children: [
-                          for (final table in tables)
-                            SoftButton(
-                              label: '${table.code}',
-                              height: 64,
-                              onTap: () => Navigator.of(context).pop(table),
+                          for (final table in widget.tables)
+                            _TableCell(
+                              table: table,
+                              onTap: () {
+                                if (!table.isFree) {
+                                  setState(
+                                    () => _blocked =
+                                        'الطاولة ${table.label} مشغولة'
+                                        '${table.lockedByName == null ? '' : ' (${table.lockedByName})'}'
+                                        ' — اختر طاولة فاضية.',
+                                  );
+                                  return;
+                                }
+                                Navigator.of(context).pop(table);
+                              },
                             ),
                         ],
                       ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// One table in the picker: a free table is tappable, a taken one says so and
+/// keeps the cashier from picking it by mistake.
+class _TableCell extends StatelessWidget {
+  const _TableCell({required this.table, required this.onTap});
+
+  final PosTable table;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    if (table.isFree) {
+      // A free table reads as a choice: white card, real edge, dark number.
+      return GestureDetector(
+        onTap: onTap,
+        child: Container(
+          height: 64,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: p.card,
+            borderRadius: BorderRadius.circular(R.card),
+            border: Border.all(color: p.w06),
+          ),
+          child: Text(
+            table.code,
+            style: T.small.copyWith(
+              color: p.t1,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ),
+      );
+    }
+    return GestureDetector(
+      onTap: onTap,
+      child: Opacity(
+        opacity: 0.55,
+        child: Container(
+        height: 64,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: p.w04,
+          borderRadius: BorderRadius.circular(R.card),
+          border: Border.all(color: p.w06),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              table.code,
+              style: T.small.copyWith(
+                color: p.t4,
+                fontWeight: FontWeight.w700,
+                decoration: TextDecoration.lineThrough,
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              table.isRunning ? 'عليها أوردر' : 'مشغولة',
+              style: T.tiny.copyWith(color: p.t4, fontSize: 10),
+            ),
+          ],
+        ),
         ),
       ),
     );

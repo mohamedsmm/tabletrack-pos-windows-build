@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 // Capture harness: renders one screen inside the shell frame with sample data
 // so it can be screenshotted and compared against the design.
 //   ?screen=sale|orders|floor|kitchen|delivery|customers|reports|refund|shift
@@ -15,16 +17,22 @@ import 'features/auth/domain/lock_state.dart';
 import 'features/auth/domain/models.dart';
 import 'features/auth/ui/lock_view.dart';
 import 'features/customers/domain/models.dart';
+import 'features/einvoice/ui/einvoice_screen.dart';
 import 'features/customers/ui/customers_view.dart';
 import 'features/delivery/ui/delivery_view.dart';
+import 'features/delivery/domain/models.dart';
+import 'core/json.dart';
+import 'design_preview_live.dart';
 import 'features/floor/domain/models.dart';
 import 'features/floor/ui/floor_view.dart';
 import 'features/kitchen/domain/models.dart';
 import 'features/kitchen/ui/kitchen_view.dart';
 import 'features/orders/domain/filter.dart';
 import 'features/orders/domain/models.dart';
+import 'features/refund/domain/models.dart';
 import 'features/orders/ui/orders_view.dart';
 import 'features/refund/ui/refund_view.dart';
+import 'features/receipt/ui/receipt_screen.dart';
 import 'features/reports/domain/models.dart';
 import 'features/reports/ui/reports_view.dart';
 import 'features/sale/domain/cart.dart';
@@ -100,6 +108,8 @@ class _PreviewApp extends StatelessWidget {
       };
 
   Widget _screen(String name) => switch (name) {
+        'einvoice' => const EInvoiceScreen(),
+        'receipt' => const ReceiptScreen(),
         'lock' => LockView(
             state: const LockScreenState(
               users: [
@@ -139,16 +149,41 @@ class _PreviewApp extends StatelessWidget {
             onSearch: (_) {},
             onRefresh: () {},
             now: DateTime(2026, 12, 8, 14, 32),
+            selected: _orders.first,
+            kots: _orderKots,
+            onSelect: (_) {},
+            onAccept: (_) {},
+            onReject: (_) {},
+            onMarkReady: (_) {},
           ),
-        'floor' => FloorView(tables: _tables, onRefresh: () {}),
+        'floor' => FloorView(
+            tables: _liveTablesEnriched,
+            reservations: _liveReservations,
+            order: _liveOrder,
+            onlineOrder: _floorOnline,
+            selected: _liveTables.firstWhere((table) => table.isRunning,
+                orElse: () => _liveTables.first),
+            onSelect: (_) {},
+            onRefresh: () {},
+          ),
         'kitchen' => KitchenView(
             tickets: _kots,
             onRefresh: () {},
             now: DateTime(2026, 12, 8, 14, 32),
           ),
-        'delivery' => DeliveryView(orders: _deliveryOrders, onRefresh: () {}),
+        'delivery' => Row(
+            children: [
+              Expanded(
+                  child: DeliveryView(
+                      orders: _deliveryOrders,
+                      executives: _couriers,
+                      onRefresh: () {})),
+              const SizedBox(width: 12),
+              SizedBox(width: 360, child: CouriersPanel(executives: _couriers)),
+            ],
+          ),
         'customers' => CustomersView(
-            customers: _customers,
+            customers: _liveCustomers,
             search: const CustomersSearch(),
             onQuery: (_) {},
             onSort: (_) {},
@@ -160,7 +195,20 @@ class _PreviewApp extends StatelessWidget {
             onPeriod: (_) {},
             onRefresh: () {},
           ),
-        'refund' => RefundListView(orders: _orders, onRefresh: () {}),
+        'refund' => Row(
+            children: [
+              Expanded(
+                  child: RefundListView(orders: _orders, onRefresh: () {})),
+              const SizedBox(width: 12),
+              SizedBox(
+                width: 380,
+                child: RefundPanel(
+                  order: _orders.isEmpty ? null : _orders.first,
+                  reasons: _refundReasons,
+                ),
+              ),
+            ],
+          ),
         'shift' => ShiftView(movements: _movements, session: _session, onRefresh: () {}),
         _ => MainView(
             state: _saleState,
@@ -228,104 +276,692 @@ const _saleState = SaleState(
 
 final _orders = [
   PosOrder(
-    id: 148,
-    orderNumber: '148',
-    status: 'open',
-    orderStatus: 'running',
-    total: const Money(46603),
+    id: 151,
+    orderNumber: '151',
+    status: 'kot',
+    orderStatus: 'confirmed',
+    total: const Money(71250),
     amountPaid: Money.zero,
     orderTypeName: 'صالة',
-    tableName: '07',
-    createdAt: DateTime(2026, 12, 8, 14, 10),
-    itemsCount: 4,
+    orderTypeSlug: 'dine_in',
+    tableName: '4',
+    customerName: 'طاولة 4',
+    pax: 3,
+    cashierName: 'كريم',
+    source: 'pos',
+    createdAt: DateTime(2026, 12, 8, 12, 48),
+    itemsCount: 6,
+    items: const [
+      OrderLine(id: 1, name: 'مشكل مشويات', quantity: 1, price: Money(39000)),
+      OrderLine(id: 2, name: 'ليمون بالنعناع', quantity: 2, price: Money(7000)),
+      OrderLine(id: 3, name: 'أم علي', quantity: 3, price: Money(7500)),
+    ],
   ),
   PosOrder(
-    id: 147,
-    orderNumber: '147',
-    status: 'paid',
-    orderStatus: 'completed',
-    total: const Money(23000),
-    amountPaid: const Money(23000),
-    orderTypeName: 'تيك أواي',
-    customerName: 'نهى عادل',
-    createdAt: DateTime(2026, 12, 8, 13, 48),
-    itemsCount: 2,
+    id: 152,
+    orderNumber: '152',
+    status: 'placed',
+    orderStatus: 'placed',
+    total: const Money(38640),
+    amountPaid: Money.zero,
+    orderTypeName: 'توصيل',
+    orderTypeSlug: 'delivery',
+    customerName: 'منى سعيد',
+    customerPhone: '0100 123 4567',
+    source: 'online',
+    createdAt: DateTime(2026, 12, 8, 14, 30),
+    itemsCount: 3,
+    items: const [
+      OrderLine(id: 4, name: 'شاورما لحمة', quantity: 2, price: Money(12000)),
+      OrderLine(id: 5, name: 'بطاطس محمرة', quantity: 1, price: Money(6000)),
+      OrderLine(id: 6, name: 'بيبسي', quantity: 2, price: Money(2500)),
+    ],
   ),
   PosOrder(
-    id: 146,
-    orderNumber: '146',
-    status: 'paid',
-    orderStatus: 'completed',
+    id: 153,
+    orderNumber: '153',
+    status: 'ready',
+    orderStatus: 'confirmed',
     total: const Money(13100),
     amountPaid: const Money(13100),
+    orderTypeName: 'استلام',
+    orderTypeSlug: 'takeaway',
+    customerName: 'عميل الكشك',
+    source: 'pos',
+    createdAt: DateTime(2026, 12, 8, 14, 31),
+    itemsCount: 1,
+    items: const [OrderLine(id: 7, name: 'برجر لحم', quantity: 1, price: Money(13100))],
+  ),
+  PosOrder(
+    id: 150,
+    orderNumber: '150',
+    status: 'billed',
+    orderStatus: 'confirmed',
+    total: const Money(29800),
+    amountPaid: Money.zero,
     orderTypeName: 'توصيل',
-    customerName: 'كريم مجدي',
-    createdAt: DateTime(2026, 12, 8, 13, 21),
+    orderTypeSlug: 'delivery',
+    customerName: 'أحمد فتحي',
+    source: 'platform',
+    createdAt: DateTime(2026, 12, 8, 14, 6),
     itemsCount: 3,
+    items: const [
+      OrderLine(id: 8, name: 'شاورما فراخ', quantity: 2, price: Money(9900)),
+      OrderLine(id: 9, name: 'تبولة', quantity: 1, price: Money(10000)),
+    ],
+  ),
+  PosOrder(
+    id: 149,
+    orderNumber: '149',
+    status: 'kot',
+    orderStatus: 'confirmed',
+    total: const Money(24500),
+    amountPaid: const Money(24500),
+    orderTypeName: 'استلام',
+    orderTypeSlug: 'takeaway',
+    customerName: 'ياسمين علي',
+    source: 'online',
+    createdAt: DateTime(2026, 12, 8, 14, 14),
+    itemsCount: 3,
+    items: const [
+      OrderLine(id: 10, name: 'فتة شاورما', quantity: 1, price: Money(15500)),
+      OrderLine(id: 11, name: 'عصير مانجو', quantity: 2, price: Money(4500)),
+    ],
+  ),
+  PosOrder(
+    id: 148,
+    orderNumber: '148',
+    status: 'paid',
+    orderStatus: 'completed',
+    total: const Money(118460),
+    amountPaid: const Money(118460),
+    orderTypeName: 'صالة',
+    orderTypeSlug: 'dine_in',
+    tableName: '7',
+    customerName: 'طاولة 7',
+    pax: 4,
+    cashierName: 'كريم',
+    source: 'pos',
+    createdAt: DateTime(2026, 12, 8, 13, 51),
+    itemsCount: 4,
+    items: const [
+      OrderLine(id: 12, name: 'كفتة مشوية', quantity: 2, price: Money(18500)),
+      OrderLine(id: 13, name: 'ريش ضاني', quantity: 1, price: Money(42000)),
+      OrderLine(id: 14, name: 'بسبوسة', quantity: 4, price: Money(6000)),
+    ],
   ),
 ];
 
-final _deliveryOrders = _orders.where((o) => o.orderTypeName == 'توصيل').toList();
+final _orderKots = [
+  Kot(
+    id: 1,
+    number: '1',
+    orderNumber: '151',
+    status: 'preparing',
+    items: const [
+      KotItem(id: 1, name: 'مشكل مشويات', quantity: 1, status: 'cooking'),
+      KotItem(id: 2, name: 'سلطة خضراء', quantity: 2, status: 'pending'),
+      KotItem(id: 3, name: 'ليمون بالنعناع', quantity: 3, status: 'ready'),
+    ],
+    tableName: '4',
+    orderTypeName: 'صالة',
+    placedAt: DateTime(2026, 12, 8, 12, 51),
+    ageMinutes: 12,
+  ),
+  Kot(
+    id: 2,
+    number: '2',
+    orderNumber: '151',
+    status: 'pending',
+    items: const [KotItem(id: 4, name: 'أم علي', quantity: 1, status: 'pending')],
+    tableName: '4',
+    orderTypeName: 'صالة',
+    placedAt: DateTime(2026, 12, 8, 13, 4),
+    ageMinutes: 5,
+  ),
+];
+
+final _deliveryOrders = <PosOrder>[
+  PosOrder(
+    id: 201,
+    orderNumber: '159',
+    status: 'open',
+    orderStatus: 'open',
+    total: const Money(31800),
+    amountPaid: Money.zero,
+    orderTypeName: 'توصيل',
+    customerName: 'رنا فوزي',
+    deliveryAddress: 'المعادي الجديدة 2.4 كم',
+    deliveryStatus: 'preparing',
+    source: 'كاشير',
+    createdAt: DateTime(2026, 12, 8, 14, 26),
+    itemsCount: 3,
+  ),
+  PosOrder(
+    id: 202,
+    orderNumber: '156',
+    status: 'open',
+    orderStatus: 'open',
+    total: const Money(27400),
+    amountPaid: const Money(27400),
+    orderTypeName: 'توصيل',
+    customerName: 'سلمى رضا',
+    deliveryAddress: 'دجلة · 3.1 كم',
+    deliveryStatus: 'preparing',
+    source: 'منصة طلبات',
+    createdAt: DateTime(2026, 12, 8, 14, 21),
+    itemsCount: 2,
+  ),
+  PosOrder(
+    id: 203,
+    orderNumber: '161',
+    status: 'open',
+    orderStatus: 'open',
+    total: const Money(45550),
+    amountPaid: Money.zero,
+    orderTypeName: 'توصيل',
+    customerName: 'كريم مجدي',
+    deliveryAddress: 'زهراء المعادي · 4.6 كم',
+    deliveryStatus: 'ready_for_pickup',
+    source: 'كاشير',
+    createdAt: DateTime(2026, 12, 8, 14, 15),
+    itemsCount: 4,
+  ),
+  PosOrder(
+    id: 204,
+    orderNumber: '162',
+    status: 'open',
+    orderStatus: 'open',
+    total: const Money(18900),
+    amountPaid: const Money(18900),
+    orderTypeName: 'توصيل',
+    customerName: 'نهى عادل',
+    deliveryAddress: 'المعادي · شارع 9 · 1.2 كم',
+    deliveryStatus: 'ready_for_pickup',
+    source: 'أونلاين',
+    createdAt: DateTime(2026, 12, 8, 14, 18),
+    itemsCount: 2,
+  ),
+  PosOrder(
+    id: 205,
+    orderNumber: '150',
+    status: 'open',
+    orderStatus: 'open',
+    total: const Money(29800),
+    amountPaid: const Money(29800),
+    orderTypeName: 'توصيل',
+    customerName: 'أحمد فتحي',
+    deliveryAddress: 'زهراء المعادي · 3.8 كم',
+    deliveryStatus: 'on_the_way',
+    source: 'منصة طلبات',
+    createdAt: DateTime(2026, 12, 8, 14, 0),
+    itemsCount: 3,
+  ),
+  PosOrder(
+    id: 206,
+    orderNumber: '160',
+    status: 'open',
+    orderStatus: 'open',
+    total: const Money(24500),
+    amountPaid: Money.zero,
+    orderTypeName: 'توصيل',
+    customerName: 'مروة سعيد',
+    deliveryAddress: 'المعادي · شارع 77 · 2 كم',
+    deliveryStatus: 'on_the_way',
+    source: 'كاشير',
+    createdAt: DateTime(2026, 12, 8, 14, 14),
+    itemsCount: 2,
+  ),
+];
+
+const _couriers = [
+  DeliveryExecutive(
+      id: 1,
+      name: 'محمد سعيد',
+      phone: '0100',
+      status: 'on_delivery',
+      deliveriesToday: 6,
+      cashCollected: Money(0)),
+  DeliveryExecutive(
+      id: 2,
+      name: 'إسلام حسن',
+      phone: '0101',
+      status: 'available',
+      deliveriesToday: 5,
+      cashCollected: Money(61500)),
+  DeliveryExecutive(
+      id: 3,
+      name: 'عمرو خالد',
+      phone: '0102',
+      status: 'available',
+      deliveriesToday: 3,
+      cashCollected: Money(0)),
+  DeliveryExecutive(
+      id: 4,
+      name: 'حسن عبده',
+      phone: '0103',
+      status: 'on_delivery',
+      deliveriesToday: 4,
+      cashCollected: Money(0)),
+  DeliveryExecutive(
+      id: 5,
+      name: 'شريف نبيل',
+      phone: '0104',
+      status: 'inactive',
+      deliveriesToday: 0,
+      cashCollected: Money(0)),
+];
+
+final _liveTables = asMapList(jsonDecode(kLiveTablesJson))
+    .map(PosTable.fromJson)
+    .toList(growable: false);
+
+final _liveReservations = asMapList(jsonDecode(kLiveReservationsJson))
+    .map(Reservation.fromJson)
+    .toList(growable: false);
+
+final _liveOrders = asMapList(jsonDecode(kLiveOrdersJson))
+    .map(PosOrder.fromJson)
+    .toList(growable: false);
+
+final _liveCustomers = asMapList(jsonDecode(kLiveCustomersJson))
+    .map(Customer.fromJson)
+    .toList(growable: false);
+
+/// Same enrichment the floor screen does: match each running table to its open
+/// order by table id and fill the amount, pax and waiter.
+final _liveTablesEnriched = <PosTable>[
+  for (final table in _liveTables)
+    if (_orderForTable(table.id) != null)
+      PosTable(
+        id: table.id,
+        code: table.code,
+        areaName: table.areaName,
+        areaId: table.areaId,
+        seats: table.seats,
+        state: table.state,
+        lockedByName: table.lockedByName,
+        orderNumber: _orderForTable(table.id)!.orderNumber,
+        runningTotal: _orderForTable(table.id)!.total,
+        pax: table.pax > 0 ? table.pax : _orderForTable(table.id)!.pax,
+        runningMinutes: table.runningMinutes,
+        waiterName: table.waiterName ?? _orderForTable(table.id)!.cashierName,
+        hasKot: table.hasKot,
+      )
+    else
+      table,
+];
+
+PosOrder? _orderForTable(int tableId) {
+  PosOrder? newest;
+  for (final order in _liveOrders) {
+    if (order.tableId != tableId) continue;
+    if (newest == null || order.id > newest.id) newest = order;
+  }
+  return newest;
+}
+
+final _liveOrder = _liveOrders.isEmpty ? null : _liveOrders.first;
+
+const _refundReasons = [
+  RefundReason(id: 1, reason: 'جودة الطعام'),
+  RefundReason(id: 2, reason: 'صنف غير مطابق للطلب'),
+  RefundReason(id: 3, reason: 'تأخير في التوصيل'),
+  RefundReason(id: 4, reason: 'خطأ من الكاشير'),
+  RefundReason(id: 5, reason: 'طلب العميل'),
+  RefundReason(id: 6, reason: 'صنف تالف'),
+];
+
+final _floorOrder = PosOrder(
+  id: 148,
+  orderNumber: '148',
+  status: 'open',
+  orderStatus: 'open',
+  total: const Money(46603),
+  amountPaid: Money.zero,
+  tableName: '07',
+  items: const [
+    OrderLine(id: 1, name: 'شاورما فراخ', quantity: 2, price: Money(9000)),
+    OrderLine(id: 2, name: 'مشكل مشويات', quantity: 1, price: Money(21000)),
+    OrderLine(id: 3, name: 'عصير مانجو', quantity: 2, price: Money(4500)),
+  ],
+);
+
+final _floorOnline = PosOrder(
+  id: 152,
+  orderNumber: '152',
+  status: 'placed',
+  orderStatus: 'placed',
+  total: const Money(38640),
+  amountPaid: Money.zero,
+  tableName: '9',
+  customerName: 'مني',
+  source: 'online',
+  createdAt: DateTime(2026, 12, 8, 14, 30),
+);
+
+const _reservations = [
+  Reservation(
+      id: 1,
+      name: 'عائلة سامي',
+      tableCode: '3',
+      partySize: 4,
+      time: '12:30',
+      status: 'وصل'),
+  Reservation(
+      id: 2,
+      name: 'م. هشام عادل',
+      tableCode: '4',
+      partySize: 3,
+      time: '13:30',
+      status: 'مؤكد'),
+  Reservation(
+      id: 3,
+      name: 'شركة النيل للتجارة',
+      tableCode: '11',
+      partySize: 8,
+      time: '14:00',
+      status: 'مؤكد'),
+  Reservation(
+      id: 4,
+      name: 'سارة محمود',
+      tableCode: '2',
+      partySize: 2,
+      time: '15:00',
+      status: 'مؤكد'),
+  Reservation(
+      id: 5,
+      name: 'د. أيمن فاروق',
+      tableCode: '1',
+      partySize: 2,
+      time: '20:00',
+      status: 'مؤكد'),
+];
 
 const _tables = [
   PosTable(
     id: 1,
-    code: '07',
+    code: '1',
     areaName: 'الصالة الرئيسية',
-    seats: 4,
+    seats: 2,
+  ),
+  PosTable(
+    id: 2,
+    code: '2',
+    areaName: 'الصالة الرئيسية',
+    seats: 2,
     state: TableState.running,
-    pax: 4,
-    runningTotal: Money(46603),
-    runningMinutes: 34,
-    waiterName: 'أحمد',
-    orderNumber: '148',
+    pax: 2,
+    runningTotal: Money(17500),
+    runningMinutes: 8,
+    waiterName: 'منى',
+    orderNumber: '154',
     hasKot: true,
   ),
-  PosTable(id: 2, code: '08', areaName: 'الصالة الرئيسية', seats: 2),
   PosTable(
     id: 3,
-    code: '09',
+    code: '3',
     areaName: 'الصالة الرئيسية',
-    seats: 6,
-    state: TableState.lockedByOther,
-    lockedByName: 'منى',
+    seats: 4,
   ),
   PosTable(
     id: 4,
-    code: '10',
+    code: '4',
     areaName: 'الصالة الرئيسية',
     seats: 4,
-    state: TableState.lockedByMe,
-    lockedByName: 'أحمد',
+    state: TableState.running,
+    pax: 3,
+    runningTotal: Money(74054),
+    runningMinutes: 12,
+    waiterName: 'كريم',
+    orderNumber: '151',
+    hasKot: true,
   ),
-  PosTable(id: 5, code: '11', areaName: 'الصالة الرئيسية', seats: 4),
-  PosTable(id: 6, code: '12', areaName: 'الصالة الرئيسية', seats: 2),
+  PosTable(
+    id: 5,
+    code: '5',
+    areaName: 'الصالة الرئيسية',
+    seats: 6,
+  ),
+  PosTable(
+    id: 6,
+    code: '6',
+    areaName: 'الصالة الرئيسية',
+    seats: 4,
+  ),
+  PosTable(
+    id: 7,
+    code: '7',
+    areaName: 'الصالة الرئيسية',
+    seats: 6,
+    state: TableState.running,
+    pax: 4,
+    runningTotal: Money(103400),
+    runningMinutes: 41,
+    waiterName: 'يوسف',
+    orderNumber: '148',
+    hasKot: true,
+  ),
+  PosTable(
+    id: 8,
+    code: '8',
+    areaName: 'الصالة الرئيسية',
+    seats: 4,
+    state: TableState.running,
+    pax: 2,
+    runningTotal: Money(49700),
+    runningMinutes: 27,
+    waiterName: 'كريم',
+    orderNumber: '157',
+    hasKot: true,
+  ),
+  PosTable(
+    id: 9,
+    code: '9',
+    areaName: 'الصالة الرئيسية',
+    seats: 2,
+    state: TableState.running,
+    pax: 2,
+    runningTotal: Money(37600),
+    runningMinutes: 19,
+    waiterName: 'منى',
+    orderNumber: '155',
+    hasKot: true,
+  ),
+  PosTable(
+    id: 10,
+    code: '10',
+    areaName: 'الصالة الرئيسية',
+    seats: 2,
+  ),
+  PosTable(
+    id: 11,
+    code: '11',
+    areaName: 'الصالة الرئيسية',
+    seats: 8,
+  ),
+  PosTable(
+    id: 12,
+    code: '12',
+    areaName: 'الصالة الرئيسية',
+    seats: 4,
+  ),
+  PosTable(
+    id: 13,
+    code: '20',
+    areaName: 'التراس',
+    seats: 4,
+    state: TableState.running,
+    pax: 4,
+    runningTotal: Money(46000),
+    runningMinutes: 15,
+    waiterName: 'يوسف',
+    orderNumber: '158',
+    hasKot: true,
+  ),
+  PosTable(
+    id: 14,
+    code: '21',
+    areaName: 'التراس',
+    seats: 4,
+  ),
+  PosTable(
+    id: 15,
+    code: '22',
+    areaName: 'التراس',
+    seats: 4,
+  ),
+  PosTable(
+    id: 16,
+    code: '23',
+    areaName: 'التراس',
+    seats: 2,
+  ),
+  PosTable(
+    id: 17,
+    code: '24',
+    areaName: 'التراس',
+    seats: 6,
+  ),
+  PosTable(
+    id: 18,
+    code: '25',
+    areaName: 'التراس',
+    seats: 6,
+  ),
+  PosTable(
+    id: 19,
+    code: 'V1',
+    areaName: 'VIP',
+    seats: 8,
+  ),
+  PosTable(
+    id: 20,
+    code: 'V2',
+    areaName: 'VIP',
+    seats: 6,
+  ),
 ];
 
 final _kots = [
   Kot(
     id: 1,
-    number: 'K-91',
-    orderNumber: '148',
+    number: '1',
+    orderNumber: '156',
     status: 'pending',
     items: const [
-      KotItem(id: 1, name: 'مشوي مشكل', quantity: 1, status: 'pending'),
-      KotItem(id: 2, name: 'عصير مانجو', quantity: 2, status: 'pending'),
+      KotItem(
+          id: 1,
+          name: 'فتة شاورما',
+          quantity: 2,
+          status: 'pending',
+          modifiers: ['الصوص على الجنب']),
+      KotItem(id: 2, name: 'حمص بالطحينة', quantity: 1, status: 'pending'),
     ],
-    tableName: '07',
+    tableName: '4',
     orderTypeName: 'صالة',
-    placedAt: DateTime(2026, 12, 8, 14, 12),
-    ageMinutes: 20,
+    customerName: 'سلمى رضا',
+    placeName: 'توصيل',
+    placedAt: DateTime(2026, 12, 8, 14, 23),
+    ageMinutes: 9,
   ),
   Kot(
     id: 2,
-    number: 'K-92',
-    orderNumber: '149',
+    number: '2',
+    orderNumber: '151',
+    status: 'pending',
+    items: const [
+      KotItem(id: 3, name: 'أم علي', quantity: 1, status: 'pending', modifiers: ['بدون مكسرات · حساسية']),
+    ],
+    tableName: '4',
+    orderTypeName: 'صالة',
+    customerName: 'كريم',
+    placeName: 'صالة',
+    placedAt: DateTime(2026, 12, 8, 14, 28),
+    ageMinutes: 4,
+  ),
+  Kot(
+    id: 3,
+    number: '1',
+    orderNumber: '153',
+    status: 'pending',
+    items: const [
+      KotItem(id: 4, name: 'برجر لحم', quantity: 1, status: 'pending', modifiers: ['جبنة شيدر · مستوى استواء متوسط']),
+      KotItem(id: 5, name: 'بطاطس محمرة', quantity: 1, status: 'pending'),
+    ],
+    orderTypeName: 'استلام',
+    customerName: 'عميل الكشك',
+    placeName: 'كشك',
+    placedAt: DateTime(2026, 12, 8, 14, 31),
+    ageMinutes: 1,
+  ),
+  Kot(
+    id: 4,
+    number: '1',
+    orderNumber: '157',
     status: 'preparing',
-    items: const [KotItem(id: 3, name: 'كباب لحم', quantity: 2, status: 'preparing')],
-    orderTypeName: 'تيك أواي',
-    placedAt: DateTime(2026, 12, 8, 14, 22),
-    ageMinutes: 10,
+    items: const [
+      KotItem(id: 6, name: 'كفتة مشوية', quantity: 2, status: 'preparing', modifiers: ['سوا زيادة']),
+      KotItem(id: 7, name: 'ريش ضاني', quantity: 1, status: 'pending'),
+      KotItem(id: 8, name: 'أرز بالشعرية', quantity: 2, status: 'ready'),
+      KotItem(id: 9, name: 'سجق إسكندراني', quantity: 1, status: 'pending'),
+    ],
+    tableName: '8',
+    orderTypeName: 'صالة',
+    customerName: 'كريم',
+    placeName: 'صالة',
+    placedAt: DateTime(2026, 12, 8, 14, 5),
+    ageMinutes: 27,
+  ),
+  Kot(
+    id: 5,
+    number: '1',
+    orderNumber: '151',
+    status: 'preparing',
+    items: const [
+      KotItem(id: 10, name: 'مشكل مشويات', quantity: 1, status: 'preparing'),
+      KotItem(id: 11, name: 'سلطة خضراء', quantity: 2, status: 'ready'),
+      KotItem(id: 12, name: 'ليمون بالنعناع', quantity: 3, status: 'ready'),
+    ],
+    tableName: '4',
+    orderTypeName: 'صالة',
+    customerName: 'كريم',
+    placeName: 'صالة',
+    placedAt: DateTime(2026, 12, 8, 14, 20),
+    ageMinutes: 12,
+  ),
+  Kot(
+    id: 6,
+    number: '1',
+    orderNumber: '149',
+    status: 'ready',
+    items: const [
+      KotItem(id: 13, name: 'شاورما لحم', quantity: 1, status: 'ready'),
+      KotItem(id: 14, name: 'عصير مانجو', quantity: 2, status: 'ready', modifiers: ['وسط']),
+    ],
+    tableName: '1',
+    orderTypeName: 'صالة',
+    customerName: 'ياسين علي',
+    placeName: 'صالة',
+    placedAt: DateTime(2026, 12, 8, 14, 10),
+    ageMinutes: 18,
+  ),
+  Kot(
+    id: 7,
+    number: '1',
+    orderNumber: '158',
+    status: 'ready',
+    items: const [
+      KotItem(id: 15, name: 'شيش طاووق', quantity: 2, status: 'ready'),
+      KotItem(id: 16, name: 'بابا غنوج', quantity: 1, status: 'ready'),
+      KotItem(id: 17, name: 'شاي', quantity: 4, status: 'ready'),
+    ],
+    tableName: '20',
+    orderTypeName: 'صالة',
+    customerName: 'يوسف',
+    placeName: 'التراس',
+    placedAt: DateTime(2026, 12, 8, 14, 17),
+    ageMinutes: 15,
   ),
 ];
 

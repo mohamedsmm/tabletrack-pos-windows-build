@@ -38,29 +38,14 @@ class CustomersScreen extends ConsumerWidget {
     final customers = ref.watch(customersProvider);
     final search = ref.watch(customersSearchProvider);
     final controller = ref.read(customersSearchProvider.notifier);
-    return Row(
-      children: [
-        Expanded(
-          child: CustomersView(
-            customers: customers.value ?? const [],
-            search: search,
-            loading: customers.isLoading,
-            error: customers.hasError ? '${customers.error}' : null,
-            onQuery: controller.setQuery,
-            onSort: controller.setSort,
-            onRefresh: () => ref.invalidate(customersProvider),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 380,
-          child: CustomerPanel(
-            customer: (customers.value ?? const []).isEmpty
-                ? null
-                : (customers.value ?? const []).first,
-          ),
-        ),
-      ],
+    return CustomersView(
+      customers: customers.value ?? const [],
+      search: search,
+      loading: customers.isLoading,
+      error: customers.hasError ? '${customers.error}' : null,
+      onQuery: controller.setQuery,
+      onSort: controller.setSort,
+      onRefresh: () => ref.invalidate(customersProvider),
     );
   }
 }

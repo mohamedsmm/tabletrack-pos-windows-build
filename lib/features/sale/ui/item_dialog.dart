@@ -49,6 +49,7 @@ class _ItemDialogState extends State<ItemDialog> {
     final item = widget.item;
     return Dialog(
       backgroundColor: Colors.transparent,
+      elevation: 0,
       child: SizedBox(
         width: 560,
         child: Panel(

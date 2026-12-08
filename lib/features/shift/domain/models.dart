@@ -2,17 +2,31 @@ import '../../../core/json.dart';
 import '../../../core/money.dart';
 
 class Denomination {
-  const Denomination({required this.value, required this.count});
+  const Denomination({
+    this.id = 0,
+    required this.value,
+    required this.count,
+    this.name = '',
+    this.isNote = false,
+  });
 
+  /// The server's own id. The close call sends counts by this id, never by the
+  /// note value, so a denomination the server renames or revalues still lines up.
+  final int id;
   final Money value;
   final int count;
+  final String name;
+  final bool isNote;
 
   Money get total => value * count;
 
   factory Denomination.fromJson(Map<String, dynamic> json) => Denomination(
-        value: asMoney(pick(json, ['value', 'denomination', 'amount'])),
-        count: asInt(pick(json, ['count', 'quantity'])) ?? 0,
-      );
+    id: asInt(pick(json, ['id'])) ?? 0,
+    value: asMoney(pick(json, ['value', 'denomination', 'amount'])),
+    count: asInt(pick(json, ['count', 'quantity'])) ?? 0,
+    name: asString(pick(json, ['name'])) ?? '',
+    isNote: asString(pick(json, ['type'])) == 'note',
+  );
 }
 
 class CashSession {
@@ -33,6 +47,10 @@ class CashSession {
     this.deviceName,
     this.countedCash,
     this.status = 'open',
+    this.runningTotal = Money.zero,
+    this.totalSales = Money.zero,
+    this.serverExpectedCash,
+    this.serverDiscrepancy,
   });
 
   final int id;
@@ -52,37 +70,164 @@ class CashSession {
   final Money? countedCash;
   final String status;
 
+  /// What should be in the drawer right now, from `totals.running_total`. For an
+  /// open shift the stored columns are zero, so this is the only live figure.
+  final Money runningTotal;
+
+  /// All sales in the shift, cash and card, from `sales.total_sales`.
+  final Money totalSales;
+
+  /// The drawer figures the server itself computed, when the response carries
+  /// them. The local arithmetic below is only a fallback: on close the server
+  /// owns `expected_cash` and `discrepancy`, and what it sends is what the
+  /// cashier must see.
+  final Money? serverExpectedCash;
+  final Money? serverDiscrepancy;
+
   bool get isOpen => status.toLowerCase() == 'open';
 
-  /// What should be in the drawer: opening + cash sales − cash refunds + in − out.
+  /// What should be in the drawer: the server's own figure when it sent one,
+  /// otherwise opening + cash sales − cash refunds + in − out.
   Money get expectedCash =>
-      openingBalance + cashSales - refunds + cashIn - cashOut;
+      serverExpectedCash ??
+      (openingBalance + cashSales - refunds + cashIn - cashOut);
 
   /// Sales that never touch the drawer.
-  Money get outOfDrawerSales => cardSales + walletSales + deliveryAppSales + creditSales;
+  Money get outOfDrawerSales =>
+      cardSales + walletSales + deliveryAppSales + creditSales;
 
-  Money get difference => (countedCash ?? Money.zero) - expectedCash;
+  Money get difference =>
+      serverDiscrepancy ?? ((countedCash ?? Money.zero) - expectedCash);
 
-  factory CashSession.fromJson(Map<String, dynamic> json) => CashSession(
-        id: asInt(pick(json, ['id', 'session_id'])) ?? 0,
-        openingBalance: asMoney(pick(json, ['opening_balance', 'opening_cash', 'cash_in_hand'])),
-        cashSales: asMoney(pick(json, ['cash_sales', 'total_cash', 'cash'])),
-        cardSales: asMoney(pick(json, ['card_sales', 'total_card'])),
-        walletSales: asMoney(pick(json, ['wallet_sales', 'online_sales'])),
-        deliveryAppSales: asMoney(pick(json, ['delivery_app_sales', 'platform_sales'])),
-        creditSales: asMoney(pick(json, ['credit_sales', 'due_sales'])),
-        refunds: asMoney(pick(json, ['refunds', 'total_refunds', 'cash_refunds'])),
-        cashIn: asMoney(pick(json, ['cash_in', 'total_cash_in', 'deposits'])),
-        cashOut: asMoney(pick(json, ['cash_out', 'total_cash_out', 'withdrawals'])),
-        ordersCount: asInt(pick(json, ['orders_count', 'total_orders'])) ?? 0,
-        openedAt: asDate(pick(json, ['opened_at', 'started_at', 'created_at'])),
-        openedByName: asString(pick(json, ['opened_by_name', 'user_name', 'cashier'])),
-        deviceName: asString(pick(json, ['device_name', 'machine_name'])),
-        countedCash: pick(json, ['counted_cash', 'closing_balance']) == null
-            ? null
-            : asMoney(pick(json, ['counted_cash', 'closing_balance'])),
-        status: (asString(pick(json, ['status'])) ?? 'open').toLowerCase(),
-      );
+  /// All sales in the shift, cash and card together. Falls back to cash sales
+  /// when the route sends no total.
+  Money get salesTotal => totalSales.minor == 0 ? cashSales : totalSales;
+
+  /// `GET /pos/cash-register/sessions/{id}/summary` nests its numbers:
+  /// `session.*`, `totals.*` and `sales.*`. Flat shapes are still read as a
+  /// fallback so the older routes keep working.
+  factory CashSession.fromJson(Map<String, dynamic> json) {
+    final session = asMap(json['session']);
+    final totals = asMap(json['totals']);
+    final sales = asMap(json['sales']);
+    final openedBy = asMap(session['opened_by']);
+    final register = asMap(session['cash_register']);
+
+    Object? first(List<Object?> values) {
+      for (final value in values) {
+        if (value == null) continue;
+        if (value.toString().trim().isEmpty) continue;
+        return value;
+      }
+      return null;
+    }
+
+    Money money(List<Object?> values) => asMoney(first(values));
+    int number(List<Object?> values) => asInt(first(values)) ?? 0;
+
+    return CashSession(
+      id: number([session['id'], json['id'], json['session_id']]),
+      openingBalance: money([
+        session['opening_float'],
+        totals['opening_float'],
+        json['opening_balance'],
+        json['opening_cash'],
+        json['cash_in_hand'],
+      ]),
+      cashSales: money([
+        session['cash_sales_total'],
+        // The summary renamed this column; the old key stays as a fallback.
+        totals['drawer_cash_sales'],
+        totals['cash_sales'],
+        sales['cash_sales'],
+        json['cash_sales'],
+      ]),
+      cardSales: money([
+        sales['card_sales'],
+        json['card_sales'],
+        json['total_card'],
+      ]),
+      walletSales: money([json['wallet_sales'], json['online_sales']]),
+      deliveryAppSales: money([
+        json['delivery_app_sales'],
+        json['platform_sales'],
+      ]),
+      creditSales: money([json['credit_sales'], json['due_sales']]),
+      refunds: money([
+        totals['refunds'],
+        json['refunds'],
+        json['total_refunds'],
+      ]),
+      cashIn: money([
+        session['cash_in_total'],
+        totals['cash_in'],
+        json['cash_in'],
+      ]),
+      cashOut: money([
+        session['cash_out_total'],
+        totals['cash_out'],
+        json['cash_out'],
+      ]),
+      ordersCount: number([
+        sales['orders_count'],
+        session['orders_count'],
+        json['orders_count'],
+      ]),
+      openedAt: asDate(
+        first([session['opened_at'], json['opened_at'], json['started_at']]),
+      ),
+      openedByName: asString(
+        first([openedBy['name'], json['opened_by_name'], json['user_name']]),
+      ),
+      deviceName: asString(
+        first([register['name'], json['device_name'], json['machine_name']]),
+      ),
+      countedCash:
+          first([json['counted_cash'], session['counted_cash']]) == null
+          ? null
+          : money([json['counted_cash'], session['counted_cash']]),
+      status: (asString(first([session['status'], json['status']])) ?? 'open')
+          .toLowerCase(),
+      runningTotal: money([
+        totals['running_total'],
+        session['running_total'],
+        json['running_total'],
+        json['expected_cash'],
+        session['expected_cash'],
+      ]),
+      totalSales: money([
+        sales['total_sales'],
+        json['total_sales'],
+        json['gross_sales'],
+      ]),
+      serverExpectedCash:
+          first([
+            json['expected_cash'],
+            session['expected_cash'],
+            totals['expected_cash'],
+          ]) ==
+              null
+          ? null
+          : money([
+              json['expected_cash'],
+              session['expected_cash'],
+              totals['expected_cash'],
+            ]),
+      serverDiscrepancy:
+          first([
+            json['discrepancy'],
+            session['discrepancy'],
+            totals['discrepancy'],
+          ]) ==
+              null
+          ? null
+          : money([
+              json['discrepancy'],
+              session['discrepancy'],
+              totals['discrepancy'],
+            ]),
+    );
+  }
 }
 
 class CashMovement {
@@ -102,20 +247,36 @@ class CashMovement {
   final String userName;
   final DateTime? at;
 
+  /// The reason as a merchant reads it. The server sends raw English phrases
+  /// ("POS cash payment", "capture"), so known ones are translated and anything
+  /// else is left out rather than printed raw.
+  String get reasonLabel => switch (reason.trim().toLowerCase()) {
+    'pos cash payment' => 'بيع كاش',
+    'pos card payment' => 'بيع بالبطاقة',
+    'capture' => 'رصيد افتتاحي',
+    'opening float' => 'رصيد افتتاحي',
+    'safe drop' => 'سحب للخزنة',
+    'refund' => 'مرتجع',
+    '' => '',
+    _ => '',
+  };
+
   String get kindLabel => switch (kind.toLowerCase()) {
-        'in' || 'cash_in' || 'deposit' => 'إيداع',
-        'out' || 'cash_out' => 'مصروف',
-        'safe_drop' || 'drop' => 'سحب',
-        'refund' => 'مرتجع',
-        _ => kind,
-      };
+    'opening_float' => 'رصيد افتتاحي',
+    'cash_sale' => 'بيع كاش',
+    'card_sale' => 'بيع بالبطاقة',
+    'in' || 'cash_in' || 'deposit' => 'إيداع',
+    'out' || 'cash_out' || 'safe_drop' || 'drop' => 'مسحوب',
+    'refund' => 'مرتجع',
+    _ => kind,
+  };
 
   factory CashMovement.fromJson(Map<String, dynamic> json) => CashMovement(
-        id: asInt(pick(json, ['id'])) ?? 0,
-        kind: asString(pick(json, ['type', 'kind', 'transaction_type'])) ?? 'in',
-        amount: asMoney(pick(json, ['amount', 'value'])),
-        reason: asString(pick(json, ['reason', 'note', 'description'])) ?? '',
-        userName: asString(pick(json, ['user_name', 'by', 'cashier'])) ?? '',
-        at: asDate(pick(json, ['created_at', 'at', 'time'])),
-      );
+    id: asInt(pick(json, ['id'])) ?? 0,
+    kind: asString(pick(json, ['type', 'kind', 'transaction_type'])) ?? 'in',
+    amount: asMoney(pick(json, ['amount', 'value'])),
+    reason: asString(pick(json, ['reason', 'note', 'description'])) ?? '',
+    userName: asString(pick(json, ['user_name', 'by', 'cashier'])) ?? '',
+    at: asDate(pick(json, ['happened_at', 'created_at', 'at', 'time'])),
+  );
 }

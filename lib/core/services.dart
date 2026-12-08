@@ -4,7 +4,7 @@ import 'api/api_client.dart';
 import 'config/app_config.dart';
 import 'db/database.dart';
 import 'license/license.dart';
-import 'printing/receipt.dart';
+import 'printing/printer_service.dart';
 import 'session/session.dart';
 import 'storage/secure_store.dart';
 import 'sync/sync_service.dart';

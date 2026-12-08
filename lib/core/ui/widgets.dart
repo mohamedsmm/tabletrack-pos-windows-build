@@ -84,7 +84,11 @@ class CardBox extends StatelessWidget {
 }
 
 class _HoverTap extends StatefulWidget {
-  const _HoverTap({required this.child, required this.onTap, required this.radius});
+  const _HoverTap({
+    required this.child,
+    required this.onTap,
+    required this.radius,
+  });
 
   final Widget child;
   final VoidCallback onTap;
@@ -164,7 +168,11 @@ class PrimaryButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 20, color: foreground ?? const Color(0xFF0A0A0B)),
+              Icon(
+                icon,
+                size: 20,
+                color: foreground ?? const Color(0xFF0A0A0B),
+              ),
               const SizedBox(width: 10),
             ],
             Flexible(
@@ -183,7 +191,11 @@ class PrimaryButton extends StatelessWidget {
             ),
             if (iconTrailing != null) ...[
               const SizedBox(width: 10),
-              Icon(iconTrailing, size: 20, color: foreground ?? const Color(0xFF0A0A0B)),
+              Icon(
+                iconTrailing,
+                size: 20,
+                color: foreground ?? const Color(0xFF0A0A0B),
+              ),
             ],
           ],
         ),
@@ -233,7 +245,11 @@ class SoftButton extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 18, color: active ? const Color(0xFF0A0A0B) : (foreground ?? p.t2)),
+              Icon(
+                icon,
+                size: 18,
+                color: active ? const Color(0xFF0A0A0B) : (foreground ?? p.t2),
+              ),
               const SizedBox(width: 8),
             ],
             Flexible(
@@ -245,7 +261,9 @@ class SoftButton extends StatelessWidget {
                   maxLines: 1,
                   style: T.label.copyWith(
                     fontSize: fontSize,
-                    color: active ? const Color(0xFF0A0A0B) : (foreground ?? p.t2),
+                    color: active
+                        ? const Color(0xFF0A0A0B)
+                        : (foreground ?? p.t2),
                   ),
                 ),
               ),
@@ -298,7 +316,11 @@ class GhostButton extends StatelessWidget {
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 alignment: AlignmentDirectional.centerStart,
-                child: Text(label, maxLines: 1, style: T.label.copyWith(color: p.t2)),
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  style: T.label.copyWith(color: p.t2),
+                ),
               ),
             ),
           ],
@@ -377,9 +399,18 @@ class StatusPill extends StatelessWidget {
     final (bg, fg) = switch (tone) {
       PillTone.good => (p.good.withValues(alpha: 0.12), p.good),
       PillTone.bad => (p.bad.withValues(alpha: 0.12), p.bad),
-      PillTone.warn => (const Color(0xFFF59E0B).withValues(alpha: 0.16), const Color(0xFFB45309)),
-      PillTone.accent => (Palette.accent.withValues(alpha: 0.14), Palette.accent),
-      PillTone.info => (const Color(0xFF3B82F6).withValues(alpha: 0.12), const Color(0xFF2563EB)),
+      PillTone.warn => (
+        const Color(0xFFF59E0B).withValues(alpha: 0.16),
+        const Color(0xFFB45309),
+      ),
+      PillTone.accent => (
+        Palette.accent.withValues(alpha: 0.14),
+        Palette.accent,
+      ),
+      PillTone.info => (
+        const Color(0xFF3B82F6).withValues(alpha: 0.12),
+        const Color(0xFF2563EB),
+      ),
       PillTone.neutral => (p.w06, p.t3),
     };
     return Container(
@@ -420,7 +451,13 @@ class StatusPill extends StatelessWidget {
 
 /// Tabular figures, left-to-right isolated run, like the design's `.num`.
 class Num extends StatelessWidget {
-  const Num(this.value, {super.key, this.style, this.color, this.money = false});
+  const Num(
+    this.value, {
+    super.key,
+    this.style,
+    this.color,
+    this.money = false,
+  });
 
   final String value;
   final TextStyle? style;
@@ -435,7 +472,8 @@ class Num extends StatelessWidget {
       child: Text(
         value,
         textAlign: TextAlign.right,
-        style: numStyle(style ?? T.body).copyWith(color: color ?? style?.color ?? p.t1),
+        style: numStyle(style ?? T.body)
+            .copyWith(color: color ?? style?.color ?? p.t1),
       ),
     );
   }
@@ -469,8 +507,13 @@ class MoneyText extends StatelessWidget {
         if (symbol)
           Padding(
             padding: const EdgeInsets.only(left: 4),
-            child: Text('ج.م',
-                style: T.tiny.copyWith(color: color ?? p.t4, fontSize: (base.fontSize ?? 14) * 0.62)),
+            child: Text(
+              'ج.م',
+              style: T.tiny.copyWith(
+                color: color ?? p.t4,
+                fontSize: (base.fontSize ?? 14) * 0.62,
+              ),
+            ),
           ),
         Num(
           amount.format(grouping: grouping),
@@ -573,7 +616,9 @@ class StatCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Expanded(child: Text(label, style: T.small.copyWith(color: p.t4))),
+              Expanded(
+                child: Text(label, style: T.small.copyWith(color: p.t4)),
+              ),
               if (trailing != null) trailing!,
             ],
           ),
@@ -595,9 +640,14 @@ class StatCard extends StatelessWidget {
             Row(
               children: [
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 2,
+                  ),
                   decoration: BoxDecoration(
-                    color: (deltaPositive ? p.good : p.bad).withValues(alpha: 0.12),
+                    color: (deltaPositive ? p.good : p.bad).withValues(
+                      alpha: 0.12,
+                    ),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: Text(
@@ -679,6 +729,7 @@ class PosField extends StatelessWidget {
     super.key,
     required this.label,
     this.controller,
+    this.focusNode,
     this.hint,
     this.obscure = false,
     this.keyboardType,
@@ -688,10 +739,12 @@ class PosField extends StatelessWidget {
     this.enabled = true,
     this.textAlign,
     this.style,
+    this.hintStyle,
   });
 
   final String label;
   final TextEditingController? controller;
+  final FocusNode? focusNode;
   final String? hint;
   final bool obscure;
   final TextInputType? keyboardType;
@@ -701,6 +754,10 @@ class PosField extends StatelessWidget {
   final bool enabled;
   final TextAlign? textAlign;
   final TextStyle? style;
+
+  /// Overrides the placeholder style; the default is the muted body colour,
+  /// which reads as a value next to a dark field label.
+  final TextStyle? hintStyle;
 
   @override
   Widget build(BuildContext context) {
@@ -723,6 +780,7 @@ class PosField extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: controller,
+              focusNode: focusNode,
                   enabled: enabled,
                   obscureText: obscure,
                   keyboardType: keyboardType,
@@ -734,7 +792,7 @@ class PosField extends StatelessWidget {
                     isDense: true,
                     border: InputBorder.none,
                     hintText: hint,
-                    hintStyle: T.body.copyWith(color: p.t4),
+                    hintStyle: hintStyle ?? T.body.copyWith(color: p.t4),
                   ),
                 ),
               ),
@@ -756,10 +814,15 @@ class SectionLabel extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    // Shrink-wraps so the label can sit inside a Row that also has flexible
+    // children; an Expanded here needs a bounded width and throws there.
     return Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
-        Expanded(child: Text(text, style: T.label.copyWith(color: p.t3))),
-        if (trailing != null) trailing!,
+        Flexible(
+          child: Text(text, style: T.label.copyWith(color: p.t3)),
+        ),
+        if (trailing != null) ...[const SizedBox(width: 8), trailing!],
       ],
     );
   }
@@ -792,7 +855,12 @@ class DeltaChip extends StatelessWidget {
 }
 
 class PosSwitch extends StatelessWidget {
-  const PosSwitch({super.key, required this.value, this.onChanged, this.width = 52});
+  const PosSwitch({
+    super.key,
+    required this.value,
+    this.onChanged,
+    this.width = 52,
+  });
 
   final bool value;
   final ValueChanged<bool>? onChanged;
@@ -872,7 +940,11 @@ class SideRail extends StatelessWidget {
               color: Palette.accent,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(Icons.storefront_outlined, size: 24, color: Color(0xFF0A0A0B)),
+            child: const Icon(
+              Icons.storefront_outlined,
+              size: 24,
+              color: Color(0xFF0A0A0B),
+            ),
           ),
           const SizedBox(height: 18),
           Expanded(
@@ -915,7 +987,10 @@ class SideRail extends StatelessWidget {
                 ),
                 child: Text(
                   userInitial!,
-                  style: T.label.copyWith(color: p.t2, fontWeight: FontWeight.w600),
+                  style: T.label.copyWith(
+                    color: p.t2,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ),
             ),
@@ -1001,7 +1076,9 @@ class StepTrail extends StatelessWidget {
               width: 64,
               height: 1,
               margin: const EdgeInsets.symmetric(horizontal: 6),
-              color: i <= current ? Palette.accent.withValues(alpha: 0.5) : p.w10,
+              color: i <= current
+                  ? Palette.accent.withValues(alpha: 0.5)
+                  : p.w10,
             ),
           Row(
             mainAxisSize: MainAxisSize.min,
@@ -1013,7 +1090,9 @@ class StepTrail extends StatelessWidget {
                 decoration: BoxDecoration(
                   color: i == current
                       ? Palette.accent
-                      : (i < current ? Palette.accent.withValues(alpha: 0.2) : p.w06),
+                      : (i < current
+                            ? Palette.accent.withValues(alpha: 0.2)
+                            : p.w06),
                   shape: BoxShape.circle,
                 ),
                 child: Text(
@@ -1058,7 +1137,12 @@ class KeyPad extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    Widget key(String label, VoidCallback onTap, {Widget? child, String? aria}) {
+    Widget key(
+      String label,
+      VoidCallback onTap, {
+      Widget? child,
+      String? aria,
+    }) {
       return Semantics(
         label: aria ?? label,
         button: true,
@@ -1071,8 +1155,15 @@ class KeyPad extends StatelessWidget {
               color: p.w05,
               borderRadius: BorderRadius.circular(R.card),
             ),
-            child: child ??
-                Num(label, style: T.h2.copyWith(fontSize: 26, fontWeight: FontWeight.w400)),
+            child:
+                child ??
+                Num(
+                  label,
+                  style: T.h2.copyWith(
+                    fontSize: 26,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
           ),
         ),
       );
@@ -1103,7 +1194,10 @@ class KeyPad extends StatelessWidget {
                 'مسح',
                 onClear ?? () {},
                 aria: 'مسح الكل',
-                child: Text('مسح', style: T.h3.copyWith(fontSize: 20, color: p.t1)),
+                child: Text(
+                  'مسح',
+                  style: T.h3.copyWith(fontSize: 20, color: p.t1),
+                ),
               ),
             ),
             const SizedBox(width: 12),
@@ -1125,7 +1219,11 @@ class KeyPad extends StatelessWidget {
 }
 
 class EmptyState extends StatelessWidget {
-  const EmptyState({super.key, required this.message, this.icon = Icons.inbox_outlined});
+  const EmptyState({
+    super.key,
+    required this.message,
+    this.icon = Icons.inbox_outlined,
+  });
 
   final String message;
   final IconData icon;
@@ -1175,7 +1273,10 @@ class DigitsOnly extends TextInputFormatter {
   const DigitsOnly();
 
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+  TextEditingValue formatEditUpdate(
+    TextEditingValue oldValue,
+    TextEditingValue newValue,
+  ) {
     final filtered = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
     return TextEditingValue(
       text: filtered,

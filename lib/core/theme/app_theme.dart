@@ -26,6 +26,21 @@ class AppTheme {
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       hoverColor: palette.w04,
+      // One dialog shape for the whole app: no Material shadow frame (the
+      // panels inside draw their own edge) and the design system's corners.
+      bottomSheetTheme: const BottomSheetThemeData(
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+      ),
+      dialogTheme: DialogThemeData(
+        elevation: 0,
+        backgroundColor: Colors.transparent,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(R.panel),
+        ),
+      ),
       textTheme: base.textTheme.apply(
         fontFamily: T.family,
         bodyColor: palette.t1,

@@ -1,9 +1,8 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
-import '../data/reports_repository.dart';
 import '../domain/models.dart';
 
 class ReportsView extends StatelessWidget {
@@ -41,8 +40,10 @@ class ReportsView extends StatelessWidget {
                 children: [
                   Text('التقارير', style: T.h1.copyWith(color: p.t1)),
                   const SizedBox(height: 2),
-                  Text('${report.branchLabel} · ${report.periodLabel}',
-                      style: T.small.copyWith(color: p.t4)),
+                  Text(
+                    '${report.branchLabel} · ${report.periodLabel}',
+                    style: T.small.copyWith(color: p.t4),
+                  ),
                 ],
               ),
               const Spacer(),
@@ -62,9 +63,19 @@ class ReportsView extends StatelessWidget {
                   ),
                 ),
               const SizedBox(width: 6),
-              SoftButton(label: 'تصدير', height: 38, fontSize: 13, onTap: onRefresh),
+              SoftButton(
+                label: 'تصدير',
+                height: 38,
+                fontSize: 13,
+                onTap: onRefresh,
+              ),
               const SizedBox(width: 6),
-              SoftButton(label: 'طباعة تقرير الإغلاق', height: 38, fontSize: 13, onTap: () {}),
+              SoftButton(
+                label: 'طباعة تقرير الإغلاق',
+                height: 38,
+                fontSize: 13,
+                onTap: () {},
+              ),
             ],
           ),
           if (error != null)
@@ -134,6 +145,11 @@ class ReportsView extends StatelessWidget {
                         child: _BreakdownCard(
                           title: 'طرق الدفع',
                           rows: report.paymentMethods,
+                          labels: _paymentLabels,
+                          emptyLabel: 'غير محدد',
+                          // These are the amounts the server recorded as paid,
+                          // not the day's sales, so the title says so.
+                          note: 'المحصّل',
                         ),
                       ),
                       const SizedBox(height: 10),
@@ -141,6 +157,8 @@ class ReportsView extends StatelessWidget {
                         child: _BreakdownCard(
                           title: 'أنواع الطلبات',
                           rows: report.orderTypes,
+                          labels: _orderTypeLabels,
+                          emptyLabel: 'بدون نوع',
                         ),
                       ),
                     ],
@@ -150,9 +168,15 @@ class ReportsView extends StatelessWidget {
                 Expanded(
                   child: Column(
                     children: [
-                      Expanded(flex: 3, child: _ChartCard(points: report.points)),
+                      Expanded(
+                        flex: 3,
+                        child: _ChartCard(points: report.points),
+                      ),
                       const SizedBox(height: 10),
-                      Expanded(flex: 2, child: _TopItemsCard(items: report.topItems)),
+                      Expanded(
+                        flex: 2,
+                        child: _TopItemsCard(items: report.topItems),
+                      ),
                     ],
                   ),
                 ),
@@ -165,48 +189,134 @@ class ReportsView extends StatelessWidget {
   }
 
   String _delta(Money current, Money previous) {
+    // A baseline under one pound, or one so small that the change runs past
+    // 500%, says nothing about the business: it reads as no comparison rather
+    // than a four-digit percentage.
+    if (previous.minor < 100) return '—';
     final change = report.percentChange(current, previous);
+    if (change.abs() > 500) return '—';
     return '${change >= 0 ? '+' : ''}$change%';
   }
 
   String _countDelta(int current, int previous) {
+    if (previous < 1) return '—';
     final change = report.countChange(current, previous);
+    if (change.abs() > 500) return '—';
     return '${change >= 0 ? '+' : ''}$change%';
   }
 }
 
+/// The server labels a payment method or an order type with its slug; the
+/// screen shows the word the cashier uses. An unknown slug keeps its own text
+/// rather than being guessed at.
+const _paymentLabels = <String, String>{
+  'cash': 'كاش',
+  'card': 'بطاقة',
+  'credit_card': 'بطاقة',
+  'debit_card': 'بطاقة',
+  'wallet': 'محفظة',
+  'instapay': 'إنستاباي',
+  'vodafone_cash': 'فودافون كاش',
+  'online': 'أونلاين',
+  'other': 'أخرى',
+};
+
+const _orderTypeLabels = <String, String>{
+  'dine_in': 'صالة',
+  'table': 'صالة',
+  'take_away': 'تيك أواي',
+  'takeaway': 'تيك أواي',
+  'pickup': 'استلام',
+  'delivery': 'توصيل',
+  'online': 'أونلاين',
+  'other': 'أخرى',
+};
+
+String _humanLabel(String raw, Map<String, String> labels) {
+  final key = raw.trim().toLowerCase().replaceAll(' ', '_');
+  return labels[key] ?? raw;
+}
+
+/// A share of zero means the server counted nothing, not "0% of the sales".
+String _shareText(int share) => share == 0 ? '—' : '$share%';
+
 class _BreakdownCard extends StatelessWidget {
-  const _BreakdownCard({required this.title, required this.rows});
+  const _BreakdownCard({
+    required this.title,
+    required this.rows,
+    required this.labels,
+    required this.emptyLabel,
+    this.note,
+  });
 
   final String title;
   final List<BreakdownRow> rows;
+  final Map<String, String> labels;
+
+  /// What to call a row the server sent without a name: an empty label is not
+  /// a name, and a row that holds money always gets one.
+  final String emptyLabel;
+  final String? note;
+
+  /// The server's own share when it sends one, otherwise the row's part of the
+  /// section total. A row with money never shows an empty percentage; only a
+  /// zero amount does.
+  int? _shareOf(BreakdownRow row, int total) {
+    if (row.amount.minor == 0 || total == 0) return null;
+    if (row.share > 0) return row.share;
+    return (row.amount.minor * 100 / total).round();
+  }
+
+  String _rowLabel(BreakdownRow row) {
+    final label = _humanLabel(row.label, labels);
+    return label.trim().isEmpty ? emptyLabel : label;
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final colors = [const Color(0xFF3B82F6), Palette.accent, const Color(0xFF10B981)];
+    final colors = [
+      const Color(0xFF3B82F6),
+      Palette.accent,
+      const Color(0xFF10B981),
+    ];
+    final total = rows.fold<int>(0, (sum, row) => sum + row.amount.minor);
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SectionLabel(title),
+          Row(
+            children: [
+              SectionLabel(title),
+              if (note != null) ...[
+                const SizedBox(width: 6),
+                Text(
+                  note!,
+                  style: T.tiny.copyWith(color: p.t4, fontSize: 10.5),
+                ),
+              ],
+            ],
+          ),
           const SizedBox(height: 8),
           if (rows.isEmpty)
-            Expanded(child: EmptyState(message: 'لا بيانات.', icon: Icons.bar_chart))
+            Expanded(
+              child: EmptyState(message: 'لا بيانات.', icon: Icons.bar_chart),
+            )
           else ...[
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: Row(
                 children: [
                   for (var i = 0; i < rows.length; i++)
-                    Expanded(
-                      flex: rows[i].share == 0 ? 1 : rows[i].share,
-                      child: Container(
-                        height: 10,
-                        margin: const EdgeInsets.only(left: 2),
-                        color: colors[i % colors.length],
+                    if (_shareOf(rows[i], total) != null)
+                      Expanded(
+                        flex: _shareOf(rows[i], total)!.clamp(1, 100),
+                        child: Container(
+                          height: 10,
+                          margin: const EdgeInsets.only(left: 2),
+                          color: colors[i % colors.length],
+                        ),
                       ),
-                    ),
                 ],
               ),
             ),
@@ -226,16 +336,26 @@ class _BreakdownCard extends StatelessWidget {
                     ),
                     const SizedBox(width: 6),
                     Expanded(
-                      child: Text(rows[i].label,
-                          style: T.small.copyWith(color: p.t2, fontSize: 12.5)),
+                      child: Text(
+                        _rowLabel(rows[i]),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: T.small.copyWith(color: p.t2, fontSize: 12.5),
+                      ),
                     ),
-                    MoneyText(rows[i].amount,
-                        style: T.small.copyWith(color: p.t3, fontSize: 12.5)),
+                    MoneyText(
+                      rows[i].amount,
+                      style: T.small.copyWith(color: p.t3, fontSize: 12.5),
+                    ),
                     const SizedBox(width: 8),
                     SizedBox(
                       width: 34,
-                      child: Num('${rows[i].share}%',
-                          style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                      child: Num(
+                        _shareOf(rows[i], total) == null
+                            ? '—'
+                            : '${_shareOf(rows[i], total)}%',
+                        style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+                      ),
                     ),
                   ],
                 ),
@@ -257,7 +377,9 @@ class _ChartCard extends StatelessWidget {
     final p = Palette.of(context);
     final maxMinor = points.isEmpty
         ? 1
-        : points.map((point) => point.sales.minor).reduce((a, b) => a > b ? a : b);
+        : points
+              .map((point) => point.sales.minor)
+              .reduce((a, b) => a > b ? a : b);
     return CardBox(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -272,7 +394,12 @@ class _ChartCard extends StatelessWidget {
           const SizedBox(height: 10),
           Expanded(
             child: points.isEmpty
-                ? const EmptyState(message: 'لا مبيعات في هذه الفترة.', icon: Icons.show_chart)
+                ? const EmptyState(
+                    message: 'لا مبيعات في هذه الفترة.',
+                    icon: Icons.show_chart,
+                  )
+                : points.length == 1
+                ? _singlePoint(p, points.first)
                 : Row(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
@@ -287,12 +414,17 @@ class _ChartCard extends StatelessWidget {
                                   child: FractionallySizedBox(
                                     heightFactor: maxMinor == 0
                                         ? 0.02
-                                        : (point.sales.minor / maxMinor).clamp(0.02, 1),
+                                        : (point.sales.minor / maxMinor).clamp(
+                                            0.02,
+                                            1,
+                                          ),
                                     child: Container(
                                       decoration: BoxDecoration(
                                         color: point.sales.minor == maxMinor
                                             ? Palette.accent
-                                            : Palette.accent.withValues(alpha: 0.28),
+                                            : Palette.accent.withValues(
+                                                alpha: 0.28,
+                                              ),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
                                     ),
@@ -303,9 +435,13 @@ class _ChartCard extends StatelessWidget {
                                   height: 16,
                                   child: FittedBox(
                                     fit: BoxFit.scaleDown,
-                                    child: Text(point.label,
-                                        style: T.tiny.copyWith(
-                                            color: p.t4, fontSize: 11)),
+                                    child: Text(
+                                      point.label,
+                                      style: T.tiny.copyWith(
+                                        color: p.t4,
+                                        fontSize: 11,
+                                      ),
+                                    ),
                                   ),
                                 ),
                               ],
@@ -317,6 +453,54 @@ class _ChartCard extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  /// A period with one bucket has no shape to draw, so it is a dot on a rule
+  /// instead of a bar that fills the card and implies volume.
+  Widget _singlePoint(Palette p, ChartPoint point) {
+    return Column(
+      children: [
+        Expanded(
+          child: Center(
+            child: Row(
+              children: [
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: Palette.accent.withValues(alpha: 0.22),
+                  ),
+                ),
+                Container(
+                  width: 12,
+                  height: 12,
+                  decoration: const BoxDecoration(
+                    color: Palette.accent,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    height: 2,
+                    color: Palette.accent.withValues(alpha: 0.22),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 16,
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              point.label,
+              style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -337,22 +521,39 @@ class _TopItemsCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              SizedBox(width: 24, child: Text('#', style: T.tiny.copyWith(color: p.t5))),
-              Expanded(child: Text('الصنف', style: T.tiny.copyWith(color: p.t5))),
               SizedBox(
-                width: 50,
-                child: Text('الكمية',
-                    textAlign: TextAlign.end, style: T.tiny.copyWith(color: p.t5)),
+                width: 24,
+                child: Text('#', style: T.tiny.copyWith(color: p.t5)),
+              ),
+              Expanded(
+                child: Text('الصنف', style: T.tiny.copyWith(color: p.t5)),
               ),
               SizedBox(
-                width: 50,
-                child: Text('النسبة',
-                    textAlign: TextAlign.end, style: T.tiny.copyWith(color: p.t5)),
+                width: 46,
+                child: Text(
+                  'الكمية',
+                  textAlign: TextAlign.end,
+                  style: T.tiny.copyWith(color: p.t5),
+                ),
               ),
               SizedBox(
-                width: 80,
-                child: Text('المبيعات',
-                    textAlign: TextAlign.end, style: T.tiny.copyWith(color: p.t5)),
+                width: 46,
+                child: Text(
+                  'النسبة',
+                  textAlign: TextAlign.end,
+                  style: T.tiny.copyWith(color: p.t5),
+                ),
+              ),
+              SizedBox(
+                width: 112,
+                child: Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 14),
+                  child: Text(
+                    'المبيعات',
+                    textAlign: TextAlign.end,
+                    style: T.tiny.copyWith(color: p.t5),
+                  ),
+                ),
               ),
             ],
           ),
@@ -362,7 +563,8 @@ class _TopItemsCard extends StatelessWidget {
                 ? const EmptyState(message: 'لا بيانات.', icon: Icons.list_alt)
                 : ListView.separated(
                     itemCount: items.length,
-                    separatorBuilder: (context, index) => const Divider(height: 1),
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1),
                     itemBuilder: (context, index) {
                       final item = items[index];
                       return Padding(
@@ -371,29 +573,60 @@ class _TopItemsCard extends StatelessWidget {
                           children: [
                             SizedBox(
                               width: 24,
-                              child: Text('${index + 1}',
-                                  style: T.tiny.copyWith(color: p.t4)),
+                              child: Text(
+                                '${index + 1}',
+                                style: T.tiny.copyWith(color: p.t4),
+                              ),
                             ),
                             Expanded(
-                              child: Text(item.name,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: T.small.copyWith(color: p.t2, fontSize: 12.5)),
+                              child: Text(
+                                item.name,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: T.small.copyWith(
+                                  color: p.t2,
+                                  fontSize: 12.5,
+                                ),
+                              ),
                             ),
                             SizedBox(
-                              width: 50,
-                              child: Num('${item.quantity}',
-                                  style: T.tiny.copyWith(color: p.t3)),
+                              width: 46,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Num(
+                                    '${item.quantity}',
+                                    style: T.tiny.copyWith(color: p.t3),
+                                  ),
+                                ],
+                              ),
                             ),
                             SizedBox(
-                              width: 50,
-                              child: Num('${item.share}%',
-                                  style: T.tiny.copyWith(color: p.t4)),
+                              width: 46,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.end,
+                                children: [
+                                  Num(
+                                    _shareText(item.share),
+                                    style: T.tiny.copyWith(color: p.t4),
+                                  ),
+                                ],
+                              ),
                             ),
                             SizedBox(
-                              width: 80,
-                              child: MoneyText(item.sales,
-                                  style: T.tiny.copyWith(color: p.t2, fontSize: 12)),
+                              width: 112,
+                              child: Padding(
+                                padding: const EdgeInsetsDirectional.only(
+                                  start: 14,
+                                ),
+                                child: MoneyText(
+                                  item.sales,
+                                  style: T.tiny.copyWith(
+                                    color: p.t2,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ),
                             ),
                           ],
                         ),

@@ -21,6 +21,7 @@ class DeliveryScreen extends ConsumerWidget {
         Expanded(
           child: DeliveryView(
             orders: orders.value ?? const [],
+            executives: executives.value ?? const [],
             loading: orders.isLoading,
             error: orders.hasError ? '${orders.error}' : null,
             onRefresh: () {

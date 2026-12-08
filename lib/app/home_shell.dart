@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
 import '../core/theme/tokens.dart';
+import '../core/sync/ui/sync_toast.dart';
 import '../core/ui/widgets.dart';
 import '../features/customers/ui/customers_screen.dart';
 import '../features/delivery/ui/delivery_screen.dart';
@@ -165,8 +166,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               children: [
                 SideRail(
                   items: [
-                    for (final item in _rail)
-                      (icon: item.$2, label: item.$3),
+                    for (final item in _rail) (icon: item.$2, label: item.$3),
                   ],
                   currentIndex: _rail.indexWhere((item) => item.$1 == _page),
                   onSelect: (index) => setState(() => _page = _rail[index].$1),
@@ -180,25 +180,38 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Stack(
+                  child: Column(
                     children: [
-                      Positioned.fill(child: _pageWidget(_page)),
+                      Expanded(
+                        child: Stack(
+                          // The notice is allowed to overflow the menu column so
+                          // it can span the whole window at the very bottom.
+                          clipBehavior: Clip.none,
+                          children: [
+                            Positioned.fill(child: _pageWidget(_page)),
+                            // The sync line reports as a toast: it stays only while
+                            // something is waiting or was refused.
+                            const SyncToast(),
                       if (notice != null)
                         Positioned(
-                          top: 0,
-                          left: 0,
-                          right: 0,
+                          bottom: 12,
+                          // rail width + gap + outer padding, and the outer
+                          // padding on the other side: full window width.
+                          left: -92,
+                          right: -12,
                           child: Center(
                             child: Container(
                               margin: const EdgeInsets.only(top: 6),
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 14, vertical: 10),
+                                horizontal: 14,
+                                vertical: 10,
+                              ),
                               decoration: BoxDecoration(
                                 color: notice.isError
                                     ? p.bad
                                     : notice.isSuccess
-                                        ? p.good
-                                        : p.inv,
+                                    ? p.good
+                                    : p.inv,
                                 borderRadius: BorderRadius.circular(14),
                               ),
                               child: Text(
@@ -220,7 +233,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                           child: Center(
                             child: Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 12, vertical: 8),
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: const Color(0xFFB45309),
                                 borderRadius: BorderRadius.circular(12),
@@ -228,19 +243,27 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                               child: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  const Icon(Icons.cloud_off,
-                                      size: 15, color: Colors.white),
+                                  const Icon(
+                                    Icons.cloud_off,
+                                    size: 15,
+                                    color: Colors.white,
+                                  ),
                                   const SizedBox(width: 6),
                                   Text(
                                     'بدون اتصال · الطلبات تُحفظ على الجهاز وتُرفع تلقائيًا',
                                     style: T.tiny.copyWith(
-                                        color: Colors.white, fontSize: 11),
+                                      color: Colors.white,
+                                      fontSize: 11,
+                                    ),
                                   ),
                                 ],
                               ),
                             ),
                           ),
                         ),
+                          ],
+                        ),
+                      ),
                     ],
                   ),
                 ),

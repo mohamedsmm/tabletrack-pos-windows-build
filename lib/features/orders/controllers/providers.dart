@@ -41,6 +41,16 @@ final ordersProvider = FutureProvider.autoDispose<List<PosOrder>>((ref) async {
   );
 });
 
+/// Open (unpaid) orders, used to fill the running amount and waiter on the
+/// floor. The list route caps at 200 rows, so billing_status=open keeps this
+/// small on a busy branch.
+final openTableOrdersProvider =
+    FutureProvider.autoDispose<List<PosOrder>>((ref) async {
+  final services = ref.read(servicesProvider);
+  return OrdersRepository(services.api)
+      .list(billingStatus: 'open', limit: 200);
+});
+
 final tablesProvider = FutureProvider.autoDispose<List<PosTable>>((ref) async {
   final services = ref.read(servicesProvider);
   return FloorRepository(services.api).tables();
@@ -71,4 +81,35 @@ final orderDetailProvider =
     FutureProvider.autoDispose.family<PosOrder, int>((ref, id) async {
   final services = ref.read(servicesProvider);
   return OrdersRepository(services.api).get(id);
+});
+
+/// The running order of one table, fetched by its order number so the floor
+/// detail panel can show real item lines instead of a bare total.
+final tableOrderProvider =
+    FutureProvider.autoDispose.family<PosOrder?, String>((ref, number) async {
+  if (number.trim().isEmpty) return null;
+  final services = ref.read(servicesProvider);
+  final repo = OrdersRepository(services.api);
+  final rows = await repo.list(search: number, limit: 5);
+  PosOrder? match;
+  for (final order in rows) {
+    if (order.orderNumber == number) {
+      match = order;
+      break;
+    }
+  }
+  if (match == null) return null;
+  return repo.get(match.id);
+});
+
+/// An online order that is waiting for the cashier to accept it, used by the
+/// floor banner.
+final floorOnlineOrderProvider =
+    FutureProvider.autoDispose<PosOrder?>((ref) async {
+  final services = ref.read(servicesProvider);
+  final rows = await OrdersRepository(services.api).list(status: 'placed', limit: 10);
+  for (final order in rows) {
+    if (order.isOnline) return order;
+  }
+  return null;
 });

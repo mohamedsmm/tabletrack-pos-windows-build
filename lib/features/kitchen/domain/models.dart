@@ -17,10 +17,15 @@ class KotItem {
   final String? note;
   final List<String> modifiers;
 
+  bool get isDone => status.toLowerCase() == 'ready';
+
+
   String get statusLabel => switch (status.toLowerCase()) {
         'pending' => 'لم يبدأ',
+        'preparing' => 'في المطبخ',
         'cooking' => 'يطبخ',
         'ready' => 'جاهز',
+        'served' => 'تم التقديم',
         'cancelled' => 'ملغي',
         _ => status,
       };
@@ -69,10 +74,13 @@ class Kot {
   final String? placeName;
   final String? note;
 
+  bool get isReady =>
+      status.toLowerCase() == 'ready' || status.toLowerCase() == 'food_ready';
+
   String get statusLabel => switch (status.toLowerCase()) {
-        'pending_confirmation' => 'جديدة',
-        'in_kitchen' => 'قيد التحضير',
-        'food_ready' => 'جاهزة للتقديم',
+        'pending_confirmation' || 'pending' => 'جديدة',
+        'in_kitchen' || 'preparing' || 'cooking' => 'قيد التحضير',
+        'food_ready' || 'ready' => 'جاهزة للتقديم',
         'served' => 'تم التقديم',
         'cancelled' => 'ملغاة',
         _ => status,

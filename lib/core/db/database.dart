@@ -1,10 +1,8 @@
-import 'dart:io';
-
 import 'package:drift/drift.dart';
-import 'package:drift/native.dart';
-import 'package:path/path.dart' as p;
-import 'package:path_provider/path_provider.dart';
 
+import 'database_platform_io.dart'
+    if (dart.library.js_interop) 'database_platform_web.dart'
+    as platform;
 part 'database.g.dart';
 
 /// Small key/value cache for payloads that do not need their own table
@@ -60,8 +58,8 @@ class OutboxEntries extends Table {
   // One row per client uuid: a retried enqueue must not duplicate the work.
   @override
   List<Set<Column>> get uniqueKeys => [
-        {uuid},
-      ];
+    {uuid},
+  ];
   TextColumn get uuid => text()();
   TextColumn get kind => text()();
   TextColumn get payload => text()();
@@ -69,6 +67,11 @@ class OutboxEntries extends Table {
   TextColumn get status => text().withDefault(const Constant('pending'))();
   IntColumn get attempts => integer().withDefault(const Constant(0))();
   TextColumn get lastError => text().nullable()();
+
+  /// The server's reply for this write, kept so the screen can show what the
+  /// server decided (change due, the new allowed-next lists) without asking
+  /// again and without recomputing money on the device.
+  TextColumn get responseJson => text().nullable()();
   IntColumn get userId => integer().nullable()();
 }
 
@@ -81,6 +84,10 @@ class OfflineOrders extends Table {
   TextColumn get status => text().withDefault(const Constant('pending'))();
   IntColumn get orderId => integer().nullable()();
   TextColumn get realNumber => text().nullable()();
+
+  /// The server's own refusal text when a sync is rejected (422 and friends).
+  /// A failed order keeps its reason, so the cashier sees why it did not go up.
+  TextColumn get lastError => text().nullable()();
   IntColumn get userId => integer().nullable()();
   TextColumn get userName => text().nullable()();
 
@@ -132,33 +139,30 @@ class LicenseTokens extends Table {
   Set<Column> get primaryKey => {issuedAt};
 }
 
-@DriftDatabase(tables: [
-  KvEntries,
-  CachedMenus,
-  CachedCategories,
-  CachedItems,
-  OutboxEntries,
-  OfflineOrders,
-  AuditEvents,
-  StaffCredentials,
-  LicenseTokens,
-])
+@DriftDatabase(
+  tables: [
+    KvEntries,
+    CachedMenus,
+    CachedCategories,
+    CachedItems,
+    OutboxEntries,
+    OfflineOrders,
+    AuditEvents,
+    StaffCredentials,
+    LicenseTokens,
+  ],
+)
 class PosDatabase extends _$PosDatabase {
   PosDatabase(super.e);
 
-  PosDatabase.memory() : super(NativeDatabase.memory());
+  PosDatabase.memory() : super(platform.openMemoryDatabase());
 
   @override
   int get schemaVersion => 1;
 
-  static PosDatabase open() {
-    return PosDatabase(LazyDatabase(() async {
-      final dir = await getApplicationSupportDirectory();
-      final file = File(p.join(dir.path, 'tabletrack_pos.sqlite'));
-      await file.parent.create(recursive: true);
-      return NativeDatabase.createInBackground(file);
-    }));
-  }
+  /// Opens the store the current platform can actually run: a file through
+  /// `NativeDatabase` on desktop and mobile, sqlite-on-wasm in the browser.
+  static PosDatabase open() => PosDatabase(platform.openPlatformDatabase());
 
   Future<void> clearBranchData() async {
     await delete(cachedItems).go();

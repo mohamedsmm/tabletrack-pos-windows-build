@@ -11,12 +11,15 @@ import 'api_exception.dart';
 ///  * the machine token goes in the body or query as `pos_machine_token`.
 class ApiClient {
   ApiClient({Dio? dio, String? baseUrl})
-      : _dio = dio ??
-            Dio(BaseOptions(
+    : _dio =
+          dio ??
+          Dio(
+            BaseOptions(
               connectTimeout: AppConfig.connectTimeout,
               receiveTimeout: AppConfig.receiveTimeout,
               headers: {'Accept': 'application/json'},
-            )) {
+            ),
+          ) {
     this.baseUrl = baseUrl ?? AppConfig.defaultBaseUrl;
   }
 
@@ -59,8 +62,13 @@ class ApiClient {
     Map<String, dynamic>? query,
     bool withUser = true,
     bool withMachine = false,
-  }) =>
-      _send('GET', path, query: query, withUser: withUser, withMachine: withMachine);
+  }) => _send(
+    'GET',
+    path,
+    query: query,
+    withUser: withUser,
+    withMachine: withMachine,
+  );
 
   Future<dynamic> post(
     String path, {
@@ -68,17 +76,42 @@ class ApiClient {
     Map<String, dynamic>? query,
     bool withUser = true,
     bool withMachine = false,
-  }) =>
-      _send('POST', path,
-          body: body, query: query, withUser: withUser, withMachine: withMachine);
+  }) => _send(
+    'POST',
+    path,
+    body: body,
+    query: query,
+    withUser: withUser,
+    withMachine: withMachine,
+  );
+
+  /// Multipart uploads (menu photos). The field name is the caller's: the menu
+  /// routes take the picture in `image`.
+  Future<dynamic> postForm(
+    String path, {
+    required FormData form,
+    String method = 'POST',
+  }) async {
+    final headers = <String, String>{};
+    if (userToken != null) headers['Authorization'] = 'Bearer $userToken';
+    try {
+      final response = await _dio.request<dynamic>(
+        path,
+        data: form,
+        options: Options(method: method, headers: headers),
+      );
+      return unwrap(response.data);
+    } on DioException catch (error) {
+      throw _mapError(error);
+    }
+  }
 
   Future<dynamic> put(
     String path, {
     Object? body,
     Map<String, dynamic>? query,
     bool withUser = true,
-  }) =>
-      _send('PUT', path, body: body, query: query, withUser: withUser);
+  }) => _send('PUT', path, body: body, query: query, withUser: withUser);
 
   Future<dynamic> delete(String path, {bool withUser = true}) =>
       _send('DELETE', path, withUser: withUser);
@@ -155,6 +188,7 @@ class ApiClient {
     var message = '';
     String? code;
     final data = response.data;
+    final details = data is Map ? Map<String, dynamic>.from(data as Map) : null;
     if (data is Map) {
       message = (data['message'] ?? data['error'] ?? '').toString();
       code = data['code']?.toString();
@@ -173,6 +207,7 @@ class ApiClient {
         message: message,
         statusCode: status,
         code: code,
+        details: details,
       );
     }
     if (status == 403) {
@@ -183,6 +218,7 @@ class ApiClient {
         message: message,
         statusCode: status,
         code: code,
+        details: details,
       );
     }
     if (status == 409) {
@@ -191,6 +227,7 @@ class ApiClient {
         message: message,
         statusCode: status,
         code: code,
+        details: details,
       );
     }
     if (status == 422) {
@@ -199,6 +236,7 @@ class ApiClient {
         message: message,
         statusCode: status,
         code: code,
+        details: details,
       );
     }
     if (status >= 500) {
@@ -207,6 +245,7 @@ class ApiClient {
         message: message,
         statusCode: status,
         code: code,
+        details: details,
       );
     }
     return ApiException(
@@ -214,6 +253,7 @@ class ApiClient {
       message: message,
       statusCode: status,
       code: code,
+      details: details,
     );
   }
 }

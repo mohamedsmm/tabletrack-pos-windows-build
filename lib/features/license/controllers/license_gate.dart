@@ -5,6 +5,9 @@ import '../../../core/db/kv_cache.dart';
 import '../../activation/data/activation_repository.dart';
 import '../data/license_repository.dart';
 
+const deviceRemovedReason =
+    'تم إيقاف هذا الجهاز من لوحة التحكم. فعّله من جديد بكود تفعيل.';
+
 /// Why this till may not sell right now, or null. Checked on every sign-in:
 /// the plan's licence first, then whether the dashboard still has the device.
 final licenseGateProvider = FutureProvider<String?>((ref) async {
@@ -27,7 +30,7 @@ final licenseGateProvider = FutureProvider<String?>((ref) async {
   try {
     final active = await ActivationRepository(services.api).check(token);
     if (!active) {
-      return 'تم إيقاف هذا الجهاز من لوحة التحكم. فعّله من جديد بكود تفعيل.';
+      return deviceRemovedReason;
     }
   } catch (_) {
     // Offline: the licence above already decided.

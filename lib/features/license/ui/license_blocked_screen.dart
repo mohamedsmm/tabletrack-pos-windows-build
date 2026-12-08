@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../app/providers.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../controllers/license_gate.dart';
@@ -39,6 +40,14 @@ class LicenseBlockedScreen extends ConsumerWidget {
                 expand: true,
                 onTap: checking ? null : () => ref.invalidate(licenseGateProvider),
               ),
+              if (reason == deviceRemovedReason) ...[
+                const SizedBox(height: 10),
+                GhostButton(
+                  label: 'التفعيل بكود جديد',
+                  expand: true,
+                  onTap: () => ref.read(sessionProvider.notifier).deactivate(),
+                ),
+              ],
             ],
           ),
         ),

@@ -39,6 +39,11 @@ class SessionController extends Notifier<Session> {
     await update(state.copyWith(clearUser: true));
   }
 
+  // Back to the activation screen; the device id stays, so the dashboard reuses its row.
+  Future<void> deactivate() async {
+    await update(state.copyWith(clearUser: true, machineToken: ''));
+  }
+
   Future<void> setTheme(bool dark) => update(state.copyWith(themeDark: dark));
 }
 

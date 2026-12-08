@@ -22,7 +22,7 @@ class CustomersController extends Notifier<CustomersSearch> {
 final customersSearchProvider =
     NotifierProvider<CustomersController, CustomersSearch>(CustomersController.new);
 
-final customersProvider = FutureProvider.autoDispose<List<Customer>>((ref) async {
+final customersProvider = FutureProvider<List<Customer>>((ref) async {
   final search = ref.watch(customersSearchProvider);
   final services = ref.read(servicesProvider);
   final data = await services.api.get('/pos/customers', query: {
@@ -42,7 +42,7 @@ class CustomersScreen extends ConsumerWidget {
     return CustomersView(
       customers: customers.value ?? const [],
       search: search,
-      loading: customers.isLoading,
+      loading: customers.isLoading && !customers.hasValue,
       error: customers.hasError ? cashierMessage(customers.error) : null,
       onQuery: controller.setQuery,
       onSort: controller.setSort,

@@ -23,7 +23,7 @@ class DeliveryScreen extends ConsumerWidget {
           child: DeliveryView(
             orders: orders.value ?? const [],
             executives: executives.value ?? const [],
-            loading: orders.isLoading,
+            loading: orders.isLoading && !orders.hasValue,
             error: orders.hasError ? cashierMessage(orders.error) : null,
             onRefresh: () {
               ref.invalidate(deliveryOrdersProvider);

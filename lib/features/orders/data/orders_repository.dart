@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/db/kv_cache.dart';
 
 import 'package:uuid/uuid.dart';
 
@@ -16,21 +17,28 @@ class OrderPage {
 }
 
 class OrdersRepository {
-  OrdersRepository(this._api);
+  OrdersRepository(this._api, [this._cache]);
 
   final ApiClient _api;
+  final KvCache? _cache;
+
+  // With a cache the screen opens on the last answer for the same filter.
+  Future<dynamic> _get(String path, Map<String, dynamic> query, {bool raw = false}) {
+    Future<dynamic> load() => _api.get(path, query: query, raw: raw);
+    return _cache?.fetch('$path?${Uri(queryParameters: {
+          for (final entry in query.entries) entry.key: '${entry.value}',
+        }).query}', load) ??
+        load();
+  }
 
   /// The branch's real counts, straight from the server. The list routes only
   /// return one page, so counting the loaded rows gave every filter the page
   /// size instead of the number of orders.
   Future<OrderCounters> counters({DateTime? from, DateTime? to}) async {
-    final data = await _api.get(
-      '/pos/orders/counters',
-      query: {
-        if (from != null) 'date_from': _date(from),
-        if (to != null) 'date_to': _date(to),
-      },
-    );
+    final data = await _get('/pos/orders/counters', {
+      if (from != null) 'date_from': _date(from),
+      if (to != null) 'date_to': _date(to),
+    });
     final map = data is Map ? Map<String, dynamic>.from(data) : const <String, dynamic>{};
     final payload = map['data'] is Map
         ? Map<String, dynamic>.from(map['data'] as Map)
@@ -46,19 +54,15 @@ class OrdersRepository {
     String? billingStatus,
     int limit = 50,
   }) async {
-    final data = await _api.get(
-      '/pos/orders',
-      raw: true,
-      query: {
-        if (status != null && status.isNotEmpty) 'status': status,
-        if (from != null) 'date_from': _date(from),
-        if (to != null) 'date_to': _date(to),
-        if (search != null && search.isNotEmpty) 'search': search,
-        if (billingStatus != null && billingStatus.isNotEmpty)
-          'billing_status': billingStatus,
-        'limit': limit,
-      },
-    );
+    final data = await _get('/pos/orders', raw: true, {
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (from != null) 'date_from': _date(from),
+      if (to != null) 'date_to': _date(to),
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (billingStatus != null && billingStatus.isNotEmpty)
+        'billing_status': billingStatus,
+      'limit': limit,
+    });
     final map = data is Map ? data : const {};
     final rows = map['data'] is List ? map['data'] as List : data;
     final list = asMapList(rows).map(PosOrder.fromJson).toList();

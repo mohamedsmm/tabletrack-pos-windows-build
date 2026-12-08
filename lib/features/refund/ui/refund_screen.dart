@@ -50,7 +50,7 @@ class _RefundScreenState extends ConsumerState<RefundScreen> {
             orders: list,
             selectedId: selected?.id,
             onSelect: (order) => setState(() => _orderId = order.id),
-            loading: orders.isLoading,
+            loading: orders.isLoading && !orders.hasValue,
             error: orders.hasError ? cashierMessage(orders.error) : null,
             onRefresh: () => ref.invalidate(ordersProvider),
           ),

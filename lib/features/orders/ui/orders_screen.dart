@@ -98,7 +98,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       orders: orders.value?.orders ?? const [],
       total: orders.value?.total ?? 0,
       counters: ref.watch(orderCountersProvider).value ?? OrderCounters.empty,
-      loading: orders.isLoading,
+      loading: orders.isLoading && !orders.hasValue,
       error: orders.hasError ? cashierMessage(orders.error) : null,
       filter: filter,
       selected: _selected,

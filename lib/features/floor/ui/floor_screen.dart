@@ -77,7 +77,7 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
     return FloorView(
       tables: enriched,
       reservations: reservations.value ?? const [],
-      loading: tables.isLoading,
+      loading: tables.isLoading && !tables.hasValue,
       error: tables.hasError ? cashierMessage(tables.error) : null,
       selected: selected,
       order: order,

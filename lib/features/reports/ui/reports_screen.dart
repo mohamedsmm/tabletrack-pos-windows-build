@@ -21,7 +21,7 @@ class ReportsController extends Notifier<ReportPeriod> {
 final reportPeriodProvider =
     NotifierProvider<ReportsController, ReportPeriod>(ReportsController.new);
 
-final salesReportProvider = FutureProvider.autoDispose<SalesReport>((ref) async {
+final salesReportProvider = FutureProvider<SalesReport>((ref) async {
   final period = ref.watch(reportPeriodProvider);
   final services = ref.read(servicesProvider);
   final report = await ReportsRepository(services.api).sales(period: period.value);
@@ -48,7 +48,7 @@ class ReportsScreen extends ConsumerWidget {
     return ReportsView(
       report: report.value ?? SalesReport.empty,
       period: period,
-      loading: report.isLoading,
+      loading: report.isLoading && !report.hasValue,
       error: report.hasError ? cashierMessage(report.error) : null,
       onPeriod: (value) => ref
           .read(reportPeriodProvider.notifier)

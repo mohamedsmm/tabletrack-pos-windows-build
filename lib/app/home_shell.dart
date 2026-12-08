@@ -82,9 +82,53 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   void initState() {
     super.initState();
-    _syncTimer = Timer.periodic(AppConfig.liveRefresh, (_) => _sync());
+    _syncTimer = Timer.periodic(AppConfig.liveRefresh, (_) {
+      _sync();
+      _refresh(_page);
+      // Kept fresh off its page too: it is what rings for a new online order.
+      ref.invalidate(ordersProvider);
+    });
     _resetLockTimer();
     Future.microtask(_sync);
+    Future.microtask(_warmUp);
+  }
+
+  // Loaded right after sign-in, so the busy pages open on data instead of a spinner.
+  void _warmUp() {
+    final session = ref.read(sessionProvider);
+    ref.read(ordersProvider);
+    ref.read(orderCountersProvider);
+    ref.read(tablesProvider);
+    ref.read(openTableOrdersProvider);
+    if (session.can('Manage KOT')) ref.read(kitchenProvider);
+    if (session.can('Show Delivery Executive')) ref.read(deliveryOrdersProvider);
+  }
+
+  // The page keeps showing what it has while the new answer loads behind it.
+  void _refresh(PosPage page) {
+    switch (page) {
+      case PosPage.floor:
+        ref.invalidate(tablesProvider);
+        ref.invalidate(reservationsProvider);
+        ref.invalidate(openTableOrdersProvider);
+        ref.invalidate(floorOnlineOrderProvider);
+      case PosPage.orders:
+        ref.invalidate(ordersProvider);
+        ref.invalidate(orderCountersProvider);
+      case PosPage.kitchen:
+        ref.invalidate(kitchenProvider);
+      case PosPage.delivery:
+        ref.invalidate(deliveryOrdersProvider);
+        ref.invalidate(deliveryExecutivesProvider);
+      case PosPage.customers:
+        ref.invalidate(customersProvider);
+      case PosPage.reports:
+        ref.invalidate(salesReportProvider);
+      case PosPage.shift:
+        ref.invalidate(shiftProvider);
+      default:
+        break;
+    }
   }
 
   Future<void> _sync() async {
@@ -202,7 +246,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                     for (final item in rail) (icon: item.$2, label: item.$3),
                   ],
                   currentIndex: rail.indexWhere((item) => item.$1 == _page),
-                  onSelect: (index) => setState(() => _page = rail[index].$1),
+                  onSelect: (index) {
+                    setState(() => _page = rail[index].$1);
+                    _refresh(_page);
+                  },
                   userInitial: (session.userName ?? '؟').substring(0, 1),
                   userName: session.userName,
                   dark: session.themeDark,

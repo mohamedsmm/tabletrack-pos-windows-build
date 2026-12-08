@@ -1,23 +1,34 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
 import '../../orders/domain/models.dart';
 import '../domain/models.dart';
 
 class DeliveryRepository {
-  DeliveryRepository(this._api);
+  DeliveryRepository(this._api, [this._cache]);
 
   final ApiClient _api;
+  final KvCache? _cache;
+
+  Future<dynamic> _cached(String key, Future<dynamic> Function() load) =>
+      _cache?.fetch(key, load) ?? load();
 
   Future<List<DeliveryExecutive>> executives() async {
-    final data = await _api.get('/pos/delivery-executives');
+    final data = await _cached(
+      'delivery_executives',
+      () => _api.get('/pos/delivery-executives'),
+    );
     return asMapList(data).map(DeliveryExecutive.fromJson).toList();
   }
 
   Future<List<PosOrder>> activeOrders({String? status}) async {
-    final data = await _api.get('/pos/delivery-orders', query: {
-      if (status != null) 'status': status,
-      'limit': 50,
-    });
+    final data = await _cached(
+      'delivery_orders:${status ?? ''}',
+      () => _api.get('/pos/delivery-orders', query: {
+        if (status != null) 'status': status,
+        'limit': 50,
+      }),
+    );
     final map = asMap(data);
     final rows = map['orders'] ?? map['data'] ?? data;
     return asMapList(rows).map(PosOrder.fromJson).toList();

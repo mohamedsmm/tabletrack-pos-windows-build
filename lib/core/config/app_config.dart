@@ -18,8 +18,8 @@ class AppConfig {
   static const Duration connectTimeout = Duration(seconds: 15);
   static const Duration receiveTimeout = Duration(seconds: 30);
 
-  /// How often branch data (tables, orders) refreshes while online.
-  static const Duration liveRefresh = Duration(minutes: 1);
+  /// How often the open page and the outbox refresh while the till is open.
+  static const Duration liveRefresh = Duration(seconds: 30);
 
   /// Cleans the address the merchant typed: trims spaces, drops trailing
   /// slashes, and on the web upgrades `http` to `https` when the app itself is

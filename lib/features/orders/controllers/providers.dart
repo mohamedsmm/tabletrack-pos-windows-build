@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../domain/filter.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../delivery/data/delivery_repository.dart';
 import '../../delivery/domain/models.dart';
 import '../../floor/data/floor_repository.dart';
@@ -31,19 +32,19 @@ class OrdersFilterController extends Notifier<OrdersFilter> {
 }
 
 final orderCountersProvider =
-    FutureProvider.autoDispose<OrderCounters>((ref) async {
+    FutureProvider<OrderCounters>((ref) async {
   final filter = ref.watch(ordersFilterProvider);
   final services = ref.read(servicesProvider);
-  return OrdersRepository(services.api).counters(
+  return OrdersRepository(services.api, KvCache(services.db)).counters(
     from: filter.from,
     to: filter.to,
   );
 });
 
-final ordersProvider = FutureProvider.autoDispose<OrderPage>((ref) async {
+final ordersProvider = FutureProvider<OrderPage>((ref) async {
   final filter = ref.watch(ordersFilterProvider);
   final services = ref.read(servicesProvider);
-  return OrdersRepository(services.api).list(
+  return OrdersRepository(services.api, KvCache(services.db)).list(
     status: filter.status,
     search: filter.search,
     from: filter.from,
@@ -55,37 +56,37 @@ final ordersProvider = FutureProvider.autoDispose<OrderPage>((ref) async {
 /// floor. The list route caps at 200 rows, so billing_status=open keeps this
 /// small on a busy branch.
 final openTableOrdersProvider =
-    FutureProvider.autoDispose<List<PosOrder>>((ref) async {
+    FutureProvider<List<PosOrder>>((ref) async {
   final services = ref.read(servicesProvider);
-  final page = await OrdersRepository(services.api)
+  final page = await OrdersRepository(services.api, KvCache(services.db))
       .list(billingStatus: 'open', limit: 200);
   return page.orders;
 });
 
-final tablesProvider = FutureProvider.autoDispose<List<PosTable>>((ref) async {
+final tablesProvider = FutureProvider<List<PosTable>>((ref) async {
   final services = ref.read(servicesProvider);
-  return FloorRepository(services.api).tables();
+  return FloorRepository(services.api, KvCache(services.db)).tables();
 });
 
-final reservationsProvider = FutureProvider.autoDispose<List<Reservation>>((ref) async {
+final reservationsProvider = FutureProvider<List<Reservation>>((ref) async {
   final services = ref.read(servicesProvider);
   return FloorRepository(services.api).todayReservations();
 });
 
-final kitchenProvider = FutureProvider.autoDispose<List<Kot>>((ref) async {
+final kitchenProvider = FutureProvider<List<Kot>>((ref) async {
   final services = ref.read(servicesProvider);
-  return KitchenRepository(services.api).tickets();
+  return KitchenRepository(services.api, KvCache(services.db)).tickets();
 });
 
 final deliveryExecutivesProvider =
-    FutureProvider.autoDispose<List<DeliveryExecutive>>((ref) async {
+    FutureProvider<List<DeliveryExecutive>>((ref) async {
   final services = ref.read(servicesProvider);
-  return DeliveryRepository(services.api).executives();
+  return DeliveryRepository(services.api, KvCache(services.db)).executives();
 });
 
-final deliveryOrdersProvider = FutureProvider.autoDispose<List<PosOrder>>((ref) async {
+final deliveryOrdersProvider = FutureProvider<List<PosOrder>>((ref) async {
   final services = ref.read(servicesProvider);
-  return DeliveryRepository(services.api).activeOrders();
+  return DeliveryRepository(services.api, KvCache(services.db)).activeOrders();
 });
 
 final orderDetailProvider =
@@ -116,7 +117,7 @@ final tableOrderProvider =
 /// An online order that is waiting for the cashier to accept it, used by the
 /// floor banner.
 final floorOnlineOrderProvider =
-    FutureProvider.autoDispose<PosOrder?>((ref) async {
+    FutureProvider<PosOrder?>((ref) async {
   final services = ref.read(servicesProvider);
   final rows =
       (await OrdersRepository(services.api).list(status: 'placed', limit: 10))

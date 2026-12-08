@@ -19,7 +19,7 @@ class KitchenScreen extends ConsumerWidget {
     final kots = ref.watch(kitchenProvider);
     return KitchenView(
       tickets: kots.value ?? const [],
-      loading: kots.isLoading,
+      loading: kots.isLoading && !kots.hasValue,
       error: kots.hasError ? cashierMessage(kots.error) : null,
       onRefresh: () => ref.invalidate(kitchenProvider),
     );

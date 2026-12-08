@@ -21,7 +21,7 @@ class ShiftData {
   final List<Denomination> denominations;
 }
 
-final shiftProvider = FutureProvider.autoDispose<ShiftData>((ref) async {
+final shiftProvider = FutureProvider<ShiftData>((ref) async {
   final services = ref.read(servicesProvider);
   final repo = ShiftRepository(
     services.api,
@@ -129,7 +129,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
             session: session,
             movements: data.value?.movements ?? const [],
             denominations: data.value?.denominations ?? const [],
-            loading: _busy || data.isLoading,
+            loading: _busy || (data.isLoading && !data.hasValue),
             error:
                 _error ?? (data.hasError ? cashierMessage(data.error) : null),
             onRefresh: () => ref.invalidate(shiftProvider),

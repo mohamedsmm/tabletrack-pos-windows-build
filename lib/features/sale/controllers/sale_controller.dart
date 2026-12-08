@@ -330,6 +330,9 @@ class SaleController extends Notifier<SaleState> {
   String? _pendingUuid;
   String? _pendingFingerprint;
 
+  // Set when TableTrack refused the last create until a manager approves the discount.
+  bool needsManager = false;
+
   String get _cartFingerprint => [
         for (final line in state.cart) '${line.lineId}x${line.quantity}',
         state.orderType?.slug ?? '',
@@ -346,6 +349,7 @@ class SaleController extends Notifier<SaleState> {
     // A second tap while the first create is in flight used to send a second
     // uuid, and the server created a second order for it.
     if (state.submitting) return null;
+    needsManager = false;
     if (state.cart.isEmpty) {
       state = state.copyWith(error: 'السلة فاضية.');
       return null;
@@ -399,6 +403,7 @@ class SaleController extends Notifier<SaleState> {
         );
         return order;
       }
+      needsManager = error.needsManager;
       state = state.copyWith(submitting: false, error: error.displayMessage);
       return null;
     }

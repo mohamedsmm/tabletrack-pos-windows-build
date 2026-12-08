@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../../../core/feedback/app_sound.dart';
+import '../../auth/ui/manager_approval_dialog.dart';
 import '../../catalog/domain/models.dart';
 import '../../orders/domain/models.dart';
 import '../../receipt/controllers/print_controller.dart';
@@ -83,7 +84,7 @@ class MainScreen extends ConsumerWidget {
   Future<void> _submit(BuildContext context, WidgetRef ref, String action) async {
     final controller = ref.read(saleProvider.notifier);
     final lines = controller.cartLines();
-    final order = await controller.submit(action: action);
+    final order = await _submitApproved(context, ref, action);
     if (!context.mounted) return;
     if (order != null) {
       AppSound.play(AppCue.success);
@@ -102,6 +103,22 @@ class MainScreen extends ConsumerWidget {
     }
   }
 
+  // A discount over the branch limit comes back needing a manager; ask once, then send again with the approval.
+  Future<PosOrder?> _submitApproved(BuildContext context, WidgetRef ref, String action) async {
+    final controller = ref.read(saleProvider.notifier);
+    final order = await controller.submit(action: action);
+    if (order != null || !controller.needsManager || !context.mounted) return order;
+    final token = await askManagerApproval(
+      context,
+      ref,
+      action: 'discount',
+      title: 'خصم على الطلب',
+      amount: ref.read(saleProvider).discount,
+    );
+    if (token == null) return null;
+    return controller.submit(action: action, approvalToken: token);
+  }
+
   Future<void> _openPay(BuildContext context, WidgetRef ref) async {
     final state = ref.read(saleProvider);
     final controller = ref.read(saleProvider.notifier);
@@ -114,7 +131,7 @@ class MainScreen extends ConsumerWidget {
     var order = state.lastOrder;
     if (order == null || (order.id == 0 && !order.isOffline)) {
       final lines = controller.cartLines();
-      order = await controller.submit(action: 'bill');
+      order = await _submitApproved(context, ref, 'bill');
       if (order != null) unawaited(_printKitchen(ref, order, lines));
       if (order == null || (order.id == 0 && !order.isOffline)) {
         if (!context.mounted) return;

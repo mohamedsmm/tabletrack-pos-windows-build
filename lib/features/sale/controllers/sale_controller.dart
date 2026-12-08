@@ -141,15 +141,18 @@ class SaleController extends Notifier<SaleState> {
     final services = ref.read(servicesProvider);
     final data = await services.api.get('/pos/order-types', withMachine: true);
     final types = asMapList(data).map(OrderType.fromJson).toList();
-    await services.db
-        .into(services.db.kvEntries)
-        .insertOnConflictUpdate(
-          KvEntriesCompanion.insert(
-            key: 'order_types',
-            value: '${types.length}',
-            updatedAt: DateTime.now(),
-          ),
-        );
+    // The browser has no local database: nothing to remember there.
+    if (!kIsWeb) {
+      await services.db
+          .into(services.db.kvEntries)
+          .insertOnConflictUpdate(
+            KvEntriesCompanion.insert(
+              key: 'order_types',
+              value: '${types.length}',
+              updatedAt: DateTime.now(),
+            ),
+          );
+    }
     return types;
   }
 

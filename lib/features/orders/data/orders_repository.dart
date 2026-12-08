@@ -138,6 +138,40 @@ class OrdersRepository {
     },
   );
 
+  /// Adds lines to an open order. The server prices them and answers with the
+  /// new order item ids, which are what the kitchen ticket for them carries.
+  Future<List<int>> addItems(int id, List<Map<String, dynamic>> items) async {
+    final data = asMap(await _api.put(
+      '/pos/orders/$id/items',
+      body: {
+        'items': [for (final item in items) {...item, 'action': 'add'}],
+        'recalculate_totals': true,
+      },
+    ));
+    final added = data['added_items'];
+    return [
+      if (added is List)
+        for (final raw in added) ?asInt(raw),
+    ];
+  }
+
+  Future<void> bill(int id) => _api.put('/pos/orders/$id', body: {
+        'actions': ['bill'],
+      });
+
+  Future<void> moveTable(int id, int tableId) =>
+      _api.put('/pos/orders/$id', body: {'table_id': tableId});
+
+  /// The target keeps its number; the others are closed into it.
+  Future<void> merge(List<int> ids, {required int targetId}) => _api.post(
+        '/pos/orders/merge',
+        body: {
+          'order_ids': ids,
+          'target_order_id': targetId,
+          'merge_uuid': const Uuid().v4(),
+        },
+      );
+
   String _date(DateTime value) =>
       '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 }

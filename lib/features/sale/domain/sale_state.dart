@@ -18,8 +18,8 @@ class SaleState {
     this.pax = 1,
     this.customer,
     this.discount = Money.zero,
-    this.servicePercent = 12,
-    this.taxPercent = 14,
+    this.servicePercent = 0,
+    this.taxPercent = 0,
     this.loading = false,
     this.submitting = false,
     this.offline = false,
@@ -27,6 +27,7 @@ class SaleState {
     this.info,
     this.lastOrder,
     this.tables = const [],
+    this.appendTo,
   });
 
   final List<ItemCategory> categories;
@@ -49,6 +50,9 @@ class SaleState {
   final String? info;
   final PosOrder? lastOrder;
   final List<PosTable> tables;
+
+  /// The table's open order the cart is being added to, instead of a new order.
+  final PosOrder? appendTo;
 
   List<MenuItem> get visibleItems {
     final query = search.trim();
@@ -103,7 +107,10 @@ class SaleState {
     String? error,
     String? info,
     PosOrder? lastOrder,
+    bool clearLastOrder = false,
     List<PosTable>? tables,
+    PosOrder? appendTo,
+    bool clearAppendTo = false,
     bool clearMessages = false,
   }) =>
       SaleState(
@@ -125,8 +132,9 @@ class SaleState {
         offline: offline ?? this.offline,
         error: clearMessages ? null : (error ?? this.error),
         info: clearMessages ? null : (info ?? this.info),
-        lastOrder: lastOrder ?? this.lastOrder,
+        lastOrder: clearLastOrder ? null : (lastOrder ?? this.lastOrder),
         tables: tables ?? this.tables,
+        appendTo: clearAppendTo ? null : (appendTo ?? this.appendTo),
       );
 }
 

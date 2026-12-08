@@ -15,6 +15,7 @@ import '../../floor/data/floor_repository.dart';
 import '../../catalog/domain/models.dart';
 import '../../customers/domain/models.dart';
 import '../../floor/domain/models.dart';
+import '../../orders/data/orders_repository.dart';
 import '../../orders/domain/models.dart';
 import '../../order/data/order_actions.dart';
 import '../domain/cart.dart';
@@ -209,10 +210,37 @@ class SaleController extends Notifier<SaleState> {
     });
   }
 
-  void setOrderType(OrderType type) =>
-      state = state.copyWith(orderType: type, clearTable: !type.isDineIn);
+  void setOrderType(OrderType type) => state = state.copyWith(
+    orderType: type,
+    clearTable: !type.isDineIn,
+    clearAppendTo: true,
+  );
 
-  void setTable(PosTable table) => state = state.copyWith(table: table);
+  void setTable(PosTable table) =>
+      state = state.copyWith(table: table, clearAppendTo: true);
+
+  /// Opens the sale on a table from the floor: a free table starts a new
+  /// dine-in order, a running one adds to the order already open on it.
+  void startOnTable(PosTable table, {PosOrder? openOrder}) {
+    OrderType? dineIn;
+    for (final type in state.orderTypes) {
+      if (type.isDineIn) {
+        dineIn = type;
+        break;
+      }
+    }
+    state = state.copyWith(
+      cart: const [],
+      discount: Money.zero,
+      orderType: dineIn,
+      table: table,
+      appendTo: openOrder,
+      clearAppendTo: openOrder == null,
+      clearLastOrder: true,
+      clearCustomer: true,
+      clearMessages: true,
+    );
+  }
 
   void setPax(int pax) => state = state.copyWith(pax: pax < 1 ? 1 : pax);
 
@@ -266,6 +294,9 @@ class SaleController extends Notifier<SaleState> {
     clearMessages: true,
     clearCustomer: true,
     clearTable: true,
+    clearAppendTo: true,
+    // The next cart is a new sale; paying it must not reuse the order just sent.
+    clearLastOrder: true,
   );
 
   /// Builds the exact body `POST /pos/orders` expects. The serializer lives in
@@ -308,6 +339,8 @@ class SaleController extends Notifier<SaleState> {
       state = state.copyWith(error: 'السلة فاضية.');
       return null;
     }
+    final target = state.appendTo;
+    if (target != null) return _addToOpenOrder(target, action);
     if (state.orderType == null) {
       // Refused here, not at the server: an order without a type comes back
       // 422 and, on the sync route, takes its whole batch row down with it.
@@ -356,6 +389,36 @@ class SaleController extends Notifier<SaleState> {
         return order;
       }
       state = state.copyWith(submitting: false, error: error.displayMessage);
+      return null;
+    }
+  }
+
+  /// The backend refuses a second order on a table that has one open, so the
+  /// cart goes onto that order and only the new lines reach the kitchen.
+  Future<PosOrder?> _addToOpenOrder(PosOrder target, String action) async {
+    final services = ref.read(servicesProvider);
+    final orders = OrdersRepository(services.api);
+    state = state.copyWith(submitting: true, clearMessages: true);
+    try {
+      final added = await orders.addItems(
+        target.id,
+        [for (final line in state.cart) line.toOrderItem()],
+      );
+      if (action.isNotEmpty && added.isNotEmpty) {
+        await OrderActions(services.sync).kot(orderId: target.id, itemIds: added);
+      }
+      final order = await orders.get(target.id);
+      ref.read(connectivityProvider.notifier).markOnline();
+      state = state.copyWith(submitting: false, lastOrder: order, appendTo: order);
+      return order;
+    } on ApiException catch (error) {
+      state = state.copyWith(
+        submitting: false,
+        offline: error.isOffline,
+        error: error.isOffline
+            ? 'الإضافة على طلب مفتوح تحتاج اتصالًا بالسيرفر.'
+            : error.displayMessage,
+      );
       return null;
     }
   }

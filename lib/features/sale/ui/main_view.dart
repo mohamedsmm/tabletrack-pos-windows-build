@@ -81,7 +81,7 @@ class MainView extends StatelessWidget {
                     Text('الطلب الحالي', style: T.h2.copyWith(color: p.t1)),
                     const SizedBox(height: 2),
                     Text(
-                      '${state.orderType?.arabicName ?? 'صالة'}${state.table != null ? ' · ${state.table!.code}' : ''}${state.lastOrder != null ? ' · #${state.lastOrder!.orderNumber} طلب' : ''}',
+                      '${state.orderType?.arabicName ?? 'صالة'}${state.table != null ? ' · ${state.table!.code}' : ''}${state.appendTo != null ? ' · إضافة على الطلب #${state.appendTo!.orderNumber}' : state.lastOrder != null ? ' · #${state.lastOrder!.orderNumber} طلب' : ''}',
                       style: T.small.copyWith(color: p.t4),
                     ),
                   ],

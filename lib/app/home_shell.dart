@@ -172,7 +172,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       case PosPage.sale:
         return const MainScreen();
       case PosPage.floor:
-        return const FloorScreen();
+        return FloorScreen(onOpenSale: () => setState(() => _page = PosPage.sale));
       case PosPage.orders:
         return const OrdersScreen();
       case PosPage.kitchen:

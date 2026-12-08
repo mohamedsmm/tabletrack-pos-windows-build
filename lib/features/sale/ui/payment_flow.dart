@@ -1,0 +1,165 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/providers.dart';
+import '../../../core/feedback/app_sound.dart';
+import '../../../core/money.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/widgets.dart';
+import '../../orders/data/orders_repository.dart';
+import '../../orders/domain/models.dart';
+import '../../receipt/controllers/print_controller.dart';
+import '../controllers/sale_controller.dart';
+import 'pay_screen.dart';
+
+Future<({Money amount, String method})?> askPayment(
+  BuildContext context,
+  PosOrder order, {
+  Money? due,
+}) =>
+    Navigator.of(context).push<({Money amount, String method})>(
+      MaterialPageRoute(
+        builder: (_) => PayScreen(
+          total: order.total,
+          due: due ?? Money(order.total.minor - order.amountPaid.minor),
+          paid: order.amountPaid,
+          orderNumber: order.orderNumber,
+          typeLabel: order.orderTypeLabel,
+        ),
+        fullscreenDialog: true,
+      ),
+    );
+
+/// Takes a payment on an order the server holds, prints the receipt and shows
+/// what was taken. With [share] only that part of the bill is paid.
+Future<bool> collectPayment(
+  BuildContext context,
+  WidgetRef ref,
+  PosOrder order, {
+  Money? share,
+}) async {
+  final result = await askPayment(context, order, due: share);
+  if (result == null || !context.mounted) return false;
+  // Sent as the share itself: the server would apply extra cash to the rest of the bill.
+  final amount = share != null && result.amount.minor > share.minor ? share : result.amount;
+  final controller = ref.read(saleProvider.notifier);
+  final ok = await controller.pay(orderId: order.id, amount: amount, method: result.method);
+  AppSound.play(ok ? AppCue.success : AppCue.warn);
+  if (!context.mounted) return ok;
+  if (!ok) {
+    ref.read(noticeProvider.notifier).show(
+          ref.read(saleProvider).error ?? 'رفض السيرفر الدفعة.',
+          isError: true,
+        );
+    return false;
+  }
+  final printer = await _printReceipt(ref, order.id);
+  final paymentId = await OrdersRepository(ref.read(servicesProvider).api).paymentId(order.id);
+  final receipt = controller.lastReceipt;
+  final change = receipt?.change == null ? null : receipt!.change + (result.amount - amount);
+  if (context.mounted) {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => PaymentDoneDialog(
+        orderNumber: order.orderNumber,
+        paymentId: paymentId,
+        paid: receipt?.paid,
+        change: change,
+        tableFreed: receipt?.tableFreed ?? false,
+        printer: printer,
+      ),
+    );
+  }
+  return true;
+}
+
+/// The receipt is printed from the order as the server now holds it, so the
+/// paid amount and the balance on paper match what was just taken.
+Future<String?> _printReceipt(WidgetRef ref, int orderId) async {
+  final services = ref.read(servicesProvider);
+  PosOrder paid;
+  try {
+    paid = await OrdersRepository(services.api).get(orderId);
+  } catch (error) {
+    return 'تم الدفع، لكن تعذّر قراءة الطلب لطباعة الفاتورة.';
+  }
+  return ref.read(printControllerProvider).customerReceipt(paid);
+}
+
+class PaymentDoneDialog extends StatelessWidget {
+  const PaymentDoneDialog({
+    super.key,
+    required this.orderNumber,
+    required this.paymentId,
+    required this.paid,
+    required this.change,
+    required this.tableFreed,
+    this.printer,
+  });
+
+  final String orderNumber;
+  final int? paymentId;
+  final Money? paid;
+  final Money? change;
+  final bool tableFreed;
+  final String? printer;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    Widget row(String label, Widget value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 5),
+      child: Row(
+        children: [
+          Text(label, style: T.small.copyWith(color: p.t4)),
+          const Spacer(),
+          value,
+        ],
+      ),
+    );
+    Widget money(Money? value) => value == null
+        ? Text('بانتظار السيرفر', style: T.small.copyWith(color: p.t4))
+        : MoneyText(value, style: T.money, symbol: true);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: SizedBox(
+        width: 400,
+        child: Panel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('تم التحصيل', style: T.h2.copyWith(color: p.t1)),
+              const SizedBox(height: 10),
+              row(
+                'رقم الأوردر',
+                Text(orderNumber, style: T.money.copyWith(color: p.t1)),
+              ),
+              if (paymentId != null)
+                row(
+                  'رقم العملية',
+                  Text('$paymentId', style: T.money.copyWith(color: p.t1)),
+                ),
+              row('المدفوع', money(paid)),
+              row('الباقي', money(change)),
+              if (tableFreed)
+                row('الطاولة', Text('اتحررت', style: T.small.copyWith(color: p.good))),
+              if (printer != null) ...[
+                const SizedBox(height: 10),
+                Text(printer!, style: T.tiny.copyWith(color: p.bad)),
+              ],
+              const SizedBox(height: 16),
+              PrimaryButton(
+                label: 'تم',
+                height: 52,
+                expand: true,
+                onTap: () => Navigator.of(context).pop(),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

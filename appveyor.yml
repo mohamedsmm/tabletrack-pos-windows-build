@@ -8,6 +8,9 @@ environment:
 
 install:
   - ps: |
+      # The Visual Studio 2022 image already ships a Flutter SDK in C:\flutter, so the
+      # clone below fails with "destination path already exists" unless it is cleared.
+      if (Test-Path C:\flutter) { Remove-Item C:\flutter -Recurse -Force }
       git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git C:\flutter
       if ($LASTEXITCODE -ne 0) { throw "flutter clone failed" }
   - set PATH=C:\flutter\bin;%PATH%

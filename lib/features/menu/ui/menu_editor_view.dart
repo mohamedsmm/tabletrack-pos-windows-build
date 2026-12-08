@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../catalog/domain/models.dart';
+import '../controllers/menu_editor_controller.dart';
 
 /// The menu editor in the language of the sale screen: categories on the
 /// leading edge, the items in the middle, and one panel that edits whatever is
@@ -14,6 +15,7 @@ class MenuEditorView extends StatelessWidget {
     required this.items,
     this.selectedCategoryId,
     this.selectedItem,
+    this.draft,
     this.search = '',
     this.saving = false,
     this.error,
@@ -23,19 +25,19 @@ class MenuEditorView extends StatelessWidget {
     this.onAddCategory,
     this.onSearch,
     this.onSave,
-    this.onCancel,
     this.onDelete,
-    this.onPickImage,
     this.onEditCategory,
     this.onDeleteCategory,
     this.onReorderCategories,
     this.onReorderItems,
+    this.onDraftChanged,
   });
 
   final List<ItemCategory> categories;
   final List<MenuItem> items;
   final int? selectedCategoryId;
   final MenuItem? selectedItem;
+  final MenuItemDraft? draft;
   final String search;
   final bool saving;
   final String? error;
@@ -46,9 +48,7 @@ class MenuEditorView extends StatelessWidget {
   final VoidCallback? onAddCategory;
   final ValueChanged<String>? onSearch;
   final VoidCallback? onSave;
-  final VoidCallback? onCancel;
   final VoidCallback? onDelete;
-  final VoidCallback? onPickImage;
 
   /// The selected category's own controls: the server exposes edit, delete and
   /// reorder, so the panel carries them next to the row.
@@ -58,6 +58,7 @@ class MenuEditorView extends StatelessWidget {
 
   /// Drag-and-drop in the grid; [newIndex] is the slot the card was dropped on.
   final void Function(int itemId, int newIndex)? onReorderItems;
+  final void Function(MenuItemDraft Function(MenuItemDraft draft) change)? onDraftChanged;
 
   List<MenuItem> get _visible {
     final term = search.trim();
@@ -80,7 +81,21 @@ class MenuEditorView extends StatelessWidget {
         const SizedBox(width: 12),
         Expanded(child: _middle(p)),
         const SizedBox(width: 12),
-        SizedBox(width: 372, child: _panel(p)),
+        SizedBox(
+          width: 372,
+          child: draft == null
+              ? const CardBox(child: EmptyState(message: 'اختر صنفًا لتعديله أو اضغط صنف جديد.'))
+              : _ItemPanel(
+                  // A new key per item resets the fields when another item is picked.
+                  key: ValueKey(draft!.id ?? 'new'),
+                  draft: draft!,
+                  saving: saving,
+                  error: error,
+                  onChanged: onDraftChanged,
+                  onSave: onSave,
+                  onDelete: onDelete,
+                ),
+        ),
       ],
     );
   }
@@ -437,57 +452,50 @@ class MenuEditorView extends StatelessWidget {
       ),
     );
   }
+}
 
-  /// Price field: the box stays empty until there is a price, the placeholder
-  /// is a muted format hint rather than a value, and the currency sits outside
-  /// the box so it never reads as part of the number.
-  Widget _priceField(Palette p, MenuItem? item) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text('السعر', style: T.small.copyWith(color: p.t4)),
-        const SizedBox(height: 8),
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Expanded(
-              child: Container(
-                height: 48,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                decoration: BoxDecoration(
-                  color: p.w04,
-                  borderRadius: BorderRadius.circular(R.field),
-                  border: Border.all(color: p.w06),
-                ),
-                child: TextField(
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  textAlign: TextAlign.right,
-                  cursorColor: Palette.accent,
-                  style: T.body.copyWith(color: p.t1),
-                  controller: TextEditingController(
-                    text: item == null ? '' : item.priceFor(0).format(),
-                  ),
-                  decoration: InputDecoration(
-                    isDense: true,
-                    border: InputBorder.none,
-                    hintText: '0.00',
-                    hintStyle: T.small.copyWith(color: p.t5, fontSize: 12),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Text('ج.م', style: T.small.copyWith(color: p.t4)),
-          ],
-        ),
-      ],
-    );
+class _ItemPanel extends StatefulWidget {
+  const _ItemPanel({
+    super.key,
+    required this.draft,
+    required this.saving,
+    this.error,
+    this.onChanged,
+    this.onSave,
+    this.onDelete,
+  });
+
+  final MenuItemDraft draft;
+  final bool saving;
+  final String? error;
+  final void Function(MenuItemDraft Function(MenuItemDraft draft) change)? onChanged;
+  final VoidCallback? onSave;
+  final VoidCallback? onDelete;
+
+  @override
+  State<_ItemPanel> createState() => _ItemPanelState();
+}
+
+class _ItemPanelState extends State<_ItemPanel> {
+  late final _name = TextEditingController(text: widget.draft.name);
+  late final _price = TextEditingController(text: widget.draft.priceText);
+  late final _description = TextEditingController(text: widget.draft.description);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _price.dispose();
+    _description.dispose();
+    super.dispose();
   }
 
-  Widget _panel(Palette p) {
-    final item = selectedItem;
+  void _change(MenuItemDraft Function(MenuItemDraft draft) change) =>
+      widget.onChanged?.call(change);
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final draft = widget.draft;
     return CardBox(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
       child: Column(
@@ -496,13 +504,13 @@ class MenuEditorView extends StatelessWidget {
           Row(
             children: [
               Text(
-                item == null ? 'صنف جديد' : 'تعديل الصنف',
+                draft.isNew ? 'صنف جديد' : 'تعديل الصنف',
                 style: T.h3.copyWith(color: p.t1),
               ),
               const Spacer(),
-              if (item != null)
+              if (!draft.isNew)
                 Text(
-                  '#${item.id}',
+                  '#${draft.id}',
                   style: T.tiny.copyWith(color: p.t4, fontSize: 10.5),
                 ),
             ],
@@ -517,73 +525,55 @@ class MenuEditorView extends StatelessWidget {
                     label: 'اسم الصنف',
                     height: 48,
                     hint: 'مثال: شاورما فراخ',
-                    controller: TextEditingController(text: item?.name ?? ''),
+                    controller: _name,
+                    onChanged: (value) => _change((d) => d.copyWith(name: value)),
                   ),
                   const SizedBox(height: 10),
-                  _priceField(p, item),
+                  PosField(
+                    label: 'السعر (ج.م)',
+                    height: 48,
+                    hint: '0.00',
+                    controller: _price,
+                    keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                    onChanged: (value) => _change((d) => d.copyWith(priceText: value)),
+                  ),
                   const SizedBox(height: 10),
                   PosField(
                     label: 'الوصف',
                     height: 48,
                     hint: 'اختياري',
-                    controller: TextEditingController(
-                      text: item?.description ?? '',
-                    ),
+                    controller: _description,
+                    onChanged: (value) => _change((d) => d.copyWith(description: value)),
                   ),
                   const SizedBox(height: 12),
-                  SectionLabel('الصورة'),
-                  const SizedBox(height: 6),
-                  GestureDetector(
-                    onTap: onPickImage,
-                    child: Container(
-                      height: 74,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: p.card,
-                        borderRadius: BorderRadius.circular(R.tile),
-                        border: Border.all(
-                          color: p.w06,
-                          style: BorderStyle.solid,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_photo_alternate_outlined,
-                            size: 18,
-                            color: p.t4,
-                          ),
-                          const SizedBox(width: 8),
-                          Text(
-                            'اختر صورة (حتى 2 ميجا)',
-                            style: T.tiny.copyWith(color: p.t4, fontSize: 11),
-                          ),
-                        ],
+                  _toggleRow(p, 'متاح للبيع', draft.isAvailable,
+                      () => _change((d) => d.copyWith(isAvailable: !d.isAvailable))),
+                  _toggleRow(p, 'في المخزون', draft.inStock,
+                      () => _change((d) => d.copyWith(inStock: !d.inStock))),
+                  _toggleRow(p, 'ضريبة مشمولة في السعر', draft.taxInclusive,
+                      () => _change((d) => d.copyWith(taxInclusive: !d.taxInclusive))),
+                  if (draft.categoryId == null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        'اختر القسم من القائمة قبل الحفظ.',
+                        style: T.tiny.copyWith(color: const Color(0xFFB45309), fontSize: 11),
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  _toggleRow(p, 'متاح للبيع', item?.isAvailable ?? true),
-                  _toggleRow(p, 'في المخزون', true),
-                  _toggleRow(p, 'ضريبة مشمولة', true),
                   const SizedBox(height: 12),
                   SectionLabel('المتغيرات'),
                   const SizedBox(height: 6),
-                  if (item == null || item.variations.isEmpty)
+                  if (draft.variations.isEmpty)
                     Text(
                       'لا متغيرات. الصنف بسعر واحد.',
                       style: T.tiny.copyWith(color: p.t4, fontSize: 11),
                     )
                   else
-                    for (final variation in item.variations)
+                    for (final variation in draft.variations)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 5),
                         child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 8,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
                           decoration: BoxDecoration(
                             color: p.card,
                             borderRadius: BorderRadius.circular(12),
@@ -591,50 +581,36 @@ class MenuEditorView extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
-                              Text(
-                                variation.name,
-                                style: T.small.copyWith(
-                                  color: p.t2,
-                                  fontSize: 12,
-                                ),
-                              ),
+                              Text(variation.name,
+                                  style: T.small.copyWith(color: p.t2, fontSize: 12)),
                               const Spacer(),
                               MoneyText(
                                 variation.price,
                                 symbol: true,
-                                style: T.tiny.copyWith(
-                                  color: p.t3,
-                                  fontSize: 11.5,
-                                ),
+                                style: T.tiny.copyWith(color: p.t3, fontSize: 11.5),
                               ),
                             ],
                           ),
                         ),
                       ),
-                  const SizedBox(height: 6),
-                  SoftButton(
-                    label: 'إضافة متغير',
-                    icon: Icons.add,
-                    height: 40,
-                    fontSize: 11.5,
-                    expand: true,
-                    onTap: () {},
-                  ),
                   const SizedBox(height: 12),
                   SectionLabel('مجموعات الإضافات'),
                   const SizedBox(height: 6),
                   Text(
-                    item == null || item.modifierGroups.isEmpty
+                    draft.modifierGroups.isEmpty
                         ? 'لا مجموعات مربوطة.'
-                        : item.modifierGroups
-                              .map((group) => group.name)
-                              .join(' · '),
+                        : draft.modifierGroups.map((group) => group.name).join(' · '),
                     style: T.tiny.copyWith(color: p.t4, fontSize: 11),
                   ),
-                  if (error != null) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    'المتغيرات والإضافات والصور تُعدّل من لوحة التحكم.',
+                    style: T.tiny.copyWith(color: p.t5, fontSize: 10.5),
+                  ),
+                  if (widget.error != null) ...[
                     const SizedBox(height: 10),
                     Text(
-                      error!,
+                      widget.error!,
                       style: T.tiny.copyWith(
                         color: const Color(0xFFC7401F),
                         fontSize: 11,
@@ -649,24 +625,24 @@ class MenuEditorView extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              if (item != null)
+              if (!draft.isNew)
                 SizedBox(
                   width: 96,
                   child: GhostButton(
                     label: 'حذف',
                     height: 48,
-                    onTap: saving ? null : onDelete,
+                    onTap: widget.saving ? null : widget.onDelete,
                   ),
                 ),
-              if (item != null) const SizedBox(width: 8),
+              if (!draft.isNew) const SizedBox(width: 8),
               Expanded(
                 child: PrimaryButton(
-                  label: saving ? 'جارٍ الحفظ…' : 'حفظ الصنف',
+                  label: widget.saving ? 'جارٍ الحفظ…' : 'حفظ الصنف',
                   height: 48,
                   fontSize: 13.5,
                   color: Palette.accent,
                   foreground: const Color(0xFF0A0A0B),
-                  onTap: saving ? null : onSave,
+                  onTap: widget.saving || !draft.canSave ? null : widget.onSave,
                 ),
               ),
             ],
@@ -676,43 +652,14 @@ class MenuEditorView extends StatelessWidget {
     );
   }
 
-  Widget _toggle(Palette p, bool value) {
-    return GestureDetector(
-      onTap: () {},
-      child: Container(
-        width: 46,
-        height: 28,
-        padding: const EdgeInsets.all(3),
-        alignment: value
-            ? AlignmentDirectional.centerEnd
-            : AlignmentDirectional.centerStart,
-        decoration: BoxDecoration(
-          color: value ? Palette.accent : p.w06,
-          borderRadius: BorderRadius.circular(R.pill),
-        ),
-        child: Container(
-          width: 22,
-          height: 22,
-          decoration: BoxDecoration(
-            // The thumb stays light in both states; only the track carries the
-            // accent, so the row never reads as a heavy black dot.
-            color: value ? const Color(0xFFFFFFFF) : p.card,
-            shape: BoxShape.circle,
-            border: Border.all(color: p.w06),
-          ),
-        ),
-      ),
-    );
-  }
-
-  Widget _toggleRow(Palette p, String label, bool value) {
+  Widget _toggleRow(Palette p, String label, bool value, VoidCallback onTap) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         children: [
           Text(label, style: T.small.copyWith(color: p.t2, fontSize: 12.5)),
           const Spacer(),
-          _toggle(p, value),
+          PosSwitch(value: value, onChanged: (_) => onTap()),
         ],
       ),
     );

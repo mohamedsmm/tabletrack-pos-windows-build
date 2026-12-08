@@ -31,26 +31,27 @@ final syncCountsProvider = FutureProvider.autoDispose<SyncCounts>((ref) async {
 });
 
 class SettingsSection {
-  const SettingsSection(this.id, this.title, this.subtitle, this.icon);
+  const SettingsSection(this.id, this.title, this.subtitle, this.icon, [this.permission]);
 
   final String id;
   final String title;
   final String subtitle;
   final IconData icon;
+  final String? permission;
 }
 
 const settingsSections = [
   SettingsSection('sync', 'الجهاز والمزامنة', 'الاتصال والبيانات المحلية', Icons.sync),
   SettingsSection('printer', 'الطابعة', 'عرض الورق والاتصال وطباعة تجريبية', Icons.print_outlined),
   SettingsSection('receipt', 'المطبوعات', 'الإيصالات وتذاكر المطبخ', Icons.print_outlined),
-  SettingsSection('receiptSettings', 'الإيصال', 'ما يظهر على الفاتورة', Icons.receipt_long_outlined),
-  SettingsSection('taxes', 'الضرائب والرسوم', 'الضريبة والخدمة والتوصيل', Icons.percent),
+  SettingsSection('receiptSettings', 'الإيصال', 'ما يظهر على الفاتورة', Icons.receipt_long_outlined, 'Manage Settings'),
+  SettingsSection('menu', 'المنيو', 'الأقسام والأصناف والأسعار', Icons.restaurant_menu, 'Update Menu Item'),
+  SettingsSection('taxes', 'الضرائب والرسوم', 'الضريبة والخدمة والتوصيل', Icons.percent, 'Manage Settings'),
   SettingsSection('payments', 'طرق الدفع', 'المتاح في شاشة الدفع', Icons.credit_card),
-  SettingsSection('general', 'عام', 'اللغة والمظهر والأمان', Icons.tune),
-  SettingsSection('devices', 'أجهزة الفرع', 'الأجهزة المتصلة', Icons.devices_other_outlined),
-  SettingsSection('staff', 'الموظفين والصلاحيات', 'الأدوار وسجل العمليات', Icons.badge_outlined),
-  SettingsSection('einvoice', 'الإيصال الإلكتروني', 'ربط مصلحة الضرائب', Icons.account_balance_outlined),
-  SettingsSection('license', 'الاشتراك', 'الترخيص والتجديد', Icons.verified_outlined),
+  SettingsSection('devices', 'أجهزة الفرع', 'الأجهزة المتصلة', Icons.devices_other_outlined, 'Manage MultiPOS Machines'),
+  SettingsSection('staff', 'الموظفين والصلاحيات', 'الإضافة والتعديل والرقم السري', Icons.badge_outlined, 'Show Staff Member'),
+  SettingsSection('einvoice', 'الإيصال الإلكتروني', 'ربط مصلحة الضرائب', Icons.account_balance_outlined, 'Manage Settings'),
+  SettingsSection('license', 'الاشتراك', 'الترخيص والتجديد', Icons.verified_outlined, 'Manage Settings'),
 ];
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -71,6 +72,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final counts = ref.watch(syncCountsProvider);
     final online = ref.watch(connectivityProvider);
     final p = Palette.of(context);
+    final sections = [
+      for (final section in settingsSections)
+        if (section.permission == null || session.can(section.permission!)) section,
+    ];
 
     return Row(
       children: [
@@ -193,10 +198,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 const SizedBox(height: 10),
                 Expanded(
                   child: ListView.separated(
-                    itemCount: settingsSections.length,
+                    itemCount: sections.length,
                     separatorBuilder: (context, index) => const SizedBox(height: 6),
                     itemBuilder: (context, index) {
-                      final section = settingsSections[index];
+                      final section = sections[index];
                       final active = section.id == _selected;
                       return GestureDetector(
                         onTap: () {

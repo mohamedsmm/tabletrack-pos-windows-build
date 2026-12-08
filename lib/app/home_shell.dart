@@ -16,14 +16,17 @@ import '../features/einvoice/ui/einvoice_screen.dart';
 import '../features/floor/ui/floor_screen.dart';
 import '../features/kitchen/ui/kitchen_screen.dart';
 import '../features/license/ui/license_screen.dart';
+import '../features/menu/ui/menu_editor_screen.dart';
 import '../features/orders/controllers/providers.dart';
 import '../features/orders/ui/orders_screen.dart';
+import '../features/payments/ui/payment_methods_screen.dart';
 import '../features/receipt/ui/receipt_screen.dart';
 import '../features/reports/ui/reports_screen.dart';
 import '../features/sale/ui/main_screen.dart';
 import '../features/settings/ui/settings_screen.dart';
 import '../features/shift/ui/shift_screen.dart';
 import '../features/staff/ui/staff_screen.dart';
+import '../features/taxes/ui/taxes_screen.dart';
 import 'providers.dart';
 
 enum PosPage {
@@ -41,6 +44,9 @@ enum PosPage {
   staff,
   einvoice,
   license,
+  menu,
+  taxes,
+  payments,
 }
 
 /// The till shell: the navigation rail, the page, the offline banner and the
@@ -59,16 +65,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   Timer? _syncTimer;
   Timer? _lockTimer;
 
-  static const _rail = <(PosPage, IconData, String)>[
-    (PosPage.sale, Icons.point_of_sale_outlined, 'البيع'),
-    (PosPage.floor, Icons.table_restaurant_outlined, 'الصالة'),
-    (PosPage.orders, Icons.receipt_outlined, 'الطلبات'),
-    (PosPage.kitchen, Icons.kitchen_outlined, 'المطبخ'),
-    (PosPage.delivery, Icons.delivery_dining_outlined, 'التوصيل'),
-    (PosPage.customers, Icons.people_outline, 'العملاء'),
-    (PosPage.reports, Icons.bar_chart, 'التقارير'),
-    (PosPage.shift, Icons.savings_outlined, 'الوردية'),
-    (PosPage.settings, Icons.tune, 'الإعدادات'),
+  // The last field is the dashboard permission that opens the page; null is open to every signed-in user.
+  static const _rail = <(PosPage, IconData, String, String?)>[
+    (PosPage.sale, Icons.point_of_sale_outlined, 'البيع', null),
+    (PosPage.floor, Icons.table_restaurant_outlined, 'الصالة', null),
+    (PosPage.orders, Icons.receipt_outlined, 'الطلبات', null),
+    (PosPage.kitchen, Icons.kitchen_outlined, 'المطبخ', 'Manage KOT'),
+    (PosPage.delivery, Icons.delivery_dining_outlined, 'التوصيل', 'Show Delivery Executive'),
+    (PosPage.customers, Icons.people_outline, 'العملاء', 'Show Customer'),
+    (PosPage.reports, Icons.bar_chart, 'التقارير', 'Show Reports'),
+    (PosPage.shift, Icons.savings_outlined, 'الوردية', 'Open Cash Register'),
+    (PosPage.settings, Icons.tune, 'الإعدادات', null),
   ];
 
   @override
@@ -141,6 +148,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         return const EInvoiceScreen();
       case PosPage.license:
         return const LicenseScreen();
+      case PosPage.menu:
+        return const MenuEditorScreen();
+      case PosPage.taxes:
+        return const TaxesScreen();
+      case PosPage.payments:
+        return const PaymentMethodsScreen();
       case PosPage.settings:
         return SettingsScreen(
           onOpen: (id) => setState(() {
@@ -150,6 +163,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               'staff' => PosPage.staff,
               'einvoice' => PosPage.einvoice,
               'license' => PosPage.license,
+              'menu' => PosPage.menu,
+              'taxes' => PosPage.taxes,
+              'payments' => PosPage.payments,
               'sync' => PosPage.settings,
               _ => PosPage.settings,
             };
@@ -164,6 +180,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     final session = ref.watch(sessionProvider);
     final online = ref.watch(connectivityProvider);
     final notice = ref.watch(noticeProvider);
+    final rail = [
+      for (final item in _rail)
+        if (item.$4 == null || session.can(item.$4!)) item,
+    ];
 
     return GestureDetector(
       onTap: _resetLockTimer,
@@ -177,10 +197,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               children: [
                 SideRail(
                   items: [
-                    for (final item in _rail) (icon: item.$2, label: item.$3),
+                    for (final item in rail) (icon: item.$2, label: item.$3),
                   ],
-                  currentIndex: _rail.indexWhere((item) => item.$1 == _page),
-                  onSelect: (index) => setState(() => _page = _rail[index].$1),
+                  currentIndex: rail.indexWhere((item) => item.$1 == _page),
+                  onSelect: (index) => setState(() => _page = rail[index].$1),
                   userInitial: (session.userName ?? '؟').substring(0, 1),
                   userName: session.userName,
                   dark: session.themeDark,

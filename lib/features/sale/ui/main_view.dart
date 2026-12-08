@@ -1,0 +1,818 @@
+import 'package:flutter/material.dart';
+
+import '../../../core/arabic_date.dart';
+import '../../../core/money.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/widgets.dart';
+import '../../catalog/domain/models.dart';
+import '../../orders/domain/models.dart';
+import '../domain/sale_state.dart';
+import '../domain/cart.dart';
+
+class MainView extends StatelessWidget {
+  const MainView({
+    super.key,
+    required this.state,
+    required this.onSearch,
+    required this.onCategory,
+    required this.onAddItem,
+    required this.onIncrement,
+    required this.onDecrement,
+    required this.onRemove,
+    required this.onOrderType,
+    required this.onPax,
+    required this.onDiscount,
+    required this.onSendToKitchen,
+    required this.onHold,
+    required this.onPay,
+    required this.onPickTable,
+    required this.onRefresh,
+    this.online = true,
+    this.cashierName = 'أحمد',
+    this.now,
+  });
+
+  final SaleState state;
+  final ValueChanged<String> onSearch;
+  final ValueChanged<int?> onCategory;
+  final ValueChanged<MenuItem> onAddItem;
+  final ValueChanged<String> onIncrement;
+  final ValueChanged<String> onDecrement;
+  final ValueChanged<String> onRemove;
+  final ValueChanged<OrderType> onOrderType;
+  final ValueChanged<int> onPax;
+  final VoidCallback onDiscount;
+  final VoidCallback onSendToKitchen;
+  final VoidCallback onHold;
+  final VoidCallback onPay;
+  final VoidCallback onPickTable;
+  final VoidCallback onRefresh;
+  final bool online;
+  final String cashierName;
+  final DateTime? now;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final date = now ?? DateTime.now();
+    return Row(
+      children: [
+        SizedBox(width: 360, child: _cartPanel(context, p)),
+        const SizedBox(width: 12),
+        Expanded(child: _itemsPanel(context, p, date)),
+      ],
+    );
+  }
+
+  Widget _cartPanel(BuildContext context, Palette p) {
+    final totals = state.totals;
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('الطلب الحالي', style: T.h2.copyWith(color: p.t1)),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${state.orderType?.name ?? 'صالة'}${state.table != null ? ' · ${state.table!.code}' : ''}${state.lastOrder != null ? ' · #${state.lastOrder!.orderNumber} طلب' : ''}',
+                      style: T.small.copyWith(color: p.t4),
+                    ),
+                  ],
+                ),
+              ),
+              if (state.cart.isNotEmpty)
+                IconButton(
+                  onPressed: onHold,
+                  icon: Icon(Icons.delete_outline, size: 18, color: p.t4),
+                  style: IconButton.styleFrom(
+                    backgroundColor: p.card,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    minimumSize: const Size(34, 34),
+                    padding: EdgeInsets.zero,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              for (final type in state.orderTypes.isEmpty
+                  ? const [
+                      OrderType(id: 0, slug: 'dine_in', name: 'صالة'),
+                      OrderType(id: 0, slug: 'take_away', name: 'تيك أواي'),
+                      OrderType(id: 0, slug: 'delivery', name: 'توصيل'),
+                    ]
+                  : state.orderTypes)
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 6),
+                    child: SoftButton(
+                      label: type.name,
+                      icon: type.isDelivery
+                          ? Icons.delivery_dining
+                          : type.isDineIn
+                              ? Icons.restaurant
+                              : Icons.shopping_bag_outlined,
+                      height: 44,
+                      active: state.orderType?.id == type.id ||
+                          state.orderType?.slug == type.slug,
+                      onTap: () => onOrderType(type),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: _InfoTile(
+                  label: 'الطاولة',
+                  value: state.table?.code ?? '—',
+                  onTap: onPickTable,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _InfoTile(
+                  label: 'الأفراد',
+                  value: '${state.pax}',
+                  onTap: () => onPax(state.pax % 12 + 1),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: _InfoTile(
+                  label: 'المنطقة',
+                  value: state.table?.areaName ?? 'الرئيسية',
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: state.cart.isEmpty
+                ? const EmptyState(message: 'السلة فاضية. اختر صنفًا من القائمة.')
+                : ListView.separated(
+                    padding: EdgeInsets.zero,
+                    itemCount: state.cart.length,
+                    separatorBuilder: (context, index) => const SizedBox(height: 8),
+                    itemBuilder: (context, index) => _CartRow(
+                      line: state.cart[index],
+                      onIncrement: () => onIncrement(state.cart[index].lineId),
+                      onDecrement: () => onDecrement(state.cart[index].lineId),
+                      onRemove: () => onRemove(state.cart[index].lineId),
+                    ),
+                  ),
+          ),
+          const SizedBox(height: 10),
+          CardBox(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              children: [
+                _TotalRow(label: 'المجموع', value: totals.subtotal),
+                if (!totals.discount.isZero)
+                  _TotalRow(
+                    label: 'الخصم',
+                    value: -totals.discount,
+                    color: p.bad,
+                  ),
+                _TotalRow(
+                  label: 'خدمة ${totals.servicePercent}%',
+                  value: totals.service,
+                ),
+                _TotalRow(
+                  label: 'ضريبة القيمة المضافة ${totals.taxPercent}%',
+                  value: totals.tax,
+                ),
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Divider(height: 1),
+                ),
+                Row(
+                  children: [
+                    Text('الإجمالي', style: T.label.copyWith(color: p.t1)),
+                    const Spacer(),
+                    MoneyText(
+                      totals.total,
+                      style: T.moneyBig.copyWith(fontSize: 26),
+                      symbol: true,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: SoftButton(
+                  label: 'تعليق',
+                  icon: Icons.pause_circle_outline,
+                  height: 46,
+                  onTap: onHold,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: SoftButton(
+                  label: 'إلى المطبخ',
+                  icon: Icons.print_outlined,
+                  height: 46,
+                  onTap: onSendToKitchen,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: SoftButton(
+                  label: 'خصم',
+                  icon: Icons.percent,
+                  height: 46,
+                  onTap: onDiscount,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          PrimaryButton(
+            label: state.submitting ? 'جارٍ الحفظ…' : 'الدفع',
+            iconTrailing: Icons.arrow_forward,
+            height: 62,
+            expand: true,
+            enabled: state.cart.isNotEmpty && !state.submitting,
+            onTap: onPay,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _itemsPanel(BuildContext context, Palette p, DateTime date) {
+    return Panel(
+      padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('صباح الخير $cashierName',
+                        style: T.h1.copyWith(color: p.t1)),
+                    const SizedBox(height: 2),
+                    Text(ArabicDate.longDate(date),
+                        style: T.small.copyWith(color: p.t4)),
+                  ],
+                ),
+              ),
+              SizedBox(
+                width: 300,
+                child: SearchBox(
+                  hint: 'ابحث عن صنف…',
+                  height: 44,
+                  onChanged: onSearch,
+                ),
+              ),
+              const SizedBox(width: 10),
+              StatusPill(
+                label: online ? 'متصل' : 'بدون اتصال',
+                tone: online ? PillTone.good : PillTone.bad,
+                dot: true,
+                height: 30,
+              ),
+              if (online) ...[
+                const SizedBox(width: 8),
+                Text('آخر مزامنة منذ دقيقة',
+                    style: T.tiny.copyWith(color: p.t5, fontSize: 10.5)),
+              ],
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 44,
+            child: ListView(
+              scrollDirection: Axis.horizontal,
+              children: [
+                _CategoryChip(
+                  label: 'الكل',
+                  count: state.items.length,
+                  selected: state.categoryId == null,
+                  onTap: () => onCategory(null),
+                ),
+                for (final category in state.categories)
+                  _CategoryChip(
+                    label: category.name,
+                    count: category.itemCount,
+                    selected: state.categoryId == category.id,
+                    onTap: () => onCategory(category.id),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Expanded(
+            child: state.loading && state.items.isEmpty
+                ? const Center(child: CircularProgressIndicator())
+                : state.visibleItems.isEmpty
+                    ? const EmptyState(message: 'لا توجد أصناف مطابقة.')
+                    : GridView.builder(
+                        padding: EdgeInsets.zero,
+                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 4,
+                          mainAxisSpacing: 10,
+                          crossAxisSpacing: 10,
+                          childAspectRatio: 0.92,
+                        ),
+                        itemCount: state.visibleItems.length,
+                        itemBuilder: (context, index) {
+                          final item = state.visibleItems[index];
+                          final quantity = state.cart
+                              .where((line) => line.itemId == item.id)
+                              .fold<int>(0, (sum, line) => sum + line.quantity);
+                          return _ItemCard(
+                            item: item,
+                            quantity: quantity,
+                            onTap: () => onAddItem(item),
+                          );
+                        },
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ItemCard extends StatelessWidget {
+  const _ItemCard({
+    required this.item,
+    required this.onTap,
+    this.quantity = 0,
+  });
+
+  final MenuItem item;
+  final VoidCallback onTap;
+  final int quantity;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final tint = Avatar.tintFor(item.name);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(R.card),
+          border: Border.all(
+            color: quantity > 0 ? Palette.accent : p.w06,
+            width: quantity > 0 ? 1.6 : 1,
+          ),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(
+              child: Container(
+                decoration: BoxDecoration(
+                  color: tileTint(context, item.name),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Center(
+                  child: item.imageUrl == null
+                      ? Icon(
+                          _iconFor(item.name),
+                          size: 26,
+                          color: Palette.accent,
+                        )
+                      : ClipRRect(
+                          borderRadius: BorderRadius.circular(14),
+                          child: Image.network(item.imageUrl!, fit: BoxFit.cover),
+                        ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              item.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: T.label.copyWith(color: p.t1, fontSize: 14),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              item.description ?? (item.hasModifiers ? 'إضافات متاحة' : ''),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: T.tiny.copyWith(color: p.t4, fontSize: 11.5),
+            ),
+            const SizedBox(height: 6),
+            Row(
+              children: [
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Num(
+                      item.priceFor(null).format().replaceAll('.00', ''),
+                      style: T.money.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(width: 4),
+                    Text('ج.م',
+                        style: T.tiny.copyWith(color: p.t4, fontSize: 9.5)),
+                  ],
+                ),
+                const Spacer(),
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: quantity > 0 ? Palette.accent : p.w06,
+                    shape: BoxShape.circle,
+                  ),
+                  child: quantity > 0
+                      ? Num('×$quantity',
+                          style: T.tiny.copyWith(
+                              color: const Color(0xFF0A0A0B),
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w700))
+                      : Icon(Icons.add, size: 16, color: p.t2),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CartRow extends StatelessWidget {
+  const _CartRow({
+    required this.line,
+    required this.onIncrement,
+    required this.onDecrement,
+    required this.onRemove,
+  });
+
+  final CartLine line;
+  final VoidCallback onIncrement;
+  final VoidCallback onDecrement;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Row(
+      children: [
+        Container(
+          width: 34,
+          height: 34,
+          margin: const EdgeInsets.only(left: 10),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: tileTint(context, line.name),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(_iconFor(line.name), size: 16, color: Palette.accent),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(line.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.label.copyWith(color: p.t1, fontSize: 14.5)),
+              if (line.subtitle.isNotEmpty)
+                Text(line.subtitle,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
+              const SizedBox(height: 2),
+              MoneyText(line.unitPrice,
+                  style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
+            ],
+          ),
+        ),
+        Row(
+          children: [
+            _QtyButton(icon: Icons.add, onTap: onIncrement),
+            SizedBox(
+              width: 30,
+              child: Center(
+                child: Num('${line.quantity}',
+                    style: T.label.copyWith(color: p.t1, fontSize: 14)),
+              ),
+            ),
+            _QtyButton(icon: Icons.remove, onTap: onDecrement),
+          ],
+        ),
+        const SizedBox(width: 8),
+        SizedBox(
+          width: 74,
+          child: Align(
+            alignment: Alignment.centerLeft,
+            child: MoneyText(
+              line.lineTotal,
+              style: T.money.copyWith(fontSize: 14),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _QtyButton extends StatelessWidget {
+  const _QtyButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        width: 28,
+        height: 28,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: p.w05,
+          borderRadius: BorderRadius.circular(9),
+        ),
+        child: Icon(icon, size: 15, color: p.t2),
+      ),
+    );
+  }
+}
+
+class _InfoTile extends StatelessWidget {
+  const _InfoTile({required this.label, required this.value, this.onTap});
+
+  final String label;
+  final String value;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        height: 62,
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+        decoration: BoxDecoration(
+          color: p.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: p.w06),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(label, style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+            const SizedBox(height: 2),
+            Text(value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: T.label.copyWith(color: p.t1, fontSize: 13.5)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CategoryChip extends StatelessWidget {
+  const _CategoryChip({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+    this.count,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+  final int? count;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(left: 8),
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+          decoration: BoxDecoration(
+            color: selected ? const Color(0xFF121214) : p.panel,
+            borderRadius: BorderRadius.circular(R.chip),
+            border: Border.all(color: selected ? const Color(0xFF121214) : p.w08),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 20,
+                height: 20,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: tileTint(context, label),
+                  borderRadius: BorderRadius.circular(7),
+                ),
+                child: Icon(
+                  _iconFor(label),
+                  size: 13,
+                  color: Palette.accent,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    label,
+                    style: T.label.copyWith(
+                      fontSize: 12,
+                      color: selected ? Colors.white : p.t2,
+                    ),
+                  ),
+                  if (count != null && count! > 0)
+                    Text(
+                      '$count صنف',
+                      style: T.tiny.copyWith(
+                        fontSize: 10,
+                        color: selected ? Colors.white70 : p.t5,
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TotalRow extends StatelessWidget {
+  const _TotalRow({required this.label, required this.value, this.color});
+
+  final String label;
+  final Money value;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 3),
+      child: Row(
+        children: [
+          Text(label, style: T.small.copyWith(color: p.t4, fontSize: 12.5)),
+          const Spacer(),
+          MoneyText(
+            value,
+            style: T.small.copyWith(color: color ?? p.t3, fontSize: 12.5),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class DiscountDialog extends StatefulWidget {
+  const DiscountDialog({required this.subtotal, required this.initial});
+
+  final Money subtotal;
+  final Money initial;
+
+  @override
+  State<DiscountDialog> createState() => DiscountDialogState();
+}
+
+class DiscountDialogState extends State<DiscountDialog> {
+  late final TextEditingController _controller =
+      TextEditingController(text: widget.initial.isZero ? '' : widget.initial.toApi());
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      child: SizedBox(
+        width: 420,
+        child: Panel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('خصم على الطلب', style: T.h2.copyWith(color: p.t1)),
+              const SizedBox(height: 6),
+              Text('المجموع قبل الخصم ${widget.subtotal.format()} ج.م',
+                  style: T.small.copyWith(color: p.t4)),
+              const SizedBox(height: 16),
+              PosField(
+                label: 'قيمة الخصم (ج.م)',
+                controller: _controller,
+                keyboardType: TextInputType.number,
+              ),
+              const SizedBox(height: 18),
+              PrimaryButton(
+                label: 'تطبيق',
+                expand: true,
+                onTap: () => Navigator.of(context).pop(Money.parse(_controller.text)),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class TablePicker extends StatelessWidget {
+  const TablePicker({required this.tables});
+
+  final List<dynamic> tables;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      child: SizedBox(
+        width: 620,
+        height: 460,
+        child: Panel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('اختر الطاولة', style: T.h2.copyWith(color: p.t1)),
+              const SizedBox(height: 14),
+              Expanded(
+                child: tables.isEmpty
+                    ? const EmptyState(message: 'الترابيزات هتظهر بعد تحميل بيانات الفرع.')
+                    : GridView.count(
+                        crossAxisCount: 5,
+                        mainAxisSpacing: 8,
+                        crossAxisSpacing: 8,
+                        children: [
+                          for (final table in tables)
+                            SoftButton(
+                              label: '${table.code}',
+                              height: 64,
+                              onTap: () => Navigator.of(context).pop(table),
+                            ),
+                        ],
+                      ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+IconData _iconFor(String name) {
+  if (name.contains('مشوي') || name.contains('مشويات') || name.contains('كباب')) {
+    return Icons.outdoor_grill;
+  }
+  if (name.contains('شرب') || name.contains('عصير') || name.contains('كولا')) {
+    return Icons.local_drink;
+  }
+  if (name.contains('حلو') || name.contains('بسبوسة') || name.contains('أم علي')) {
+    return Icons.cake;
+  }
+  if (name.contains('عرض') || name.contains('عروض')) return Icons.local_offer;
+  if (name.contains('سلط')) return Icons.eco;
+  if (name.contains('ساندوتش') || name.contains('شاورما')) return Icons.lunch_dining;
+  if (name.contains('وجب') || name.contains('فراخ') || name.contains('لحم')) {
+    return Icons.restaurant;
+  }
+  if (name.contains('الكل')) return Icons.grid_view_rounded;
+  return Icons.fastfood;
+}

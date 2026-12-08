@@ -1,0 +1,254 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/config/app_config.dart';
+import '../core/theme/tokens.dart';
+import '../core/ui/widgets.dart';
+import '../features/customers/ui/customers_screen.dart';
+import '../features/delivery/ui/delivery_screen.dart';
+import '../features/devices/ui/devices_screen.dart';
+import '../features/einvoice/ui/einvoice_screen.dart';
+import '../features/floor/ui/floor_screen.dart';
+import '../features/kitchen/ui/kitchen_screen.dart';
+import '../features/license/ui/license_screen.dart';
+import '../features/orders/controllers/providers.dart';
+import '../features/orders/ui/orders_screen.dart';
+import '../features/receipt/ui/receipt_screen.dart';
+import '../features/reports/ui/reports_screen.dart';
+import '../features/sale/ui/main_screen.dart';
+import '../features/settings/ui/settings_screen.dart';
+import '../features/shift/ui/shift_screen.dart';
+import '../features/staff/ui/staff_screen.dart';
+import 'providers.dart';
+
+enum PosPage {
+  sale,
+  floor,
+  orders,
+  kitchen,
+  delivery,
+  customers,
+  reports,
+  shift,
+  settings,
+  receipt,
+  devices,
+  staff,
+  einvoice,
+  license,
+}
+
+/// The till shell: the navigation rail, the page, the offline banner and the
+/// background sync that keeps the outbox moving.
+class HomeShell extends ConsumerStatefulWidget {
+  const HomeShell({super.key, this.initialPage = PosPage.sale});
+
+  final PosPage initialPage;
+
+  @override
+  ConsumerState<HomeShell> createState() => _HomeShellState();
+}
+
+class _HomeShellState extends ConsumerState<HomeShell> {
+  late PosPage _page = widget.initialPage;
+  Timer? _syncTimer;
+  Timer? _lockTimer;
+
+  static const _rail = <(PosPage, IconData, String)>[
+    (PosPage.sale, Icons.point_of_sale_outlined, 'البيع'),
+    (PosPage.floor, Icons.table_restaurant_outlined, 'الصالة'),
+    (PosPage.orders, Icons.receipt_outlined, 'الطلبات'),
+    (PosPage.kitchen, Icons.kitchen_outlined, 'المطبخ'),
+    (PosPage.delivery, Icons.delivery_dining_outlined, 'التوصيل'),
+    (PosPage.customers, Icons.people_outline, 'العملاء'),
+    (PosPage.reports, Icons.bar_chart, 'التقارير'),
+    (PosPage.shift, Icons.savings_outlined, 'الوردية'),
+    (PosPage.settings, Icons.tune, 'الإعدادات'),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _syncTimer = Timer.periodic(AppConfig.liveRefresh, (_) => _sync());
+    _resetLockTimer();
+    Future.microtask(_sync);
+  }
+
+  Future<void> _sync() async {
+    final services = ref.read(servicesProvider);
+    final result = await services.sync.flush();
+    if (!mounted) return;
+    ref.read(connectivityProvider.notifier).report(online: result.online);
+    if (result.didAnything) {
+      ref.invalidate(ordersProvider);
+    }
+  }
+
+  void _resetLockTimer() {
+    _lockTimer?.cancel();
+    final minutes = ref.read(sessionProvider).autoLockMinutes;
+    _lockTimer = Timer(Duration(minutes: minutes), () {
+      ref.read(sessionProvider.notifier).signOut();
+    });
+  }
+
+  @override
+  void dispose() {
+    _syncTimer?.cancel();
+    _lockTimer?.cancel();
+    super.dispose();
+  }
+
+  Widget _pageWidget(PosPage page) {
+    switch (page) {
+      case PosPage.sale:
+        return const MainScreen();
+      case PosPage.floor:
+        return const FloorScreen();
+      case PosPage.orders:
+        return const OrdersScreen();
+      case PosPage.kitchen:
+        return const KitchenScreen();
+      case PosPage.delivery:
+        return const DeliveryScreen();
+      case PosPage.customers:
+        return const CustomersScreen();
+      case PosPage.reports:
+        return const ReportsScreen();
+      case PosPage.shift:
+        return const ShiftScreen();
+      case PosPage.receipt:
+        return const ReceiptScreen();
+      case PosPage.devices:
+        return const DevicesScreen();
+      case PosPage.staff:
+        return const StaffScreen();
+      case PosPage.einvoice:
+        return const EInvoiceScreen();
+      case PosPage.license:
+        return const LicenseScreen();
+      case PosPage.settings:
+        return SettingsScreen(
+          onOpen: (id) => setState(() {
+            _page = switch (id) {
+              'receipt' || 'receiptSettings' => PosPage.receipt,
+              'devices' => PosPage.devices,
+              'staff' => PosPage.staff,
+              'einvoice' => PosPage.einvoice,
+              'license' => PosPage.license,
+              'sync' => PosPage.settings,
+              _ => PosPage.settings,
+            };
+          }),
+        );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final session = ref.watch(sessionProvider);
+    final online = ref.watch(connectivityProvider);
+    final notice = ref.watch(noticeProvider);
+
+    return GestureDetector(
+      onTap: _resetLockTimer,
+      onPanDown: (_) => _resetLockTimer(),
+      child: Scaffold(
+        backgroundColor: p.bg,
+        body: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Row(
+              children: [
+                SideRail(
+                  items: [
+                    for (final item in _rail)
+                      (icon: item.$2, label: item.$3),
+                  ],
+                  currentIndex: _rail.indexWhere((item) => item.$1 == _page),
+                  onSelect: (index) => setState(() => _page = _rail[index].$1),
+                  userInitial: (session.userName ?? '؟').substring(0, 1),
+                  userName: session.userName,
+                  dark: session.themeDark,
+                  onThemeToggle: () => ref
+                      .read(sessionProvider.notifier)
+                      .setTheme(!session.themeDark),
+                  onLock: () => ref.read(sessionProvider.notifier).signOut(),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Stack(
+                    children: [
+                      Positioned.fill(child: _pageWidget(_page)),
+                      if (notice != null)
+                        Positioned(
+                          top: 0,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: Container(
+                              margin: const EdgeInsets.only(top: 6),
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 14, vertical: 10),
+                              decoration: BoxDecoration(
+                                color: notice.isError
+                                    ? p.bad
+                                    : notice.isSuccess
+                                        ? p.good
+                                        : p.inv,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: Text(
+                                notice.message,
+                                style: T.small.copyWith(
+                                  color: notice.isError || notice.isSuccess
+                                      ? Colors.white
+                                      : p.invText,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (!online)
+                        Positioned(
+                          bottom: 6,
+                          left: 0,
+                          right: 0,
+                          child: Center(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                  horizontal: 12, vertical: 8),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFB45309),
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  const Icon(Icons.cloud_off,
+                                      size: 15, color: Colors.white),
+                                  const SizedBox(width: 6),
+                                  Text(
+                                    'بدون اتصال · الطلبات تُحفظ على الجهاز وتُرفع تلقائيًا',
+                                    style: T.tiny.copyWith(
+                                        color: Colors.white, fontSize: 11),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

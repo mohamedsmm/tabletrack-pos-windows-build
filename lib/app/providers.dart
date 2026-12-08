@@ -1,0 +1,99 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/api/api_exception.dart';
+import '../core/config/app_config.dart';
+import '../core/services.dart';
+import '../core/session/session.dart';
+import '../core/theme/tokens.dart';
+
+final servicesProvider = Provider<Services>((ref) {
+  throw StateError('servicesProvider must be overridden at start-up');
+});
+
+/// Session, plus the side effects of changing it: the API client always carries
+/// the same tokens the session holds.
+class SessionController extends Notifier<Session> {
+  @override
+  Session build() {
+    final services = ref.read(servicesProvider);
+    _apply(services.initialSession);
+    return services.initialSession;
+  }
+
+  void _apply(Session session) {
+    final api = ref.read(servicesProvider).api;
+    api.baseUrl = session.baseUrl ?? AppConfig.defaultBaseUrl;
+    api.userToken = session.userToken;
+    api.machineToken = session.machineToken;
+  }
+
+  Future<void> update(Session next) async {
+    _apply(next);
+    await ref.read(servicesProvider).sessionStore.save(next);
+    state = next;
+  }
+
+  Future<void> signOut() async {
+    await update(state.copyWith(clearUser: true));
+  }
+
+  Future<void> setTheme(bool dark) => update(state.copyWith(themeDark: dark));
+}
+
+final sessionProvider = NotifierProvider<SessionController, Session>(SessionController.new);
+
+/// Whether the last request reached the server.
+class ConnectivityController extends Notifier<bool> {
+  @override
+  bool build() => true;
+
+  void report({required bool online}) {
+    if (state != online) state = online;
+  }
+
+  void markOnline() => report(online: true);
+
+  void markOffline() => report(online: false);
+}
+
+final connectivityProvider =
+    NotifierProvider<ConnectivityController, bool>(ConnectivityController.new);
+
+/// A short-lived banner message shown at the top of a screen.
+class Notice {
+  const Notice(this.message, {this.isError = false, this.isSuccess = false});
+
+  final String message;
+  final bool isError;
+  final bool isSuccess;
+}
+
+class NoticeController extends Notifier<Notice?> {
+  Timer? _timer;
+
+  @override
+  Notice? build() {
+    ref.onDispose(() => _timer?.cancel());
+    return null;
+  }
+
+  void show(String message, {bool isError = false, bool isSuccess = false}) {
+    state = Notice(message, isError: isError, isSuccess: isSuccess);
+    _timer?.cancel();
+    _timer = Timer(const Duration(seconds: 4), () => state = null);
+  }
+
+  void clear() => state = null;
+}
+
+final noticeProvider = NotifierProvider<NoticeController, Notice?>(NoticeController.new);
+
+/// Turns any exception into something the cashier can read.
+String readableError(Object error) {
+  if (error is ApiException) return error.displayMessage;
+  return 'حصل خطأ غير متوقع. حاول تاني.';
+}
+
+Palette paletteFor(bool dark) => dark ? Palette.dark : Palette.light;

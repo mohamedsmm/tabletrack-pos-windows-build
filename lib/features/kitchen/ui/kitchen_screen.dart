@@ -1,0 +1,25 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/arabic_date.dart';
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/widgets.dart';
+import '../../orders/controllers/providers.dart';
+import '../domain/models.dart';
+import 'kitchen_view.dart';
+
+class KitchenScreen extends ConsumerWidget {
+  const KitchenScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final kots = ref.watch(kitchenProvider);
+    return KitchenView(
+      tickets: kots.value ?? const [],
+      loading: kots.isLoading,
+      error: kots.hasError ? '${kots.error}' : null,
+      onRefresh: () => ref.invalidate(kitchenProvider),
+    );
+  }
+}
+

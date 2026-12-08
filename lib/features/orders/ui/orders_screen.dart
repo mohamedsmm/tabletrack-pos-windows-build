@@ -97,6 +97,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       }
     } finally {
       ref.invalidate(ordersProvider);
+      // Completing an order frees its table on the server.
+      ref.invalidate(openTableOrdersProvider);
       if (mounted) await _select(order);
     }
   }
@@ -122,7 +124,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       onRefresh: () => ref.invalidate(ordersProvider),
       onAccept: (order) => _setStatus(order, 'confirmed'),
       onReject: _cancel,
-      onMarkReady: (order) => _setStatus(order, 'food_ready'),
+      onMarkReady: (order) => _setStatus(order, order.nextService!),
       onCancel: _cancel,
       onAddItems: (order) {
         ref.read(saleProvider.notifier).startOnOrder(order);

@@ -203,6 +203,47 @@ class PosOrder {
   bool canMoney(String action) => moneyAllowedNext.contains(action);
   bool canService(String action) => serviceAllowedNext.contains(action);
 
+  // How far the service has gone: 0 new, 1 confirmed, 2 preparing, 3 ready, 4 handed over, 5 completed.
+  int get serviceStep => switch (serviceStatus.toLowerCase()) {
+    'placed' || 'draft' || '' => 0,
+    'confirmed' => 1,
+    'preparing' => 2,
+    'food_ready' || 'ready_for_pickup' => 3,
+    'completed' => 5,
+    'cancelled' || 'canceled' => 0,
+    _ => 4,
+  };
+
+  // The forward move the server allows next. Completing is offered only once paid, since it closes the order and frees the table.
+  String? get nextService {
+    const forward = [
+      'food_ready',
+      'served',
+      'ready_for_pickup',
+      'picked_up',
+      'out_for_delivery',
+      'delivered',
+      'completed',
+    ];
+    for (final status in forward) {
+      if (!serviceAllowedNext.contains(status)) continue;
+      if (status == 'completed' && moneyStatus.toLowerCase() != 'paid') continue;
+      return status;
+    }
+    return null;
+  }
+
+  String get nextServiceLabel => switch (nextService) {
+    'food_ready' => 'الطلب جاهز',
+    'served' => 'تم التقديم',
+    'ready_for_pickup' => 'جاهز للاستلام',
+    'picked_up' => 'تم الاستلام',
+    'out_for_delivery' => 'خرج للتوصيل',
+    'delivered' => 'تم التوصيل',
+    'completed' => 'إنهاء الطلب',
+    _ => '',
+  };
+
   String get moneyStatusLabel => switch (moneyStatus.toLowerCase()) {
     'draft' => 'مسودة',
     'kot' => 'في المطبخ',

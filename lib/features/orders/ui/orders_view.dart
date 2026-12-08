@@ -376,7 +376,6 @@ class OrdersView extends StatelessWidget {
     }
 
     final steps = _timeline(order);
-    final ready = order.status == 'ready';
 
     return Panel(
       padding: const EdgeInsets.all(16),
@@ -439,12 +438,13 @@ class OrdersView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          PrimaryButton(
-            label: (order.status == 'kot' || ready) ? 'الطلب جاهز' : 'تم التقديم',
-            height: 48,
-            expand: true,
-            onTap: () => onMarkReady?.call(order),
-          ),
+          if (order.nextService != null)
+            PrimaryButton(
+              label: order.nextServiceLabel,
+              height: 48,
+              expand: true,
+              onTap: () => onMarkReady?.call(order),
+            ),
           const SizedBox(height: 12),
           SectionLabel('تذاكر المطبخ'),
           const SizedBox(height: 6),
@@ -516,21 +516,13 @@ class OrdersView extends StatelessWidget {
   }
 
   List<(String, String?, bool, bool)> _timeline(PosOrder order) {
-    final status = order.status;
+    final step = order.serviceStep;
     final created = order.createdAt;
-    final confirmed = status != 'placed' && status != 'draft';
-    final preparing = status == 'kot' || status == 'billed' || status == 'paid' || status == 'ready';
-    final ready = status == 'ready' || status == 'billed' || status == 'paid';
-    final served = status == 'billed' || status == 'paid';
-    final done = status == 'paid';
+    final handedOver = order.orderTypeLabel == 'صالة' ? 'تم التقديم' : 'تم التسليم';
     // TableTrack only sends when the order was placed, so later steps show no time.
     return [
-      ('جديد', created == null ? null : _clock(created), true, status == 'placed' || status == 'draft'),
-      ('مؤكد', null, confirmed, false),
-      ('قيد التحضير', null, preparing, status == 'kot'),
-      ('جاهز', null, ready, status == 'ready'),
-      ('تم التقديم', null, served, false),
-      ('مكتمل', null, done, false),
+      for (final (i, label) in ['جديد', 'مؤكد', 'قيد التحضير', 'جاهز', handedOver, 'مكتمل'].indexed)
+        (label, i == 0 && created != null ? _clock(created) : null, i <= step, i == step),
     ];
   }
 
@@ -538,24 +530,14 @@ class OrdersView extends StatelessWidget {
       '${value.hour.toString().padLeft(2, '0')}:${value.minute.toString().padLeft(2, '0')}';
 
   PillTone _tone(PosOrder order) {
-    switch (order.status) {
-      case 'placed':
-      case 'draft':
-        return PillTone.info;
-      case 'kot':
-        return PillTone.accent;
-      case 'ready':
-        return PillTone.good;
-      case 'billed':
-        return PillTone.warn;
-      case 'paid':
-        return PillTone.neutral;
-      case 'canceled':
-      case 'cancelled':
-        return PillTone.bad;
-      default:
-        return PillTone.neutral;
-    }
+    final status = order.serviceStatus.toLowerCase();
+    if (status == 'cancelled' || status == 'canceled') return PillTone.bad;
+    return switch (order.serviceStep) {
+      0 => PillTone.info,
+      1 || 2 => PillTone.accent,
+      3 => PillTone.good,
+      _ => PillTone.neutral,
+    };
   }
 }
 
@@ -572,24 +554,6 @@ class _OrderCard extends StatelessWidget {
   final bool selected;
   final VoidCallback onTap;
 
-  static const _stepLabels = ['جديد', 'مؤكد', 'تحضير', 'جاهز'];
-
-  int get _step {
-    switch (order.status) {
-      case 'placed':
-      case 'draft':
-        return 0;
-      case 'kot':
-        return 2;
-      case 'ready':
-        return 3;
-      case 'billed':
-      case 'paid':
-        return 4;
-      default:
-        return 1;
-    }
-  }
 
   String get _ago {
     final created = order.createdAt;
@@ -680,7 +644,7 @@ class _OrderCard extends StatelessWidget {
                       child: Container(
                         height: 4,
                         decoration: BoxDecoration(
-                          color: i < _step ? Palette.accent : p.w10,
+                          color: i < order.serviceStep ? Palette.accent : p.w10,
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),

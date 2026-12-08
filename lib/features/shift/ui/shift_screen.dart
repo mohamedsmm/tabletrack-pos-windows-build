@@ -115,9 +115,9 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
           if (order is Map) '#${order['number'] ?? order['id']}',
       ];
       final count = orders.length;
-      final label = count == 1 ? 'طلب واحد' : '$count طلبات';
+      final label = count == 1 ? 'طلب واحد غير مدفوع' : '$count طلبات غير مدفوعة';
       final list = numbers.isEmpty ? '' : ' (${numbers.join('، ')})';
-      return 'فيه $label مفتوح$list. اقفله أو ألغيه قبل إغلاق الوردية.';
+      return 'يوجد $label في هذه الوردية$list. حصّل قيمتها أو ألغِها من شاشة الطلبات، ثم أغلق الوردية.';
     }
     return error.displayMessage;
   }

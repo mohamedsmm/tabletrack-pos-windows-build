@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
@@ -5,7 +7,7 @@ import 'package:uuid/uuid.dart';
 import '../../../app/providers.dart';
 import '../../../core/diag/trace.dart';
 import '../../../core/api/api_exception.dart';
-import '../../../core/db/database.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
 import '../../../core/money.dart';
 import '../../catalog/data/catalog_repository.dart';
@@ -22,7 +24,6 @@ export '../domain/sale_state.dart';
 
 class SaleController extends Notifier<SaleState> {
   final _uuid = const Uuid();
-  int _offlineCounter = 0;
 
   @override
   SaleState build() {
@@ -54,18 +55,15 @@ class SaleController extends Notifier<SaleState> {
         trace('menu cache read failed: $error');
       }
       trace('menu load start cache=${categories.length}/${items.length}');
+      // Shown before the network is asked, so an offline start keeps the menu
+      // even when the calls below fail.
+      state = state.copyWith(categories: categories, items: items);
       if (categories.isEmpty || items.isEmpty) {
-        final fetched = await repo.refreshAll();
-        trace('menu fetched ${fetched.categories.length}/${fetched.items.length}');
+        final fetched = await _refreshCatalog(repo);
         categories = fetched.categories;
         items = fetched.items;
-        if (!kIsWeb) {
-          try {
-            await repo.touch().timeout(const Duration(seconds: 2));
-          } catch (error) {
-            trace('catalog touch failed: $error');
-          }
-        }
+      } else {
+        unawaited(_refreshCatalogIfStale(repo));
       }
       final orderTypes = _orderedTypes(await _loadOrderTypes());
       final taxes = await _loadTaxPercentages();
@@ -86,17 +84,8 @@ class SaleController extends Notifier<SaleState> {
         offline: false,
       );
     } on ApiException catch (error) {
-      final repo = _catalog;
-      // Falling back to the local copies must not throw again: an exception
-      // here used to leave `loading` true and the menu spinning for ever.
-      // No second cache read here: it could hang the same way and leave the
-      // screen spinning with the error already known.
-      final categories = state.categories;
-      final items = state.items;
       ref.read(connectivityProvider.notifier).report(online: !error.isOffline);
       state = state.copyWith(
-        categories: categories,
-        items: items,
         loading: false,
         offline: error.isOffline,
         error: error.isOffline ? null : error.displayMessage,
@@ -122,11 +111,43 @@ class SaleController extends Notifier<SaleState> {
     return sorted;
   }
 
+  Future<({List<ItemCategory> categories, List<MenuItem> items})> _refreshCatalog(
+    CatalogRepository repo,
+  ) async {
+    final fetched = await repo.refreshAll();
+    trace('menu fetched ${fetched.categories.length}/${fetched.items.length}');
+    if (!kIsWeb) {
+      try {
+        await repo.touch().timeout(const Duration(seconds: 2));
+      } catch (error) {
+        trace('catalog touch failed: $error');
+      }
+    }
+    return fetched;
+  }
+
+  /// Prices and items changed on the dashboard reach the till within
+  /// [_catalogMaxAge] instead of only on a reinstall.
+  static const _catalogMaxAge = Duration(minutes: 10);
+
+  Future<void> _refreshCatalogIfStale(CatalogRepository repo) async {
+    try {
+      final at = await repo.lastUpdated().timeout(const Duration(seconds: 2));
+      if (at != null && DateTime.now().difference(at) < _catalogMaxAge) return;
+      final fetched = await _refreshCatalog(repo);
+      state = state.copyWith(categories: fetched.categories, items: fetched.items);
+    } catch (error) {
+      trace('menu background refresh failed: $error');
+    }
+  }
+
+  KvCache get _kv => KvCache(ref.read(servicesProvider).db);
+
   /// The branch's tables, so the picker opens on real data instead of an empty
   /// grid. A branch with no floor yet is not an error for the sale screen.
   Future<List<PosTable>> _floorTables() async {
     try {
-      return await FloorRepository(ref.read(servicesProvider).api).tables();
+      return await FloorRepository(ref.read(servicesProvider).api, _kv).tables();
     } on ApiException {
       return state.tables;
     }
@@ -138,22 +159,12 @@ class SaleController extends Notifier<SaleState> {
   }
 
   Future<List<OrderType>> _loadOrderTypes() async {
-    final services = ref.read(servicesProvider);
-    final data = await services.api.get('/pos/order-types', withMachine: true);
-    final types = asMapList(data).map(OrderType.fromJson).toList();
-    // The browser has no local database: nothing to remember there.
-    if (!kIsWeb) {
-      await services.db
-          .into(services.db.kvEntries)
-          .insertOnConflictUpdate(
-            KvEntriesCompanion.insert(
-              key: 'order_types',
-              value: '${types.length}',
-              updatedAt: DateTime.now(),
-            ),
-          );
-    }
-    return types;
+    final api = ref.read(servicesProvider).api;
+    final data = await _kv.fetch(
+      'order_types',
+      () => api.get('/pos/order-types', withMachine: true),
+    );
+    return asMapList(data).map(OrderType.fromJson).toList();
   }
 
   /// Service charge and VAT come from the branch configuration; the design
@@ -169,8 +180,8 @@ class SaleController extends Notifier<SaleState> {
     var service = 0;
     var tax = 0;
     try {
-      final services = ref.read(servicesProvider);
-      final raw = asMap(await services.api.get('/pos/tax-settings'));
+      final api = ref.read(servicesProvider).api;
+      final raw = asMap(await _kv.fetch('tax_settings', () => api.get('/pos/tax-settings')));
       // The route answers `{success, message, data:{...}}`.
       final settings = raw['data'] is Map ? asMap(raw['data']) : raw;
       service = asInt(pick(settings, ['service_charge_percent'])) ?? 0;
@@ -344,9 +355,10 @@ class SaleController extends Notifier<SaleState> {
   }) async {
     final services = ref.read(servicesProvider);
     final session = ref.read(sessionProvider);
-    _offlineCounter++;
-    final tempNumber =
-        'OFF-${session.machinePublicId ?? services.deviceId}-$_offlineCounter';
+    final tempNumber = await services.sync.nextOfflineNumber(
+      session.machinePublicId ?? services.deviceId,
+    );
+    _offlineUuid = uuid;
     await services.sync.queueOfflineOrder(
       uuid: uuid,
       payload: payload,
@@ -368,7 +380,59 @@ class SaleController extends Notifier<SaleState> {
       customerName: state.customer?.name,
       createdAt: DateTime.now(),
       itemsCount: state.itemCount,
+      // Kept so the receipt can be printed while the order is still only here.
+      items: [
+        for (final line in state.cart)
+          OrderLine(
+            id: 0,
+            name: line.name,
+            quantity: line.quantity,
+            price: line.unitPrice + line.modifiersTotal,
+            note: line.note,
+            variationName: line.variationName,
+            modifiers: [for (final m in line.modifiers) m.name],
+          ),
+      ],
       tempNumber: tempNumber,
+      isOffline: true,
+    );
+  }
+
+  /// The uuid of the last order saved on the device, so its payment travels
+  /// with it in the same sync entry.
+  String? _offlineUuid;
+
+  /// Takes payment on an order that has not reached the server yet. The sync
+  /// route records it right after creating the order, so the drawer and the
+  /// reports see it once the internet is back.
+  Future<PosOrder?> payOffline({
+    required PosOrder order,
+    required Money amount,
+    required String method,
+  }) async {
+    final uuid = _offlineUuid;
+    if (uuid == null) return null;
+    await ref.read(servicesProvider).sync.attachOfflinePayment(
+      uuid: uuid,
+      payment: {'amount': amount.toApi(), 'method': method},
+    );
+    final applied = amount.minor > order.total.minor ? order.total : amount;
+    lastReceipt = (paid: applied, change: amount - applied, tableFreed: false);
+    return PosOrder(
+      id: 0,
+      orderNumber: order.orderNumber,
+      status: applied.minor >= order.total.minor ? 'paid' : 'payment_due',
+      orderStatus: order.orderStatus,
+      total: order.total,
+      amountPaid: applied,
+      orderTypeName: order.orderTypeName,
+      tableName: order.tableName,
+      customerName: order.customerName,
+      createdAt: order.createdAt,
+      itemsCount: order.itemsCount,
+      items: order.items,
+      tempNumber: order.tempNumber,
+      isOffline: true,
     );
   }
 

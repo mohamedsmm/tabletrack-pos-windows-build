@@ -13,7 +13,7 @@ Map<String, dynamic> paymentPayload({
   'method': method,
   'uuid': uuid,
   // The server stamps the payment with the order's own sale time.
-  if (at != null) 'date_time': at.toIso8601String(),
+  if (at != null) 'date_time': at.toUtc().toIso8601String(),
 };
 
 /// Body for `POST /pos/orders/{id}/kot`.

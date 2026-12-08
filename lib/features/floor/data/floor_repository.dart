@@ -1,18 +1,22 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
 import '../domain/models.dart';
 
 class FloorRepository {
-  FloorRepository(this._api);
+  FloorRepository(this._api, [this._cache]);
 
   final ApiClient _api;
+  final KvCache? _cache;
 
+  /// With a cache, a till started offline still lists the tables it last saw.
   Future<List<PosTable>> tables() async {
-    final data = await _api.get(
+    Future<dynamic> load() => _api.get(
       '/pos/tables',
       query: {'include_running': 1},
       withMachine: true,
     );
+    final data = await (_cache?.fetch('tables', load) ?? load());
     final map = asMap(data);
     final rows = map['tables'] ?? map['data'] ?? data;
     return asMapList(rows).map(PosTable.fromJson).toList();

@@ -163,6 +163,37 @@ class SyncService {
     _controller.add(null);
   }
 
+  /// The receipt number for an order taken offline: a short device tag and a
+  /// counter that survives restarts, so two tills or two days never repeat one.
+  Future<String> nextOfflineNumber(String deviceTag) async {
+    final count = kIsWeb ? 0 : await _db.offlineOrders.count().getSingle();
+    final tag = deviceTag.replaceAll(RegExp('[^A-Za-z0-9]'), '');
+    final short = tag.length > 4 ? tag.substring(tag.length - 4) : tag;
+    return 'OFF-${short.toUpperCase()}-${count + 1}';
+  }
+
+  /// Payment taken on an order that only exists on this device yet; it goes up
+  /// with the order in the same sync entry.
+  Future<void> attachOfflinePayment({
+    required String uuid,
+    required Map<String, dynamic> payment,
+  }) async {
+    if (kIsWeb) return;
+    await (_db.update(_db.offlineOrders)..where((t) => t.uuid.equals(uuid)))
+        .write(OfflineOrdersCompanion(paymentJson: Value(jsonEncode(payment))));
+    _controller.add(null);
+  }
+
+  /// The token of the staff member who took an offline order, when it is not
+  /// the cashier signed in now. Null keeps the current token.
+  Future<String?> _tokenOf(int? userId) async {
+    if (userId == null || userId == _session().userId) return null;
+    final row = await (_db.select(_db.staffCredentials)
+          ..where((t) => t.userId.equals(userId)))
+        .getSingleOrNull();
+    return row?.token;
+  }
+
   /// Drains everything that is waiting. Safe to call often; it is a no-op when
   /// the queue is empty or the device is offline.
   Future<SyncOutcome> flush() async {
@@ -190,7 +221,7 @@ class SyncService {
         // `order_type` is required on create and the sync route runs the same
         // check, so an order that lacks it is refused here with a message
         // instead of being sent to fail on the server.
-        final ready = <Map<String, dynamic>>[];
+        final readyByUser = <int?, List<Map<String, dynamic>>>{};
         for (final row in pending) {
           final payload = Map<String, dynamic>.from(
             jsonDecode(row.payload) as Map,
@@ -209,26 +240,32 @@ class SyncService {
             );
             continue;
           }
-          ready.add({
+          // UTC with its offset: a bare local time was read as UTC and moved
+          // every offline order two hours back on the server.
+          readyByUser.putIfAbsent(row.userId, () => []).add({
             'uuid': row.uuid,
-            'created_at': row.createdAt.toIso8601String(),
+            'created_at': row.createdAt.toUtc().toIso8601String(),
             'payload': payload,
             if (row.paymentJson != null)
               'payment': jsonDecode(row.paymentJson!),
             'offline_approved_by': null,
           });
         }
-        if (ready.isNotEmpty) {
-          final body = {'orders': ready};
-          final response = await _api.post('/pos/sync/orders', body: body);
+        if (readyByUser.isNotEmpty) {
           // Results come back per order, keyed by the uuid we sent. Never trust
           // the array order: a batch that comes back shuffled must not mark the
           // wrong order as synced.
-          final results = _asList(response);
           final byUuid = <String, Map<String, dynamic>>{};
-          for (final item in results) {
-            if (item is Map && item['uuid'] != null) {
-              byUuid[item['uuid'].toString()] = Map<String, dynamic>.from(item);
+          for (final entry in readyByUser.entries) {
+            final response = await _api.post(
+              '/pos/sync/orders',
+              body: {'orders': entry.value},
+              asUser: await _tokenOf(entry.key),
+            );
+            for (final item in _asList(response)) {
+              if (item is Map && item['uuid'] != null) {
+                byUuid[item['uuid'].toString()] = Map<String, dynamic>.from(item);
+              }
             }
           }
           for (final row in pending) {
@@ -287,7 +324,7 @@ class SyncService {
               {
                 'client_uuid': e.clientUuid,
                 'action': e.action,
-                'happened_at': e.happenedAt.toIso8601String(),
+                'happened_at': e.happenedAt.toUtc().toIso8601String(),
                 'amount': e.amountMinor == null ? null : e.amountMinor! / 100,
                 'order_id': e.orderId,
                 'approved_by': e.approvedBy,

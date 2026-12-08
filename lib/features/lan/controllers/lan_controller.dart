@@ -1,0 +1,201 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/providers.dart';
+import '../../../core/db/kv_cache.dart';
+import '../../../core/json.dart';
+import '../../../core/lan/hub_client.dart';
+import '../../../core/lan/hub_server.dart';
+import '../../../core/lan/lan_models.dart';
+import '../../license/domain/license_models.dart';
+
+class LanState {
+  const LanState({
+    this.config = const LanConfig(),
+    this.devices = const [],
+    this.found = const [],
+    this.hubStatus,
+    this.searching = false,
+    this.busy = false,
+    this.error,
+  });
+
+  final LanConfig config;
+  final List<LanDevice> devices;
+  final List<FoundHub> found;
+
+  // On a branch till: pending, approved, removed or unreachable.
+  final String? hubStatus;
+  final bool searching;
+  final bool busy;
+  final String? error;
+
+  LanState copyWith({
+    LanConfig? config,
+    List<LanDevice>? devices,
+    List<FoundHub>? found,
+    String? hubStatus,
+    bool? searching,
+    bool? busy,
+    String? error,
+    bool clearError = false,
+  }) =>
+      LanState(
+        config: config ?? this.config,
+        devices: devices ?? this.devices,
+        found: found ?? this.found,
+        hubStatus: hubStatus ?? this.hubStatus,
+        searching: searching ?? this.searching,
+        busy: busy ?? this.busy,
+        error: clearError ? null : (error ?? this.error),
+      );
+}
+
+final lanProvider = NotifierProvider<LanController, LanState>(LanController.new);
+
+class LanController extends Notifier<LanState> {
+  static const _configKey = 'lan.config';
+
+  late final KvCache _cache = KvCache(ref.read(servicesProvider).db);
+  late final HubServer _server = HubServer(_cache);
+  final _client = HubClient();
+  Timer? _heartbeat;
+  StreamSubscription<void>? _deviceChanges;
+
+  @override
+  LanState build() {
+    ref.onDispose(() {
+      _heartbeat?.cancel();
+      _deviceChanges?.cancel();
+      _server.stop();
+    });
+    if (!kIsWeb) Future.microtask(_restore);
+    return const LanState();
+  }
+
+  String get _tillName {
+    final session = ref.read(sessionProvider);
+    return session.machineAlias ?? session.branchName ?? 'الجهاز الرئيسي';
+  }
+
+  Future<void> _restore() async {
+    final config = LanConfig.fromJson(asMap(await _cache.read(_configKey)));
+    state = state.copyWith(config: config);
+    if (config.role == LanRole.hub) await _startHub();
+    if (config.role == LanRole.client) _startHeartbeat();
+  }
+
+  Future<void> _save(LanConfig config) async {
+    await _cache.write(_configKey, config.toJson());
+    state = state.copyWith(config: config);
+  }
+
+  Future<void> becomeHub() async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      _heartbeat?.cancel();
+      await _startHub();
+      await _save(const LanConfig(role: LanRole.hub));
+    } catch (error) {
+      state = state.copyWith(error: 'تعذر تشغيل الجهاز الرئيسي على الشبكة: $error');
+    } finally {
+      state = state.copyWith(busy: false);
+    }
+  }
+
+  Future<void> _startHub() async {
+    await _server.start(_tillName);
+    _deviceChanges ??= _server.changes.listen((_) => _loadDevices());
+    await _loadDevices();
+  }
+
+  Future<void> _loadDevices() async =>
+      state = state.copyWith(devices: await _server.devices());
+
+  Future<void> search() async {
+    state = state.copyWith(searching: true, found: const [], clearError: true);
+    try {
+      final found = await _client.find();
+      state = state.copyWith(
+        found: found,
+        error: found.isEmpty ? 'لم يتم العثور على جهاز رئيسي على نفس الشبكة.' : null,
+      );
+    } finally {
+      state = state.copyWith(searching: false);
+    }
+  }
+
+  Future<void> join(FoundHub hub) async {
+    state = state.copyWith(busy: true, clearError: true);
+    try {
+      final session = ref.read(sessionProvider);
+      final services = ref.read(servicesProvider);
+      final reply = await _client.join(
+        hub.address,
+        deviceId: services.deviceId,
+        alias: session.machineAlias ?? services.deviceId,
+      );
+      await _server.stop();
+      await _save(LanConfig(
+        role: LanRole.client,
+        hubAddress: hub.address,
+        hubName: reply.name,
+        token: reply.token,
+      ));
+      state = state.copyWith(hubStatus: reply.status);
+      _startHeartbeat();
+    } catch (error) {
+      state = state.copyWith(error: 'تعذر الاتصال بالجهاز الرئيسي.');
+    } finally {
+      state = state.copyWith(busy: false);
+    }
+  }
+
+  void _startHeartbeat() {
+    _heartbeat?.cancel();
+    _checkHub();
+    _heartbeat = Timer.periodic(const Duration(seconds: 15), (_) => _checkHub());
+  }
+
+  Future<void> _checkHub() async {
+    final config = state.config;
+    if (config.hubAddress == null || config.token == null) return;
+    state = state.copyWith(hubStatus: await _client.status(config.hubAddress!, config.token!));
+  }
+
+  Future<void> leave() async {
+    _heartbeat?.cancel();
+    await _server.stop();
+    await _save(const LanConfig());
+    state = state.copyWith(devices: const [], found: const [], hubStatus: '');
+  }
+
+  Future<void> approve(String deviceId) async {
+    final limit = LicenseSnapshot.fromJson(asMap(await _cache.read('license'))).machinesLimit;
+    final approved = state.devices.where((device) => device.isApproved).length;
+    // The main till is a device of the plan too.
+    if (limit != null && approved + 1 >= limit) {
+      state = state.copyWith(error: 'وصلت لحد الأجهزة في الباقة ($limit). جدّد الباقة أو احذف جهازًا.');
+      return;
+    }
+    await _setStatus(deviceId, 'approved');
+  }
+
+  Future<void> remove(String deviceId) => _setStatus(deviceId, 'removed');
+
+  Future<void> _setStatus(String deviceId, String status) async {
+    final list = [
+      for (final device in await _server.devices())
+        device.deviceId == deviceId ? device.copyWith(status: status) : device,
+    ];
+    await _server.saveDevices(list);
+    state = state.copyWith(clearError: true);
+  }
+}
+
+// SUMMARY
+// Local network controller: restores this till's role on start, runs the main till's server
+// or a branch till's 15-second heartbeat, finds and joins a main till, and lets the main till
+// approve tills within the plan's device limit or remove them.

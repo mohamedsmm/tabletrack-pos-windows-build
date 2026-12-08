@@ -7,6 +7,7 @@ import '../core/theme/tokens.dart';
 import '../features/activation/ui/activate_screen.dart';
 import '../features/auth/controllers/lock_controller.dart';
 import '../features/auth/ui/lock_screen.dart';
+import '../features/lan/controllers/lan_controller.dart';
 import '../features/license/controllers/license_gate.dart';
 import '../features/license/ui/license_blocked_screen.dart';
 import 'home_shell.dart';
@@ -51,6 +52,8 @@ class RootGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
+    // Started with the app, so the main till serves the others even on the lock screen.
+    ref.watch(lanProvider.select((state) => state.config.role));
     if (!session.isActivated) {
       return const ActivateScreen();
     }

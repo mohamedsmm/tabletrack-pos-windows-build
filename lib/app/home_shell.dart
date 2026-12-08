@@ -16,6 +16,7 @@ import '../features/devices/ui/devices_screen.dart';
 import '../features/einvoice/ui/einvoice_screen.dart';
 import '../features/floor/ui/floor_screen.dart';
 import '../features/kitchen/ui/kitchen_screen.dart';
+import '../features/lan/ui/lan_screen.dart';
 import '../features/license/ui/license_screen.dart';
 import '../features/menu/ui/menu_editor_screen.dart';
 import '../features/orders/controllers/providers.dart';
@@ -48,6 +49,7 @@ enum PosPage {
   menu,
   taxes,
   payments,
+  lan,
 }
 
 /// The till shell: the navigation rail, the page, the offline banner and the
@@ -199,6 +201,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         return const TaxesScreen();
       case PosPage.payments:
         return const PaymentMethodsScreen();
+      case PosPage.lan:
+        return const LanScreen();
       case PosPage.settings:
         return SettingsScreen(
           onOpen: (id) => setState(() {
@@ -211,6 +215,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               'menu' => PosPage.menu,
               'taxes' => PosPage.taxes,
               'payments' => PosPage.payments,
+              'lan' => PosPage.lan,
               'sync' => PosPage.settings,
               _ => PosPage.settings,
             };

@@ -48,7 +48,12 @@ Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
+; Branch tills reach the main till on these ports; without the rule Windows blocks them.
+Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""TableTrack POS"" dir=in action=allow program=""{app}\{#AppExeName}"" enable=yes"; Flags: runhidden
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
+
+[UninstallRun]
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""TableTrack POS"""; Flags: runhidden; RunOnceId: "RemoveFirewallRule"
 
 [UninstallDelete]
 ; The till keeps its local database in the user profile, not here, so an

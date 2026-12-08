@@ -214,14 +214,11 @@ class SyncService {
     var failed = 0;
     var sentAudit = 0;
 
-    // Held outside the try so a batch-level refusal (409: the uuid already
-    // belongs to another branch) can be written onto the rows it covers.
-    var pending = <OfflineOrder>[];
     try {
       // A shift opened offline must exist before its sales are uploaded into it.
       await _flushOutbox(shiftOpens: true);
 
-      pending =
+      final pending =
           await (_db.select(_db.offlineOrders)
                 ..where((t) => t.status.equals('pending'))
                 ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
@@ -268,11 +265,24 @@ class SyncService {
           // wrong order as synced.
           final byUuid = <String, Map<String, dynamic>>{};
           for (final entry in readyByUser.entries) {
-            final response = await _api.post(
-              '/pos/sync/orders',
-              body: {'orders': entry.value},
-              asUser: await _tokenOf(entry.key),
-            );
+            final Object? response;
+            try {
+              response = await _api.post(
+                '/pos/sync/orders',
+                body: {'orders': entry.value},
+                asUser: await _tokenOf(entry.key),
+              );
+            } on ApiException catch (error) {
+              if (error.isOffline) rethrow;
+              // One cashier's refused batch must not hold back everyone else's payments.
+              for (final order in entry.value) {
+                byUuid[order['uuid'] as String] = {
+                  'status': 'failed',
+                  'message': error.message,
+                };
+              }
+              continue;
+            }
             for (final item in _asList(response)) {
               if (item is Map && item['uuid'] != null) {
                 byUuid[item['uuid'].toString()] = Map<String, dynamic>.from(
@@ -346,11 +356,16 @@ class SyncService {
               },
           ],
         };
-        await _api.post('/pos/audit-logs', body: body, withMachine: true);
-        sentAudit = events.length;
-        await (_db.update(_db.auditEvents)
-              ..where((t) => t.uploaded.equals(false)))
-            .write(const AuditEventsCompanion(uploaded: Value(true)));
+        try {
+          await _api.post('/pos/audit-logs', body: body, withMachine: true);
+          sentAudit = events.length;
+          await (_db.update(_db.auditEvents)
+                ..where((t) => t.uploaded.equals(false)))
+              .write(const AuditEventsCompanion(uploaded: Value(true)));
+        } on ApiException catch (error) {
+          // A refused audit upload is retried next time; it must not stop the payments below.
+          if (error.isOffline) rethrow;
+        }
       }
 
       // Shift closes and drawer movements come after the sales they follow.
@@ -367,26 +382,8 @@ class SyncService {
       );
     } on ApiException catch (error) {
       online = !error.isOffline;
-      // 409 is a real refusal, not a duplicate: the same uuid is already used
-      // on another branch. Keep the reason and stop retrying it in a loop.
-      if (error.statusCode == 409 && pending.isNotEmpty) {
-        for (final row in pending) {
-          await (_db.update(
-            _db.offlineOrders,
-          )..where((t) => t.uuid.equals(row.uuid))).write(
-            OfflineOrdersCompanion(
-              status: const Value('failed'),
-              lastError: Value(error.message),
-            ),
-          );
-        }
-      }
       _controller.add(null);
-      return SyncOutcome(
-        error: error.message,
-        failed: error.statusCode == 409 ? pending.length : 0,
-        online: online,
-      );
+      return SyncOutcome(error: error.message, online: online);
     }
   }
 

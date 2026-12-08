@@ -65,7 +65,27 @@ final openTableOrdersProvider =
 
 final tablesProvider = FutureProvider<List<PosTable>>((ref) async {
   final services = ref.read(servicesProvider);
-  return FloorRepository(services.api, KvCache(services.db)).tables();
+  final tables = await FloorRepository(services.api, KvCache(services.db)).tables();
+  final List<PosOrder> open;
+  try {
+    open = await ref.watch(openTableOrdersProvider.future);
+  } catch (_) {
+    return tables;
+  }
+  // TableTrack can leave a table marked running after its order closed; with no open order on it, it is free.
+  final busy = {for (final order in open) ?order.tableId};
+  return [
+    for (final table in tables)
+      table.isRunning && !busy.contains(table.id)
+          ? PosTable(
+              id: table.id,
+              code: table.code,
+              areaName: table.areaName,
+              areaId: table.areaId,
+              seats: table.seats,
+            )
+          : table,
+  ];
 });
 
 final reservationsProvider = FutureProvider<List<Reservation>>((ref) async {

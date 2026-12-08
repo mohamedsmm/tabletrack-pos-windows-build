@@ -285,8 +285,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       final active = section.id == _selected;
                       return GestureDetector(
                         onTap: () {
-                          if (section.id == 'printer') {
-                            setState(() => _selected = 'printer');
+                          // Both sections draw inside this screen, so switching between them is local.
+                          if (section.id == 'printer' || section.id == 'sync') {
+                            setState(() => _selected = section.id);
                             return;
                           }
                           widget.onOpen?.call(section.id);

@@ -8,6 +8,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../domain/models.dart';
 import 'customers_view.dart';
+import 'new_customer_dialog.dart';
 
 
 class CustomersController extends Notifier<CustomersSearch> {
@@ -47,6 +48,9 @@ class CustomersScreen extends ConsumerWidget {
       onQuery: controller.setQuery,
       onSort: controller.setSort,
       onRefresh: () => ref.invalidate(customersProvider),
+      onNewCustomer: () async {
+        if (await askNewCustomer(context)) ref.invalidate(customersProvider);
+      },
     );
   }
 }

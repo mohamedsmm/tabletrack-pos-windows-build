@@ -1011,8 +1011,6 @@ class SideRail extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: 6),
-          _RailButton(icon: Icons.info_outline, label: 'معلومات', onTap: () {}),
         ],
       ),
     );

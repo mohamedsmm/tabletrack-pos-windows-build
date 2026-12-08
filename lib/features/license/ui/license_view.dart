@@ -114,31 +114,6 @@ class LicenseView extends StatelessWidget {
             expand: true,
             onTap: onRefresh,
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: Divider(color: p.w08)),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                child: Text('أو بدون إنترنت',
-                    style: T.tiny.copyWith(color: p.t5, fontSize: 11)),
-              ),
-              Expanded(child: Divider(color: p.w08)),
-            ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            'يرسل لك الدعم ملف التجديد على واتساب، احفظه على الجهاز ثم افتحه من هنا، أو انسخ نصه والصقه.',
-            style: T.small.copyWith(color: p.t4, height: 1.7, fontSize: 12.5),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(child: GhostButton(label: 'فتح ملف التجديد', height: 50, onTap: () {})),
-              const SizedBox(width: 8),
-              Expanded(child: GhostButton(label: 'لصق نص التجديد', height: 50, onTap: () {})),
-            ],
-          ),
           const Spacer(),
         ],
       ),
@@ -248,12 +223,6 @@ class LicenseView extends StatelessWidget {
                         ),
                     ],
                   ),
-                ),
-                const SizedBox(height: 20),
-                GhostButton(
-                  label: 'متابعة العمل (متبقي $daysLeft أيام)',
-                  height: 48,
-                  onTap: () {},
                 ),
               ],
             ),

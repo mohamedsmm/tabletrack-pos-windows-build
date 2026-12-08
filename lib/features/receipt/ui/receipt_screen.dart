@@ -155,8 +155,6 @@ class ReceiptScreen extends ConsumerWidget {
               ),
               const Spacer(),
               StatusPill(label: printerName, tone: PillTone.neutral, dot: true),
-              const SizedBox(width: 8),
-              GhostButton(label: 'إعدادات الإيصال', height: 42, onTap: () {}),
             ],
           ),
           const SizedBox(height: 16),

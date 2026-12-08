@@ -34,6 +34,7 @@ class CustomersView extends StatefulWidget {
     this.loading = false,
     this.error,
     this.onNewOrder,
+    this.onNewCustomer,
   });
 
   final List<Customer> customers;
@@ -44,6 +45,7 @@ class CustomersView extends StatefulWidget {
   final bool loading;
   final String? error;
   final ValueChanged<Customer>? onNewOrder;
+  final VoidCallback? onNewCustomer;
 
   @override
   State<CustomersView> createState() => _CustomersViewState();
@@ -137,7 +139,7 @@ class _CustomersViewState extends State<CustomersView> {
                     ),
                     const SizedBox(width: 10),
                     PrimaryButton(
-                        label: 'عميل جديد', height: 40, onTap: () {}),
+                        label: 'عميل جديد', height: 40, onTap: widget.onNewCustomer),
                   ],
                 ),
                 const SizedBox(height: 12),

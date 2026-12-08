@@ -77,8 +77,6 @@ class KitchenView extends StatelessWidget {
                 _lateChip(context, p, late),
                 const SizedBox(width: 6),
               ],
-              SoftButton(
-                  label: 'استرجاع آخر تذكرة', height: 32, onTap: () {}),
               const Spacer(),
               Num(ArabicDate.clock(date),
                   style: T.moneyBig.copyWith(fontSize: 26, color: p.t1)),

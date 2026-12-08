@@ -12,7 +12,8 @@ install:
   - flutter --version
   - flutter config --enable-windows-desktop
   - flutter pub get
-  - if not exist "%ISCC%" choco install innosetup -y --no-progress
+  # The image ships Inno 6.2, which predates x64compatible; the current 6.x reads the script as written.
+  - choco upgrade innosetup -y --no-progress
   # Older Inno builds keep Arabic among the unofficial translations, which the installer does not ship.
   - ps: |
       $lang = 'C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl'

@@ -113,8 +113,8 @@ void main() {
 
     final open = await call('GET', '/pos/orders', const {}, const {'billing_status': 'open'});
     expect(open!.body['data'] as List, isEmpty);
-    // create, items, two statuses, two payments, second create, cancel
-    expect(store.outbox.length, 8);
+    // create, items, one accepted status, two payments, second create, cancel; refused writes are not queued
+    expect(store.outbox.length, 7);
   });
 
   test('a move onto a table with an open order is refused', () async {

@@ -9,6 +9,7 @@ class BranchPrinter {
     this.kitchenIds = const [],
     this.isDefault = false,
     this.isActive = true,
+    this.opensDrawer = false,
   });
 
   final int? id;
@@ -19,6 +20,7 @@ class BranchPrinter {
   // The default printer takes the customer receipt and any item that has no kitchen.
   final bool isDefault;
   final bool isActive;
+  final bool opensDrawer;
 
   factory BranchPrinter.fromJson(Map<String, dynamic> json) => BranchPrinter(
         id: asInt(json['id']),
@@ -30,6 +32,8 @@ class BranchPrinter {
         ],
         isDefault: asBool(json['is_default']),
         isActive: asBool(json['is_active'], fallback: true),
+        // The list sends the column as 'yes'/'no'; a saved printer comes back as a boolean.
+        opensDrawer: json['open_cash_drawer'] == 'yes' || json['open_cash_drawer'] == true,
       );
 
   Map<String, dynamic> toJson() => {
@@ -39,6 +43,7 @@ class BranchPrinter {
         'kots': kitchenIds,
         'is_default': isDefault,
         'is_active': isActive,
+        'open_cash_drawer': opensDrawer,
       };
 
   BranchPrinter copyWith({
@@ -47,6 +52,7 @@ class BranchPrinter {
     List<int>? kitchenIds,
     bool? isDefault,
     bool? isActive,
+    bool? opensDrawer,
   }) =>
       BranchPrinter(
         id: id,
@@ -55,20 +61,23 @@ class BranchPrinter {
         kitchenIds: kitchenIds ?? this.kitchenIds,
         isDefault: isDefault ?? this.isDefault,
         isActive: isActive ?? this.isActive,
+        opensDrawer: opensDrawer ?? this.opensDrawer,
       );
 }
 
 class Kitchen {
-  const Kitchen({required this.id, required this.name, this.isDefault = false});
+  const Kitchen({required this.id, required this.name, this.isDefault = false, this.printerId});
 
   final int id;
   final String name;
   final bool isDefault;
+  final int? printerId;
 
   factory Kitchen.fromJson(Map<String, dynamic> json) => Kitchen(
         id: asInt(json['id']) ?? 0,
         name: asString(json['name']) ?? '',
         isDefault: asBool(json['is_default']),
+        printerId: asInt(json['printer_id']),
       );
 }
 

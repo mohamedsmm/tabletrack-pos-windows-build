@@ -28,12 +28,19 @@ class PrintController {
   }
 
   // A printer set up on this device for its own receipts wins over the branch default.
-  Future<List<PrinterSettings>> _receiptPrinters() async {
-    final local = await PrinterSettingsStore(_ref.read(servicesProvider).secure).load();
-    if (local.enabled && local.isConfigured) return [local];
-    return [
+  // Each target carries whether it kicks the drawer; this device's own printer follows the branch default's setting.
+  Future<List<(PrinterSettings, bool)>> _receiptPrinters() async {
+    final defaults = [
       for (final printer in await _branchPrinters())
-        if (printer.isDefault) ?await _linked(printer),
+        if (printer.isDefault) printer,
+    ];
+    final local = await PrinterSettingsStore(_ref.read(servicesProvider).secure).load();
+    if (local.enabled && local.isConfigured) {
+      return [(local, defaults.any((printer) => printer.opensDrawer))];
+    }
+    return [
+      for (final printer in defaults)
+        if (await _linked(printer) case final settings?) (settings, printer.opensDrawer),
     ];
   }
 
@@ -44,7 +51,7 @@ class PrintController {
     if (targets.isEmpty) return _noReceiptPrinter;
     final builder = _builder();
     return _sendAll([
-      for (final settings in targets) (settings, builder.shiftReport(session, counted, settings)),
+      for (final (settings, _) in targets) (settings, builder.shiftReport(session, counted, settings), false),
     ]);
   }
 
@@ -58,7 +65,7 @@ class PrintController {
       showPayments: options.showPayments,
     );
     return _sendAll([
-      for (final settings in targets) (settings, builder.customerReceipt(order, settings)),
+      for (final (settings, drawer) in targets) (settings, builder.customerReceipt(order, settings), drawer),
     ]);
   }
 
@@ -69,7 +76,8 @@ class PrintController {
     final items = await CatalogRepository(services.api, services.db).items();
     final kitchenOf = {for (final item in items) item.id: item.kitchenId};
     final builder = _builder();
-    final jobs = <(PrinterSettings, ReceiptDocument)>[];
+    final jobs = <(PrinterSettings, ReceiptDocument, bool)>[];
+    final unlinked = <String>[];
     for (final printer in printers) {
       final ticket = [
         for (final line in lines)
@@ -77,10 +85,19 @@ class PrintController {
       ];
       if (ticket.isEmpty) continue;
       final settings = await _linked(printer);
-      if (settings == null) continue;
-      jobs.add((settings, builder.kitchenTicket(order, settings, only: ticket)));
+      if (settings == null) {
+        unlinked.add(printer.name);
+        continue;
+      }
+      jobs.add((settings, builder.kitchenTicket(order, settings, only: ticket), false));
     }
-    return _sendAll(jobs);
+    final failure = await _sendAll(jobs);
+    // Without this the ticket is silently lost and the kitchen never sees the order.
+    final missing = unlinked.isEmpty
+        ? null
+        : 'لم تُطبع تذكرة المطبخ على: ${unlinked.join('، ')} — اربطها بهذا الجهاز من الإعدادات ← الطابعات.';
+    final messages = [?missing, ?failure];
+    return messages.isEmpty ? null : messages.join('\n');
   }
 
   // An item with no kitchen goes to the default printer, the way the dashboard prints it.
@@ -121,12 +138,12 @@ class PrintController {
     );
   }
 
-  Future<String?> _sendAll(List<(PrinterSettings, ReceiptDocument)> jobs) async {
+  Future<String?> _sendAll(List<(PrinterSettings, ReceiptDocument, bool)> jobs) async {
     final printer = _ref.read(servicesProvider).printer;
     final failures = <String>[];
-    for (final (settings, document) in jobs) {
+    for (final (settings, document, drawer) in jobs) {
       try {
-        await printer.print(settings, document);
+        await printer.print(settings, document, openDrawer: drawer);
       } catch (error) {
         final reason = error is PrinterException ? error.message : '$error';
         failures.add('${settings.toTarget().name}: $reason');

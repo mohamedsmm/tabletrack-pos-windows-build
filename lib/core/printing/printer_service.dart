@@ -34,10 +34,13 @@ class PrinterService {
     PrinterSettings settings,
     ReceiptDocument document, {
     bool retry = true,
+    bool openDrawer = false,
   }) async {
     final single = await bytesFor(settings, document);
     final bytes = Uint8List.fromList([
       for (var copy = 0; copy < settings.copies.clamp(1, 3); copy++) ...single,
+      // ESC p: pulse the drawer wired to the printer's kick port.
+      if (openDrawer) ...const [0x1B, 0x70, 0x00, 0x19, 0xFA],
     ]);
     final target = settings.toTarget();
     if (!retry) return transportFor(target.connection).send(target, bytes);

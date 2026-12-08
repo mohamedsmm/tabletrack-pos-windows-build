@@ -326,7 +326,10 @@ class _BranchPrinterFormState extends ConsumerState<_BranchPrinterForm> {
           children: [
             for (final kitchen in widget.kitchens)
               SoftButton(
-                label: kitchen.name,
+                // The server refuses a kitchen another printer already prints for.
+                label: kitchen.printerId != null && kitchen.printerId != _printer.id
+                    ? '${kitchen.name} · على طابعة أخرى'
+                    : kitchen.name,
                 height: 34,
                 fontSize: 12,
                 active: _printer.kitchenIds.contains(kitchen.id),
@@ -341,6 +344,15 @@ class _BranchPrinterFormState extends ConsumerState<_BranchPrinterForm> {
             PosSwitch(
               value: _printer.isDefault,
               onChanged: editable ? (value) => setState(() => _printer = _printer.copyWith(isDefault: value)) : null,
+            ),
+          ],
+        ),
+        Row(
+          children: [
+            Expanded(child: Text('فتح درج النقدية مع إيصال العميل', style: T.small.copyWith(color: p.t2))),
+            PosSwitch(
+              value: _printer.opensDrawer,
+              onChanged: editable ? (value) => setState(() => _printer = _printer.copyWith(opensDrawer: value)) : null,
             ),
           ],
         ),

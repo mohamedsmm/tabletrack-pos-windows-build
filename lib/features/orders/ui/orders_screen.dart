@@ -1,0 +1,123 @@
+import 'package:flutter/material.dart';
+import '../../../core/api/api_exception.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/providers.dart';
+import '../../kitchen/domain/models.dart';
+import '../controllers/providers.dart';
+import '../data/orders_repository.dart';
+import '../../receipt/controllers/print_controller.dart';
+import '../domain/models.dart';
+import 'cancel_order_dialog.dart';
+import 'orders_view.dart';
+
+class OrdersScreen extends ConsumerStatefulWidget {
+  const OrdersScreen({super.key});
+
+  @override
+  ConsumerState<OrdersScreen> createState() => _OrdersScreenState();
+}
+
+class _OrdersScreenState extends ConsumerState<OrdersScreen> {
+  PosOrder? _selected;
+  List<Kot> _kots = const [];
+  bool _loadingDetail = false;
+
+  OrdersRepository get _repo => OrdersRepository(ref.read(servicesProvider).api);
+
+  Future<void> _select(PosOrder order) async {
+    setState(() {
+      _selected = order;
+      _kots = const [];
+      _loadingDetail = true;
+    });
+    try {
+      final detail = await _repo.get(order.id);
+      final kots = await _repo.kots(order.id);
+      if (!mounted || _selected?.id != order.id) return;
+      setState(() {
+        _selected = detail;
+        _kots = kots;
+        _loadingDetail = false;
+      });
+    } catch (_) {
+      if (mounted) setState(() => _loadingDetail = false);
+    }
+  }
+
+  /// Cancel goes through its own route, never a status write: a status write
+  /// carrying `cancel` deletes the order on the server.
+  Future<void> _cancel(PosOrder order) async {
+    final reason = await askCancelReason(context, order);
+    if (reason == null || !mounted) return;
+    try {
+      await _repo.cancel(order.id, reason: reason);
+      ref.invalidate(ordersProvider);
+      await _select(order);
+      if (mounted) {
+        ref.read(noticeProvider.notifier).show('تم إلغاء الأوردر.');
+      }
+    } catch (error) {
+      if (mounted) {
+        ref.read(noticeProvider.notifier).show(
+          cashierMessage(error),
+          isError: true,
+        );
+      }
+    }
+  }
+
+  Future<void> _setStatus(PosOrder order, String status) async {
+    try {
+      await _repo.updateServiceStatus(order.id, status);
+      if (mounted) {
+        ref.read(noticeProvider.notifier).show('تم تحديث حالة الطلب.');
+      }
+    } catch (error) {
+      // A 422 here is the server refusing a move it does not allow (for
+      // example paid -> kot, or anything leaving completed). Say so instead of
+      // leaving the cashier with a button that looks dead.
+      if (mounted) {
+        ref.read(noticeProvider.notifier).show(
+          cashierMessage(error),
+          isError: true,
+        );
+      }
+    } finally {
+      ref.invalidate(ordersProvider);
+      if (mounted) await _select(order);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final orders = ref.watch(ordersProvider);
+    final filter = ref.watch(ordersFilterProvider);
+    final controller = ref.read(ordersFilterProvider.notifier);
+    return OrdersView(
+      orders: orders.value?.orders ?? const [],
+      total: orders.value?.total ?? 0,
+      counters: ref.watch(orderCountersProvider).value ?? OrderCounters.empty,
+      loading: orders.isLoading,
+      error: orders.hasError ? cashierMessage(orders.error) : null,
+      filter: filter,
+      selected: _selected,
+      kots: _kots,
+      detailLoading: _loadingDetail,
+      onSelect: _select,
+      onStatus: controller.setStatus,
+      onSearch: controller.setSearch,
+      onRefresh: () => ref.invalidate(ordersProvider),
+      onAccept: (order) => _setStatus(order, 'confirmed'),
+      onReject: _cancel,
+      onMarkReady: (order) => _setStatus(order, 'food_ready'),
+      onCancel: _cancel,
+      onPrint: (order) async {
+        final message = await ref.read(printControllerProvider).customerReceipt(order);
+        if (message != null) {
+          ref.read(noticeProvider.notifier).show(message, isError: true);
+        }
+      },
+    );
+  }
+}

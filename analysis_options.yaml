@@ -1,0 +1,18 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  errors:
+    # The SDK ships a material re-export shim; the deprecation notice is noise here.
+    deprecated_member_use: ignore
+  exclude:
+    - "**/*.g.dart"
+    - build/**
+    - android/**
+    - windows/**
+    - web/**
+
+linter:
+  rules:
+    use_null_aware_elements: false
+    prefer_const_constructors: false
+    avoid_print: true

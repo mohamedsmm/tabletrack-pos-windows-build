@@ -1,0 +1,131 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/providers.dart';
+import '../../../core/api/api_exception.dart';
+import '../../../core/money.dart';
+import '../data/shift_repository.dart';
+import '../domain/models.dart';
+import 'shift_instrument_view.dart';
+
+class ShiftData {
+  const ShiftData({
+    this.session,
+    this.movements = const [],
+    this.denominations = const [],
+  });
+
+  final CashSession? session;
+  final List<CashMovement> movements;
+  final List<Denomination> denominations;
+}
+
+final shiftProvider = FutureProvider.autoDispose<ShiftData>((ref) async {
+  final services = ref.read(servicesProvider);
+  final repo = ShiftRepository(services.api);
+  final session = await repo.activeSession();
+  if (session == null) {
+    return ShiftData(denominations: await repo.denominations());
+  }
+  return ShiftData(
+    session: session,
+    movements: await repo.movements(session.id),
+    denominations: await repo.denominations(),
+  );
+});
+
+class ShiftScreen extends ConsumerStatefulWidget {
+  const ShiftScreen({super.key});
+
+  @override
+  ConsumerState<ShiftScreen> createState() => _ShiftScreenState();
+}
+
+class _ShiftScreenState extends ConsumerState<ShiftScreen> {
+  final Map<int, int> _counts = {};
+
+  /// True while a call is in flight, so a button cannot be pressed twice into
+  /// two shifts or two closes.
+  bool _busy = false;
+  String? _error;
+
+  Money get _counted => _counts.entries.fold(
+    Money.zero,
+    (sum, entry) => sum + Money(entry.key) * entry.value,
+  );
+
+  Future<void> _open(Money openingFloat) async {
+    final services = ref.read(servicesProvider);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ShiftRepository(services.api).open(openingBalance: openingFloat);
+      ref.invalidate(shiftProvider);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = cashierMessage(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  /// A close refusal names the orders still open, so the cashier can settle
+  /// them instead of reading a generic failure.
+  String _closeError(ApiException error) {
+    final orders = error.details?['open_orders'];
+    if (orders is List && orders.isNotEmpty) {
+      final numbers = <String>[
+        for (final order in orders)
+          if (order is Map) '#${order['number'] ?? order['id']}',
+      ];
+      final count = orders.length;
+      final label = count == 1 ? 'طلب واحد' : '$count طلبات';
+      final list = numbers.isEmpty ? '' : ' (${numbers.join('، ')})';
+      return 'فيه $label مفتوح$list. اقفله أو ألغيه قبل إغلاق الوردية.';
+    }
+    return error.displayMessage;
+  }
+
+  Future<void> _close(Money countedCash, Map<int, int> counts) async {
+    final session = ref.read(shiftProvider).value?.session;
+    if (session == null) return;
+    final services = ref.read(servicesProvider);
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await ShiftRepository(
+        services.api,
+      ).close(sessionId: session.id, countedCash: countedCash, counts: counts);
+      ref.invalidate(shiftProvider);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = _closeError(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final data = ref.watch(shiftProvider);
+    final session = data.value?.session;
+    return Row(
+      children: [
+        Expanded(
+          child: ShiftInstrumentView(
+            session: session,
+            movements: data.value?.movements ?? const [],
+            denominations: data.value?.denominations ?? const [],
+            loading: _busy || data.isLoading,
+            error: _error ?? (data.hasError ? cashierMessage(data.error) : null),
+            onRefresh: () => ref.invalidate(shiftProvider),
+            onOpen: _open,
+            onClose: _close,
+          ),
+        ),
+      ],
+    );
+  }
+}

@@ -1,0 +1,25 @@
+version: 1.0.{build}
+image: Visual Studio 2022
+clone_depth: 1
+
+environment:
+  FLUTTER_VERSION: 3.50.2
+
+install:
+  - git clone --depth 1 --branch %FLUTTER_VERSION% https://github.com/flutter/flutter.git C:\flutter
+  - set PATH=C:\flutter\bin;%PATH%
+  - flutter --version
+  - flutter config --enable-windows-desktop
+  - flutter pub get
+
+build_script:
+  - flutter build windows --release
+
+after_build:
+  - 7z a tabletrack_pos_windows_%APPVEYOR_BUILD_NUMBER%.zip "%APPVEYOR_BUILD_FOLDER%\build\windows\x64\runner\Release\*"
+
+artifacts:
+  - path: tabletrack_pos_windows_*.zip
+    name: tabletrack_pos_windows
+
+test: off

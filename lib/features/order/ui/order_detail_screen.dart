@@ -1,0 +1,246 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../app/providers.dart';
+import '../../../core/api/api_exception.dart';
+import '../../../core/money.dart';
+import '../../orders/data/orders_repository.dart';
+import '../../orders/domain/models.dart';
+import '../data/order_actions.dart';
+import 'order_detail_view.dart';
+import 'payment_sheet_view.dart';
+import '../../orders/ui/cancel_order_dialog.dart';
+
+/// One order, loaded from the server by id, with the two actions the contract
+/// covers: paying and sending a kitchen ticket. Service-status steps wait for
+/// the server route, so they are not wired to a guessed path.
+class OrderDetailScreen extends ConsumerStatefulWidget {
+  const OrderDetailScreen({super.key, required this.orderId, this.onClose});
+
+  final int orderId;
+  final VoidCallback? onClose;
+
+  @override
+  ConsumerState<OrderDetailScreen> createState() => _OrderDetailScreenState();
+}
+
+class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
+  PosOrder? _order;
+  bool _loading = true;
+  bool _busy = false;
+  String? _error;
+  String? _note;
+  bool _noteIsError = false;
+  PaymentOutcome? _outcome;
+  bool _queued = false;
+
+  OrdersRepository get _repo =>
+      OrdersRepository(ref.read(servicesProvider).api);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final order = await _repo.get(widget.orderId);
+      if (!mounted) return;
+      setState(() {
+        _order = order;
+        _loading = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _error = cashierMessage(error);
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _pay(Money amount, String method) async {
+    final order = _order;
+    if (order == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final result = await OrderActions(ref.read(servicesProvider).sync)
+        .pay(orderId: order.id, amount: amount, method: method);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _queued = result.state == WriteState.queued;
+      _error = result.state == WriteState.failed ? result.reason : null;
+      if (result.response != null) {
+        _outcome = PaymentOutcome.fromJson(result.response!)
+            .withTendered(amount);
+      }
+    });
+    if (result.state == WriteState.sent) await _load();
+  }
+
+  /// A service step, sent as the server's own word. A refusal carries the
+  /// allowed list, which is shown as it came rather than recomputed here.
+  Future<void> _service(String action) async {
+    final order = _order;
+    if (order == null) return;
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    try {
+      await _repo.updateServiceStatus(order.id, action);
+      await _load();
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _note = 'تم تحديث حالة الطلب.';
+          _noteIsError = false;
+        });
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _noteIsError = true;
+        _note = _refusalText(error);
+      });
+    }
+  }
+
+  String _refusalText(Object error) {
+    final failure = error is ApiException ? error : null;
+    final allowed = failure?.details?['allowed'];
+    final message = failure?.message ?? '$error';
+    if (allowed is Map) {
+      final service = (allowed['service'] as List?)?.join('، ');
+      final money = (allowed['money'] as List?)?.join('، ');
+      return '$message\nالمسموح الآن: ${[if (service != null && service.isNotEmpty) 'خدمة: $service', if (money != null && money.isNotEmpty) 'فلوس: $money'].join(' · ')}';
+    }
+    return message;
+  }
+
+  /// Cancelling is its own route, never a status write, and the cashier is
+  /// told up front that money already taken does not come back by itself.
+  Future<void> _cancel() async {
+    final order = _order;
+    if (order == null) return;
+    final reason = await askCancelReason(context, order);
+    if (reason == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    try {
+      await _repo.cancel(order.id, reason: reason);
+      await _load();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _note = 'تم إلغاء الأوردر.';
+        _noteIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _noteIsError = true;
+        _note = cashierMessage(error);
+      });
+    }
+  }
+
+  Future<void> _kot() async {
+    final order = _order;
+    if (order == null) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final result = await OrderActions(ref.read(servicesProvider).sync)
+        .kot(orderId: order.id);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _note = result.state == WriteState.queued
+          ? 'التذكرة محفوظة على الجهاز وهتتبعت أول ما النت يرجع.'
+          : 'تم إرسال التذكرة للمطبخ.';
+      _noteIsError = result.state == WriteState.failed;
+      if (result.state == WriteState.failed) _note = result.reason;
+    });
+    if (result.state == WriteState.sent) await _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = _order;
+    if (_loading) {
+      return const Center(child: CircularProgressIndicator(strokeWidth: 2));
+    }
+    if (order == null) {
+      return Center(
+        child: Text(
+          _error ?? 'تعذّر تحميل الطلب.',
+          textDirection: TextDirection.rtl,
+        ),
+      );
+    }
+    return Stack(
+      children: [
+        OrderDetailView(
+          order: order,
+          busy: _busy,
+          note: _note,
+          noteIsError: _noteIsError,
+          offline: _queued,
+          onPay: () => _openPayment(order),
+          onSendKot: _kot,
+          onMoneyAction: (_) => _openPayment(order),
+          // Service transitions need the server route; until it is confirmed
+          // the buttons report that instead of calling a guessed path.
+          onServiceAction: _service,
+          onCancel: _cancel,
+        ),
+        if (_outcome != null)
+          Positioned.fill(
+            child: ColoredBox(
+              color: Colors.black.withValues(alpha: 0.25),
+              child: Center(
+                child: PaymentSheetView(
+                  orderNumber: order.displayNumber,
+                  due: order.balance,
+                  outcome: _outcome,
+                  onClose: () => setState(() => _outcome = null),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Future<void> _openPayment(PosOrder order) async {
+    final amount = await showDialog<(Money, String)>(
+      context: context,
+      builder: (context) => Dialog(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        child: PaymentSheetView(
+          orderNumber: order.displayNumber,
+          due: order.balance,
+          onClose: () => Navigator.of(context).pop(),
+          onConfirm: (amount, method) =>
+              Navigator.of(context).pop((amount, method)),
+        ),
+      ),
+    );
+    if (amount != null) await _pay(amount.$1, amount.$2);
+  }
+}

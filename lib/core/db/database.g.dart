@@ -1,0 +1,6241 @@
+// GENERATED CODE - DO NOT MODIFY BY HAND
+
+part of 'database.dart';
+
+// ignore_for_file: type=lint
+class $KvEntriesTable extends KvEntries
+    with TableInfo<$KvEntriesTable, KvEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KvEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _keyMeta = const VerificationMeta('key');
+  @override
+  late final GeneratedColumn<String> key = GeneratedColumn<String>(
+    'key',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _valueMeta = const VerificationMeta('value');
+  @override
+  late final GeneratedColumn<String> value = GeneratedColumn<String>(
+    'value',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [key, value, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kv_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KvEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('key')) {
+      context.handle(
+        _keyMeta,
+        key.isAcceptableOrUnknown(data['key']!, _keyMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_keyMeta);
+    }
+    if (data.containsKey('value')) {
+      context.handle(
+        _valueMeta,
+        value.isAcceptableOrUnknown(data['value']!, _valueMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_valueMeta);
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {key};
+  @override
+  KvEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KvEntry(
+      key: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}key'],
+      )!,
+      value: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}value'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $KvEntriesTable createAlias(String alias) {
+    return $KvEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class KvEntry extends DataClass implements Insertable<KvEntry> {
+  final String key;
+  final String value;
+  final DateTime updatedAt;
+  const KvEntry({
+    required this.key,
+    required this.value,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['key'] = Variable<String>(key);
+    map['value'] = Variable<String>(value);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  KvEntriesCompanion toCompanion(bool nullToAbsent) {
+    return KvEntriesCompanion(
+      key: Value(key),
+      value: Value(value),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory KvEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KvEntry(
+      key: serializer.fromJson<String>(json['key']),
+      value: serializer.fromJson<String>(json['value']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'key': serializer.toJson<String>(key),
+      'value': serializer.toJson<String>(value),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  KvEntry copyWith({String? key, String? value, DateTime? updatedAt}) =>
+      KvEntry(
+        key: key ?? this.key,
+        value: value ?? this.value,
+        updatedAt: updatedAt ?? this.updatedAt,
+      );
+  KvEntry copyWithCompanion(KvEntriesCompanion data) {
+    return KvEntry(
+      key: data.key.present ? data.key.value : this.key,
+      value: data.value.present ? data.value.value : this.value,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KvEntry(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(key, value, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KvEntry &&
+          other.key == this.key &&
+          other.value == this.value &&
+          other.updatedAt == this.updatedAt);
+}
+
+class KvEntriesCompanion extends UpdateCompanion<KvEntry> {
+  final Value<String> key;
+  final Value<String> value;
+  final Value<DateTime> updatedAt;
+  final Value<int> rowid;
+  const KvEntriesCompanion({
+    this.key = const Value.absent(),
+    this.value = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  KvEntriesCompanion.insert({
+    required String key,
+    required String value,
+    required DateTime updatedAt,
+    this.rowid = const Value.absent(),
+  }) : key = Value(key),
+       value = Value(value),
+       updatedAt = Value(updatedAt);
+  static Insertable<KvEntry> custom({
+    Expression<String>? key,
+    Expression<String>? value,
+    Expression<DateTime>? updatedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (key != null) 'key': key,
+      if (value != null) 'value': value,
+      if (updatedAt != null) 'updated_at': updatedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  KvEntriesCompanion copyWith({
+    Value<String>? key,
+    Value<String>? value,
+    Value<DateTime>? updatedAt,
+    Value<int>? rowid,
+  }) {
+    return KvEntriesCompanion(
+      key: key ?? this.key,
+      value: value ?? this.value,
+      updatedAt: updatedAt ?? this.updatedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (key.present) {
+      map['key'] = Variable<String>(key.value);
+    }
+    if (value.present) {
+      map['value'] = Variable<String>(value.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KvEntriesCompanion(')
+          ..write('key: $key, ')
+          ..write('value: $value, ')
+          ..write('updatedAt: $updatedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CachedMenusTable extends CachedMenus
+    with TableInfo<$CachedMenusTable, CachedMenusData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedMenusTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, sortOrder];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_menus';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedMenusData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedMenusData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedMenusData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedMenusTable createAlias(String alias) {
+    return $CachedMenusTable(attachedDatabase, alias);
+  }
+}
+
+class CachedMenusData extends DataClass implements Insertable<CachedMenusData> {
+  final int id;
+  final String name;
+  final int sortOrder;
+  const CachedMenusData({
+    required this.id,
+    required this.name,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  CachedMenusCompanion toCompanion(bool nullToAbsent) {
+    return CachedMenusCompanion(
+      id: Value(id),
+      name: Value(name),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory CachedMenusData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedMenusData(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  CachedMenusData copyWith({int? id, String? name, int? sortOrder}) =>
+      CachedMenusData(
+        id: id ?? this.id,
+        name: name ?? this.name,
+        sortOrder: sortOrder ?? this.sortOrder,
+      );
+  CachedMenusData copyWithCompanion(CachedMenusCompanion data) {
+    return CachedMenusData(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedMenusData(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, sortOrder);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedMenusData &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.sortOrder == this.sortOrder);
+}
+
+class CachedMenusCompanion extends UpdateCompanion<CachedMenusData> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> sortOrder;
+  const CachedMenusCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  });
+  CachedMenusCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.sortOrder = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<CachedMenusData> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? sortOrder,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (sortOrder != null) 'sort_order': sortOrder,
+    });
+  }
+
+  CachedMenusCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? sortOrder,
+  }) {
+    return CachedMenusCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedMenusCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CachedCategoriesTable extends CachedCategories
+    with TableInfo<$CachedCategoriesTable, CachedCategory> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedCategoriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _itemCountMeta = const VerificationMeta(
+    'itemCount',
+  );
+  @override
+  late final GeneratedColumn<int> itemCount = GeneratedColumn<int>(
+    'item_count',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, name, sortOrder, itemCount];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_categories';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedCategory> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    if (data.containsKey('item_count')) {
+      context.handle(
+        _itemCountMeta,
+        itemCount.isAcceptableOrUnknown(data['item_count']!, _itemCountMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedCategory map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedCategory(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+      itemCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}item_count'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedCategoriesTable createAlias(String alias) {
+    return $CachedCategoriesTable(attachedDatabase, alias);
+  }
+}
+
+class CachedCategory extends DataClass implements Insertable<CachedCategory> {
+  final int id;
+  final String name;
+  final int sortOrder;
+  final int itemCount;
+  const CachedCategory({
+    required this.id,
+    required this.name,
+    required this.sortOrder,
+    required this.itemCount,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['sort_order'] = Variable<int>(sortOrder);
+    map['item_count'] = Variable<int>(itemCount);
+    return map;
+  }
+
+  CachedCategoriesCompanion toCompanion(bool nullToAbsent) {
+    return CachedCategoriesCompanion(
+      id: Value(id),
+      name: Value(name),
+      sortOrder: Value(sortOrder),
+      itemCount: Value(itemCount),
+    );
+  }
+
+  factory CachedCategory.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedCategory(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+      itemCount: serializer.fromJson<int>(json['itemCount']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+      'itemCount': serializer.toJson<int>(itemCount),
+    };
+  }
+
+  CachedCategory copyWith({
+    int? id,
+    String? name,
+    int? sortOrder,
+    int? itemCount,
+  }) => CachedCategory(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    sortOrder: sortOrder ?? this.sortOrder,
+    itemCount: itemCount ?? this.itemCount,
+  );
+  CachedCategory copyWithCompanion(CachedCategoriesCompanion data) {
+    return CachedCategory(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+      itemCount: data.itemCount.present ? data.itemCount.value : this.itemCount,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedCategory(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('itemCount: $itemCount')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, sortOrder, itemCount);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedCategory &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.sortOrder == this.sortOrder &&
+          other.itemCount == this.itemCount);
+}
+
+class CachedCategoriesCompanion extends UpdateCompanion<CachedCategory> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<int> sortOrder;
+  final Value<int> itemCount;
+  const CachedCategoriesCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+    this.itemCount = const Value.absent(),
+  });
+  CachedCategoriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.sortOrder = const Value.absent(),
+    this.itemCount = const Value.absent(),
+  }) : name = Value(name);
+  static Insertable<CachedCategory> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<int>? sortOrder,
+    Expression<int>? itemCount,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (sortOrder != null) 'sort_order': sortOrder,
+      if (itemCount != null) 'item_count': itemCount,
+    });
+  }
+
+  CachedCategoriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<int>? sortOrder,
+    Value<int>? itemCount,
+  }) {
+    return CachedCategoriesCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      sortOrder: sortOrder ?? this.sortOrder,
+      itemCount: itemCount ?? this.itemCount,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    if (itemCount.present) {
+      map['item_count'] = Variable<int>(itemCount.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedCategoriesCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('sortOrder: $sortOrder, ')
+          ..write('itemCount: $itemCount')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $CachedItemsTable extends CachedItems
+    with TableInfo<$CachedItemsTable, CachedItem> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedItemsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _categoryIdMeta = const VerificationMeta(
+    'categoryId',
+  );
+  @override
+  late final GeneratedColumn<int> categoryId = GeneratedColumn<int>(
+    'category_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _menuIdMeta = const VerificationMeta('menuId');
+  @override
+  late final GeneratedColumn<int> menuId = GeneratedColumn<int>(
+    'menu_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _descriptionMeta = const VerificationMeta(
+    'description',
+  );
+  @override
+  late final GeneratedColumn<String> description = GeneratedColumn<String>(
+    'description',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _imageUrlMeta = const VerificationMeta(
+    'imageUrl',
+  );
+  @override
+  late final GeneratedColumn<String> imageUrl = GeneratedColumn<String>(
+    'image_url',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sortOrderMeta = const VerificationMeta(
+    'sortOrder',
+  );
+  @override
+  late final GeneratedColumn<int> sortOrder = GeneratedColumn<int>(
+    'sort_order',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    categoryId,
+    menuId,
+    name,
+    description,
+    imageUrl,
+    payload,
+    sortOrder,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_items';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedItem> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('category_id')) {
+      context.handle(
+        _categoryIdMeta,
+        categoryId.isAcceptableOrUnknown(data['category_id']!, _categoryIdMeta),
+      );
+    }
+    if (data.containsKey('menu_id')) {
+      context.handle(
+        _menuIdMeta,
+        menuId.isAcceptableOrUnknown(data['menu_id']!, _menuIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('description')) {
+      context.handle(
+        _descriptionMeta,
+        description.isAcceptableOrUnknown(
+          data['description']!,
+          _descriptionMeta,
+        ),
+      );
+    }
+    if (data.containsKey('image_url')) {
+      context.handle(
+        _imageUrlMeta,
+        imageUrl.isAcceptableOrUnknown(data['image_url']!, _imageUrlMeta),
+      );
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('sort_order')) {
+      context.handle(
+        _sortOrderMeta,
+        sortOrder.isAcceptableOrUnknown(data['sort_order']!, _sortOrderMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedItem map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedItem(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      categoryId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}category_id'],
+      ),
+      menuId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}menu_id'],
+      ),
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      description: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}description'],
+      ),
+      imageUrl: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}image_url'],
+      ),
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      sortOrder: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}sort_order'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedItemsTable createAlias(String alias) {
+    return $CachedItemsTable(attachedDatabase, alias);
+  }
+}
+
+class CachedItem extends DataClass implements Insertable<CachedItem> {
+  final int id;
+  final int? categoryId;
+  final int? menuId;
+  final String name;
+  final String? description;
+  final String? imageUrl;
+  final String payload;
+  final int sortOrder;
+  const CachedItem({
+    required this.id,
+    this.categoryId,
+    this.menuId,
+    required this.name,
+    this.description,
+    this.imageUrl,
+    required this.payload,
+    required this.sortOrder,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    if (!nullToAbsent || categoryId != null) {
+      map['category_id'] = Variable<int>(categoryId);
+    }
+    if (!nullToAbsent || menuId != null) {
+      map['menu_id'] = Variable<int>(menuId);
+    }
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || description != null) {
+      map['description'] = Variable<String>(description);
+    }
+    if (!nullToAbsent || imageUrl != null) {
+      map['image_url'] = Variable<String>(imageUrl);
+    }
+    map['payload'] = Variable<String>(payload);
+    map['sort_order'] = Variable<int>(sortOrder);
+    return map;
+  }
+
+  CachedItemsCompanion toCompanion(bool nullToAbsent) {
+    return CachedItemsCompanion(
+      id: Value(id),
+      categoryId: categoryId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(categoryId),
+      menuId: menuId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(menuId),
+      name: Value(name),
+      description: description == null && nullToAbsent
+          ? const Value.absent()
+          : Value(description),
+      imageUrl: imageUrl == null && nullToAbsent
+          ? const Value.absent()
+          : Value(imageUrl),
+      payload: Value(payload),
+      sortOrder: Value(sortOrder),
+    );
+  }
+
+  factory CachedItem.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedItem(
+      id: serializer.fromJson<int>(json['id']),
+      categoryId: serializer.fromJson<int?>(json['categoryId']),
+      menuId: serializer.fromJson<int?>(json['menuId']),
+      name: serializer.fromJson<String>(json['name']),
+      description: serializer.fromJson<String?>(json['description']),
+      imageUrl: serializer.fromJson<String?>(json['imageUrl']),
+      payload: serializer.fromJson<String>(json['payload']),
+      sortOrder: serializer.fromJson<int>(json['sortOrder']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'categoryId': serializer.toJson<int?>(categoryId),
+      'menuId': serializer.toJson<int?>(menuId),
+      'name': serializer.toJson<String>(name),
+      'description': serializer.toJson<String?>(description),
+      'imageUrl': serializer.toJson<String?>(imageUrl),
+      'payload': serializer.toJson<String>(payload),
+      'sortOrder': serializer.toJson<int>(sortOrder),
+    };
+  }
+
+  CachedItem copyWith({
+    int? id,
+    Value<int?> categoryId = const Value.absent(),
+    Value<int?> menuId = const Value.absent(),
+    String? name,
+    Value<String?> description = const Value.absent(),
+    Value<String?> imageUrl = const Value.absent(),
+    String? payload,
+    int? sortOrder,
+  }) => CachedItem(
+    id: id ?? this.id,
+    categoryId: categoryId.present ? categoryId.value : this.categoryId,
+    menuId: menuId.present ? menuId.value : this.menuId,
+    name: name ?? this.name,
+    description: description.present ? description.value : this.description,
+    imageUrl: imageUrl.present ? imageUrl.value : this.imageUrl,
+    payload: payload ?? this.payload,
+    sortOrder: sortOrder ?? this.sortOrder,
+  );
+  CachedItem copyWithCompanion(CachedItemsCompanion data) {
+    return CachedItem(
+      id: data.id.present ? data.id.value : this.id,
+      categoryId: data.categoryId.present
+          ? data.categoryId.value
+          : this.categoryId,
+      menuId: data.menuId.present ? data.menuId.value : this.menuId,
+      name: data.name.present ? data.name.value : this.name,
+      description: data.description.present
+          ? data.description.value
+          : this.description,
+      imageUrl: data.imageUrl.present ? data.imageUrl.value : this.imageUrl,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      sortOrder: data.sortOrder.present ? data.sortOrder.value : this.sortOrder,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedItem(')
+          ..write('id: $id, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('menuId: $menuId, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('imageUrl: $imageUrl, ')
+          ..write('payload: $payload, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    categoryId,
+    menuId,
+    name,
+    description,
+    imageUrl,
+    payload,
+    sortOrder,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedItem &&
+          other.id == this.id &&
+          other.categoryId == this.categoryId &&
+          other.menuId == this.menuId &&
+          other.name == this.name &&
+          other.description == this.description &&
+          other.imageUrl == this.imageUrl &&
+          other.payload == this.payload &&
+          other.sortOrder == this.sortOrder);
+}
+
+class CachedItemsCompanion extends UpdateCompanion<CachedItem> {
+  final Value<int> id;
+  final Value<int?> categoryId;
+  final Value<int?> menuId;
+  final Value<String> name;
+  final Value<String?> description;
+  final Value<String?> imageUrl;
+  final Value<String> payload;
+  final Value<int> sortOrder;
+  const CachedItemsCompanion({
+    this.id = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.menuId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.description = const Value.absent(),
+    this.imageUrl = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.sortOrder = const Value.absent(),
+  });
+  CachedItemsCompanion.insert({
+    this.id = const Value.absent(),
+    this.categoryId = const Value.absent(),
+    this.menuId = const Value.absent(),
+    required String name,
+    this.description = const Value.absent(),
+    this.imageUrl = const Value.absent(),
+    required String payload,
+    this.sortOrder = const Value.absent(),
+  }) : name = Value(name),
+       payload = Value(payload);
+  static Insertable<CachedItem> custom({
+    Expression<int>? id,
+    Expression<int>? categoryId,
+    Expression<int>? menuId,
+    Expression<String>? name,
+    Expression<String>? description,
+    Expression<String>? imageUrl,
+    Expression<String>? payload,
+    Expression<int>? sortOrder,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (categoryId != null) 'category_id': categoryId,
+      if (menuId != null) 'menu_id': menuId,
+      if (name != null) 'name': name,
+      if (description != null) 'description': description,
+      if (imageUrl != null) 'image_url': imageUrl,
+      if (payload != null) 'payload': payload,
+      if (sortOrder != null) 'sort_order': sortOrder,
+    });
+  }
+
+  CachedItemsCompanion copyWith({
+    Value<int>? id,
+    Value<int?>? categoryId,
+    Value<int?>? menuId,
+    Value<String>? name,
+    Value<String?>? description,
+    Value<String?>? imageUrl,
+    Value<String>? payload,
+    Value<int>? sortOrder,
+  }) {
+    return CachedItemsCompanion(
+      id: id ?? this.id,
+      categoryId: categoryId ?? this.categoryId,
+      menuId: menuId ?? this.menuId,
+      name: name ?? this.name,
+      description: description ?? this.description,
+      imageUrl: imageUrl ?? this.imageUrl,
+      payload: payload ?? this.payload,
+      sortOrder: sortOrder ?? this.sortOrder,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (categoryId.present) {
+      map['category_id'] = Variable<int>(categoryId.value);
+    }
+    if (menuId.present) {
+      map['menu_id'] = Variable<int>(menuId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (description.present) {
+      map['description'] = Variable<String>(description.value);
+    }
+    if (imageUrl.present) {
+      map['image_url'] = Variable<String>(imageUrl.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (sortOrder.present) {
+      map['sort_order'] = Variable<int>(sortOrder.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedItemsCompanion(')
+          ..write('id: $id, ')
+          ..write('categoryId: $categoryId, ')
+          ..write('menuId: $menuId, ')
+          ..write('name: $name, ')
+          ..write('description: $description, ')
+          ..write('imageUrl: $imageUrl, ')
+          ..write('payload: $payload, ')
+          ..write('sortOrder: $sortOrder')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OutboxEntriesTable extends OutboxEntries
+    with TableInfo<$OutboxEntriesTable, OutboxEntry> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OutboxEntriesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _attemptsMeta = const VerificationMeta(
+    'attempts',
+  );
+  @override
+  late final GeneratedColumn<int> attempts = GeneratedColumn<int>(
+    'attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _responseJsonMeta = const VerificationMeta(
+    'responseJson',
+  );
+  @override
+  late final GeneratedColumn<String> responseJson = GeneratedColumn<String>(
+    'response_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<int> userId = GeneratedColumn<int>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    uuid,
+    kind,
+    payload,
+    createdAt,
+    status,
+    attempts,
+    lastError,
+    responseJson,
+    userId,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'outbox_entries';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OutboxEntry> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_kindMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('attempts')) {
+      context.handle(
+        _attemptsMeta,
+        attempts.isAcceptableOrUnknown(data['attempts']!, _attemptsMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('response_json')) {
+      context.handle(
+        _responseJsonMeta,
+        responseJson.isAcceptableOrUnknown(
+          data['response_json']!,
+          _responseJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  List<Set<GeneratedColumn>> get uniqueKeys => [
+    {uuid},
+  ];
+  @override
+  OutboxEntry map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OutboxEntry(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      attempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}attempts'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      responseJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}response_json'],
+      ),
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}user_id'],
+      ),
+    );
+  }
+
+  @override
+  $OutboxEntriesTable createAlias(String alias) {
+    return $OutboxEntriesTable(attachedDatabase, alias);
+  }
+}
+
+class OutboxEntry extends DataClass implements Insertable<OutboxEntry> {
+  final int id;
+  final String uuid;
+  final String kind;
+  final String payload;
+  final DateTime createdAt;
+  final String status;
+  final int attempts;
+  final String? lastError;
+
+  /// The server's reply for this write, kept so the screen can show what the
+  /// server decided (change due, the new allowed-next lists) without asking
+  /// again and without recomputing money on the device.
+  final String? responseJson;
+  final int? userId;
+  const OutboxEntry({
+    required this.id,
+    required this.uuid,
+    required this.kind,
+    required this.payload,
+    required this.createdAt,
+    required this.status,
+    required this.attempts,
+    this.lastError,
+    this.responseJson,
+    this.userId,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['uuid'] = Variable<String>(uuid);
+    map['kind'] = Variable<String>(kind);
+    map['payload'] = Variable<String>(payload);
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['status'] = Variable<String>(status);
+    map['attempts'] = Variable<int>(attempts);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || responseJson != null) {
+      map['response_json'] = Variable<String>(responseJson);
+    }
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<int>(userId);
+    }
+    return map;
+  }
+
+  OutboxEntriesCompanion toCompanion(bool nullToAbsent) {
+    return OutboxEntriesCompanion(
+      id: Value(id),
+      uuid: Value(uuid),
+      kind: Value(kind),
+      payload: Value(payload),
+      createdAt: Value(createdAt),
+      status: Value(status),
+      attempts: Value(attempts),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      responseJson: responseJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(responseJson),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+    );
+  }
+
+  factory OutboxEntry.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OutboxEntry(
+      id: serializer.fromJson<int>(json['id']),
+      uuid: serializer.fromJson<String>(json['uuid']),
+      kind: serializer.fromJson<String>(json['kind']),
+      payload: serializer.fromJson<String>(json['payload']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      status: serializer.fromJson<String>(json['status']),
+      attempts: serializer.fromJson<int>(json['attempts']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      responseJson: serializer.fromJson<String?>(json['responseJson']),
+      userId: serializer.fromJson<int?>(json['userId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'uuid': serializer.toJson<String>(uuid),
+      'kind': serializer.toJson<String>(kind),
+      'payload': serializer.toJson<String>(payload),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'status': serializer.toJson<String>(status),
+      'attempts': serializer.toJson<int>(attempts),
+      'lastError': serializer.toJson<String?>(lastError),
+      'responseJson': serializer.toJson<String?>(responseJson),
+      'userId': serializer.toJson<int?>(userId),
+    };
+  }
+
+  OutboxEntry copyWith({
+    int? id,
+    String? uuid,
+    String? kind,
+    String? payload,
+    DateTime? createdAt,
+    String? status,
+    int? attempts,
+    Value<String?> lastError = const Value.absent(),
+    Value<String?> responseJson = const Value.absent(),
+    Value<int?> userId = const Value.absent(),
+  }) => OutboxEntry(
+    id: id ?? this.id,
+    uuid: uuid ?? this.uuid,
+    kind: kind ?? this.kind,
+    payload: payload ?? this.payload,
+    createdAt: createdAt ?? this.createdAt,
+    status: status ?? this.status,
+    attempts: attempts ?? this.attempts,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    responseJson: responseJson.present ? responseJson.value : this.responseJson,
+    userId: userId.present ? userId.value : this.userId,
+  );
+  OutboxEntry copyWithCompanion(OutboxEntriesCompanion data) {
+    return OutboxEntry(
+      id: data.id.present ? data.id.value : this.id,
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      status: data.status.present ? data.status.value : this.status,
+      attempts: data.attempts.present ? data.attempts.value : this.attempts,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      responseJson: data.responseJson.present
+          ? data.responseJson.value
+          : this.responseJson,
+      userId: data.userId.present ? data.userId.value : this.userId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxEntry(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('kind: $kind, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('status: $status, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError, ')
+          ..write('responseJson: $responseJson, ')
+          ..write('userId: $userId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    uuid,
+    kind,
+    payload,
+    createdAt,
+    status,
+    attempts,
+    lastError,
+    responseJson,
+    userId,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OutboxEntry &&
+          other.id == this.id &&
+          other.uuid == this.uuid &&
+          other.kind == this.kind &&
+          other.payload == this.payload &&
+          other.createdAt == this.createdAt &&
+          other.status == this.status &&
+          other.attempts == this.attempts &&
+          other.lastError == this.lastError &&
+          other.responseJson == this.responseJson &&
+          other.userId == this.userId);
+}
+
+class OutboxEntriesCompanion extends UpdateCompanion<OutboxEntry> {
+  final Value<int> id;
+  final Value<String> uuid;
+  final Value<String> kind;
+  final Value<String> payload;
+  final Value<DateTime> createdAt;
+  final Value<String> status;
+  final Value<int> attempts;
+  final Value<String?> lastError;
+  final Value<String?> responseJson;
+  final Value<int?> userId;
+  const OutboxEntriesCompanion({
+    this.id = const Value.absent(),
+    this.uuid = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.status = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.responseJson = const Value.absent(),
+    this.userId = const Value.absent(),
+  });
+  OutboxEntriesCompanion.insert({
+    this.id = const Value.absent(),
+    required String uuid,
+    required String kind,
+    required String payload,
+    required DateTime createdAt,
+    this.status = const Value.absent(),
+    this.attempts = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.responseJson = const Value.absent(),
+    this.userId = const Value.absent(),
+  }) : uuid = Value(uuid),
+       kind = Value(kind),
+       payload = Value(payload),
+       createdAt = Value(createdAt);
+  static Insertable<OutboxEntry> custom({
+    Expression<int>? id,
+    Expression<String>? uuid,
+    Expression<String>? kind,
+    Expression<String>? payload,
+    Expression<DateTime>? createdAt,
+    Expression<String>? status,
+    Expression<int>? attempts,
+    Expression<String>? lastError,
+    Expression<String>? responseJson,
+    Expression<int>? userId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (uuid != null) 'uuid': uuid,
+      if (kind != null) 'kind': kind,
+      if (payload != null) 'payload': payload,
+      if (createdAt != null) 'created_at': createdAt,
+      if (status != null) 'status': status,
+      if (attempts != null) 'attempts': attempts,
+      if (lastError != null) 'last_error': lastError,
+      if (responseJson != null) 'response_json': responseJson,
+      if (userId != null) 'user_id': userId,
+    });
+  }
+
+  OutboxEntriesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? uuid,
+    Value<String>? kind,
+    Value<String>? payload,
+    Value<DateTime>? createdAt,
+    Value<String>? status,
+    Value<int>? attempts,
+    Value<String?>? lastError,
+    Value<String?>? responseJson,
+    Value<int?>? userId,
+  }) {
+    return OutboxEntriesCompanion(
+      id: id ?? this.id,
+      uuid: uuid ?? this.uuid,
+      kind: kind ?? this.kind,
+      payload: payload ?? this.payload,
+      createdAt: createdAt ?? this.createdAt,
+      status: status ?? this.status,
+      attempts: attempts ?? this.attempts,
+      lastError: lastError ?? this.lastError,
+      responseJson: responseJson ?? this.responseJson,
+      userId: userId ?? this.userId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (attempts.present) {
+      map['attempts'] = Variable<int>(attempts.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (responseJson.present) {
+      map['response_json'] = Variable<String>(responseJson.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<int>(userId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OutboxEntriesCompanion(')
+          ..write('id: $id, ')
+          ..write('uuid: $uuid, ')
+          ..write('kind: $kind, ')
+          ..write('payload: $payload, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('status: $status, ')
+          ..write('attempts: $attempts, ')
+          ..write('lastError: $lastError, ')
+          ..write('responseJson: $responseJson, ')
+          ..write('userId: $userId')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $OfflineOrdersTable extends OfflineOrders
+    with TableInfo<$OfflineOrdersTable, OfflineOrder> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OfflineOrdersTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _uuidMeta = const VerificationMeta('uuid');
+  @override
+  late final GeneratedColumn<String> uuid = GeneratedColumn<String>(
+    'uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paymentJsonMeta = const VerificationMeta(
+    'paymentJson',
+  );
+  @override
+  late final GeneratedColumn<String> paymentJson = GeneratedColumn<String>(
+    'payment_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _createdAtMeta = const VerificationMeta(
+    'createdAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> createdAt = GeneratedColumn<DateTime>(
+    'created_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tempNumberMeta = const VerificationMeta(
+    'tempNumber',
+  );
+  @override
+  late final GeneratedColumn<String> tempNumber = GeneratedColumn<String>(
+    'temp_number',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _statusMeta = const VerificationMeta('status');
+  @override
+  late final GeneratedColumn<String> status = GeneratedColumn<String>(
+    'status',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('pending'),
+  );
+  static const VerificationMeta _orderIdMeta = const VerificationMeta(
+    'orderId',
+  );
+  @override
+  late final GeneratedColumn<int> orderId = GeneratedColumn<int>(
+    'order_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _realNumberMeta = const VerificationMeta(
+    'realNumber',
+  );
+  @override
+  late final GeneratedColumn<String> realNumber = GeneratedColumn<String>(
+    'real_number',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<int> userId = GeneratedColumn<int>(
+    'user_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _userNameMeta = const VerificationMeta(
+    'userName',
+  );
+  @override
+  late final GeneratedColumn<String> userName = GeneratedColumn<String>(
+    'user_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    uuid,
+    payload,
+    paymentJson,
+    createdAt,
+    tempNumber,
+    status,
+    orderId,
+    realNumber,
+    lastError,
+    userId,
+    userName,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'offline_orders';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OfflineOrder> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('uuid')) {
+      context.handle(
+        _uuidMeta,
+        uuid.isAcceptableOrUnknown(data['uuid']!, _uuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_uuidMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('payment_json')) {
+      context.handle(
+        _paymentJsonMeta,
+        paymentJson.isAcceptableOrUnknown(
+          data['payment_json']!,
+          _paymentJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('created_at')) {
+      context.handle(
+        _createdAtMeta,
+        createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_createdAtMeta);
+    }
+    if (data.containsKey('temp_number')) {
+      context.handle(
+        _tempNumberMeta,
+        tempNumber.isAcceptableOrUnknown(data['temp_number']!, _tempNumberMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tempNumberMeta);
+    }
+    if (data.containsKey('status')) {
+      context.handle(
+        _statusMeta,
+        status.isAcceptableOrUnknown(data['status']!, _statusMeta),
+      );
+    }
+    if (data.containsKey('order_id')) {
+      context.handle(
+        _orderIdMeta,
+        orderId.isAcceptableOrUnknown(data['order_id']!, _orderIdMeta),
+      );
+    }
+    if (data.containsKey('real_number')) {
+      context.handle(
+        _realNumberMeta,
+        realNumber.isAcceptableOrUnknown(data['real_number']!, _realNumberMeta),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('user_name')) {
+      context.handle(
+        _userNameMeta,
+        userName.isAcceptableOrUnknown(data['user_name']!, _userNameMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {uuid};
+  @override
+  OfflineOrder map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OfflineOrder(
+      uuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}uuid'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      paymentJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payment_json'],
+      ),
+      createdAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}created_at'],
+      )!,
+      tempNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}temp_number'],
+      )!,
+      status: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}status'],
+      )!,
+      orderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}order_id'],
+      ),
+      realNumber: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}real_number'],
+      ),
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}user_id'],
+      ),
+      userName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}user_name'],
+      ),
+    );
+  }
+
+  @override
+  $OfflineOrdersTable createAlias(String alias) {
+    return $OfflineOrdersTable(attachedDatabase, alias);
+  }
+}
+
+class OfflineOrder extends DataClass implements Insertable<OfflineOrder> {
+  final String uuid;
+  final String payload;
+  final String? paymentJson;
+  final DateTime createdAt;
+  final String tempNumber;
+  final String status;
+  final int? orderId;
+  final String? realNumber;
+
+  /// The server's own refusal text when a sync is rejected (422 and friends).
+  /// A failed order keeps its reason, so the cashier sees why it did not go up.
+  final String? lastError;
+  final int? userId;
+  final String? userName;
+  const OfflineOrder({
+    required this.uuid,
+    required this.payload,
+    this.paymentJson,
+    required this.createdAt,
+    required this.tempNumber,
+    required this.status,
+    this.orderId,
+    this.realNumber,
+    this.lastError,
+    this.userId,
+    this.userName,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['uuid'] = Variable<String>(uuid);
+    map['payload'] = Variable<String>(payload);
+    if (!nullToAbsent || paymentJson != null) {
+      map['payment_json'] = Variable<String>(paymentJson);
+    }
+    map['created_at'] = Variable<DateTime>(createdAt);
+    map['temp_number'] = Variable<String>(tempNumber);
+    map['status'] = Variable<String>(status);
+    if (!nullToAbsent || orderId != null) {
+      map['order_id'] = Variable<int>(orderId);
+    }
+    if (!nullToAbsent || realNumber != null) {
+      map['real_number'] = Variable<String>(realNumber);
+    }
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    if (!nullToAbsent || userId != null) {
+      map['user_id'] = Variable<int>(userId);
+    }
+    if (!nullToAbsent || userName != null) {
+      map['user_name'] = Variable<String>(userName);
+    }
+    return map;
+  }
+
+  OfflineOrdersCompanion toCompanion(bool nullToAbsent) {
+    return OfflineOrdersCompanion(
+      uuid: Value(uuid),
+      payload: Value(payload),
+      paymentJson: paymentJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(paymentJson),
+      createdAt: Value(createdAt),
+      tempNumber: Value(tempNumber),
+      status: Value(status),
+      orderId: orderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orderId),
+      realNumber: realNumber == null && nullToAbsent
+          ? const Value.absent()
+          : Value(realNumber),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      userId: userId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userId),
+      userName: userName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(userName),
+    );
+  }
+
+  factory OfflineOrder.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OfflineOrder(
+      uuid: serializer.fromJson<String>(json['uuid']),
+      payload: serializer.fromJson<String>(json['payload']),
+      paymentJson: serializer.fromJson<String?>(json['paymentJson']),
+      createdAt: serializer.fromJson<DateTime>(json['createdAt']),
+      tempNumber: serializer.fromJson<String>(json['tempNumber']),
+      status: serializer.fromJson<String>(json['status']),
+      orderId: serializer.fromJson<int?>(json['orderId']),
+      realNumber: serializer.fromJson<String?>(json['realNumber']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      userId: serializer.fromJson<int?>(json['userId']),
+      userName: serializer.fromJson<String?>(json['userName']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'uuid': serializer.toJson<String>(uuid),
+      'payload': serializer.toJson<String>(payload),
+      'paymentJson': serializer.toJson<String?>(paymentJson),
+      'createdAt': serializer.toJson<DateTime>(createdAt),
+      'tempNumber': serializer.toJson<String>(tempNumber),
+      'status': serializer.toJson<String>(status),
+      'orderId': serializer.toJson<int?>(orderId),
+      'realNumber': serializer.toJson<String?>(realNumber),
+      'lastError': serializer.toJson<String?>(lastError),
+      'userId': serializer.toJson<int?>(userId),
+      'userName': serializer.toJson<String?>(userName),
+    };
+  }
+
+  OfflineOrder copyWith({
+    String? uuid,
+    String? payload,
+    Value<String?> paymentJson = const Value.absent(),
+    DateTime? createdAt,
+    String? tempNumber,
+    String? status,
+    Value<int?> orderId = const Value.absent(),
+    Value<String?> realNumber = const Value.absent(),
+    Value<String?> lastError = const Value.absent(),
+    Value<int?> userId = const Value.absent(),
+    Value<String?> userName = const Value.absent(),
+  }) => OfflineOrder(
+    uuid: uuid ?? this.uuid,
+    payload: payload ?? this.payload,
+    paymentJson: paymentJson.present ? paymentJson.value : this.paymentJson,
+    createdAt: createdAt ?? this.createdAt,
+    tempNumber: tempNumber ?? this.tempNumber,
+    status: status ?? this.status,
+    orderId: orderId.present ? orderId.value : this.orderId,
+    realNumber: realNumber.present ? realNumber.value : this.realNumber,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    userId: userId.present ? userId.value : this.userId,
+    userName: userName.present ? userName.value : this.userName,
+  );
+  OfflineOrder copyWithCompanion(OfflineOrdersCompanion data) {
+    return OfflineOrder(
+      uuid: data.uuid.present ? data.uuid.value : this.uuid,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      paymentJson: data.paymentJson.present
+          ? data.paymentJson.value
+          : this.paymentJson,
+      createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      tempNumber: data.tempNumber.present
+          ? data.tempNumber.value
+          : this.tempNumber,
+      status: data.status.present ? data.status.value : this.status,
+      orderId: data.orderId.present ? data.orderId.value : this.orderId,
+      realNumber: data.realNumber.present
+          ? data.realNumber.value
+          : this.realNumber,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      userId: data.userId.present ? data.userId.value : this.userId,
+      userName: data.userName.present ? data.userName.value : this.userName,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OfflineOrder(')
+          ..write('uuid: $uuid, ')
+          ..write('payload: $payload, ')
+          ..write('paymentJson: $paymentJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('tempNumber: $tempNumber, ')
+          ..write('status: $status, ')
+          ..write('orderId: $orderId, ')
+          ..write('realNumber: $realNumber, ')
+          ..write('lastError: $lastError, ')
+          ..write('userId: $userId, ')
+          ..write('userName: $userName')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    uuid,
+    payload,
+    paymentJson,
+    createdAt,
+    tempNumber,
+    status,
+    orderId,
+    realNumber,
+    lastError,
+    userId,
+    userName,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OfflineOrder &&
+          other.uuid == this.uuid &&
+          other.payload == this.payload &&
+          other.paymentJson == this.paymentJson &&
+          other.createdAt == this.createdAt &&
+          other.tempNumber == this.tempNumber &&
+          other.status == this.status &&
+          other.orderId == this.orderId &&
+          other.realNumber == this.realNumber &&
+          other.lastError == this.lastError &&
+          other.userId == this.userId &&
+          other.userName == this.userName);
+}
+
+class OfflineOrdersCompanion extends UpdateCompanion<OfflineOrder> {
+  final Value<String> uuid;
+  final Value<String> payload;
+  final Value<String?> paymentJson;
+  final Value<DateTime> createdAt;
+  final Value<String> tempNumber;
+  final Value<String> status;
+  final Value<int?> orderId;
+  final Value<String?> realNumber;
+  final Value<String?> lastError;
+  final Value<int?> userId;
+  final Value<String?> userName;
+  final Value<int> rowid;
+  const OfflineOrdersCompanion({
+    this.uuid = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.paymentJson = const Value.absent(),
+    this.createdAt = const Value.absent(),
+    this.tempNumber = const Value.absent(),
+    this.status = const Value.absent(),
+    this.orderId = const Value.absent(),
+    this.realNumber = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.userName = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  OfflineOrdersCompanion.insert({
+    required String uuid,
+    required String payload,
+    this.paymentJson = const Value.absent(),
+    required DateTime createdAt,
+    required String tempNumber,
+    this.status = const Value.absent(),
+    this.orderId = const Value.absent(),
+    this.realNumber = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.userId = const Value.absent(),
+    this.userName = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : uuid = Value(uuid),
+       payload = Value(payload),
+       createdAt = Value(createdAt),
+       tempNumber = Value(tempNumber);
+  static Insertable<OfflineOrder> custom({
+    Expression<String>? uuid,
+    Expression<String>? payload,
+    Expression<String>? paymentJson,
+    Expression<DateTime>? createdAt,
+    Expression<String>? tempNumber,
+    Expression<String>? status,
+    Expression<int>? orderId,
+    Expression<String>? realNumber,
+    Expression<String>? lastError,
+    Expression<int>? userId,
+    Expression<String>? userName,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (uuid != null) 'uuid': uuid,
+      if (payload != null) 'payload': payload,
+      if (paymentJson != null) 'payment_json': paymentJson,
+      if (createdAt != null) 'created_at': createdAt,
+      if (tempNumber != null) 'temp_number': tempNumber,
+      if (status != null) 'status': status,
+      if (orderId != null) 'order_id': orderId,
+      if (realNumber != null) 'real_number': realNumber,
+      if (lastError != null) 'last_error': lastError,
+      if (userId != null) 'user_id': userId,
+      if (userName != null) 'user_name': userName,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  OfflineOrdersCompanion copyWith({
+    Value<String>? uuid,
+    Value<String>? payload,
+    Value<String?>? paymentJson,
+    Value<DateTime>? createdAt,
+    Value<String>? tempNumber,
+    Value<String>? status,
+    Value<int?>? orderId,
+    Value<String?>? realNumber,
+    Value<String?>? lastError,
+    Value<int?>? userId,
+    Value<String?>? userName,
+    Value<int>? rowid,
+  }) {
+    return OfflineOrdersCompanion(
+      uuid: uuid ?? this.uuid,
+      payload: payload ?? this.payload,
+      paymentJson: paymentJson ?? this.paymentJson,
+      createdAt: createdAt ?? this.createdAt,
+      tempNumber: tempNumber ?? this.tempNumber,
+      status: status ?? this.status,
+      orderId: orderId ?? this.orderId,
+      realNumber: realNumber ?? this.realNumber,
+      lastError: lastError ?? this.lastError,
+      userId: userId ?? this.userId,
+      userName: userName ?? this.userName,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (uuid.present) {
+      map['uuid'] = Variable<String>(uuid.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (paymentJson.present) {
+      map['payment_json'] = Variable<String>(paymentJson.value);
+    }
+    if (createdAt.present) {
+      map['created_at'] = Variable<DateTime>(createdAt.value);
+    }
+    if (tempNumber.present) {
+      map['temp_number'] = Variable<String>(tempNumber.value);
+    }
+    if (status.present) {
+      map['status'] = Variable<String>(status.value);
+    }
+    if (orderId.present) {
+      map['order_id'] = Variable<int>(orderId.value);
+    }
+    if (realNumber.present) {
+      map['real_number'] = Variable<String>(realNumber.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (userId.present) {
+      map['user_id'] = Variable<int>(userId.value);
+    }
+    if (userName.present) {
+      map['user_name'] = Variable<String>(userName.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OfflineOrdersCompanion(')
+          ..write('uuid: $uuid, ')
+          ..write('payload: $payload, ')
+          ..write('paymentJson: $paymentJson, ')
+          ..write('createdAt: $createdAt, ')
+          ..write('tempNumber: $tempNumber, ')
+          ..write('status: $status, ')
+          ..write('orderId: $orderId, ')
+          ..write('realNumber: $realNumber, ')
+          ..write('lastError: $lastError, ')
+          ..write('userId: $userId, ')
+          ..write('userName: $userName, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $AuditEventsTable extends AuditEvents
+    with TableInfo<$AuditEventsTable, AuditEvent> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AuditEventsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _clientUuidMeta = const VerificationMeta(
+    'clientUuid',
+  );
+  @override
+  late final GeneratedColumn<String> clientUuid = GeneratedColumn<String>(
+    'client_uuid',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _actionMeta = const VerificationMeta('action');
+  @override
+  late final GeneratedColumn<String> action = GeneratedColumn<String>(
+    'action',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _happenedAtMeta = const VerificationMeta(
+    'happenedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> happenedAt = GeneratedColumn<DateTime>(
+    'happened_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _amountMinorMeta = const VerificationMeta(
+    'amountMinor',
+  );
+  @override
+  late final GeneratedColumn<int> amountMinor = GeneratedColumn<int>(
+    'amount_minor',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _orderIdMeta = const VerificationMeta(
+    'orderId',
+  );
+  @override
+  late final GeneratedColumn<int> orderId = GeneratedColumn<int>(
+    'order_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _approvedByMeta = const VerificationMeta(
+    'approvedBy',
+  );
+  @override
+  late final GeneratedColumn<int> approvedBy = GeneratedColumn<int>(
+    'approved_by',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _needsReviewMeta = const VerificationMeta(
+    'needsReview',
+  );
+  @override
+  late final GeneratedColumn<bool> needsReview = GeneratedColumn<bool>(
+    'needs_review',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("needs_review" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _detailsMeta = const VerificationMeta(
+    'details',
+  );
+  @override
+  late final GeneratedColumn<String> details = GeneratedColumn<String>(
+    'details',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _uploadedMeta = const VerificationMeta(
+    'uploaded',
+  );
+  @override
+  late final GeneratedColumn<bool> uploaded = GeneratedColumn<bool>(
+    'uploaded',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("uploaded" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    clientUuid,
+    action,
+    happenedAt,
+    amountMinor,
+    orderId,
+    approvedBy,
+    needsReview,
+    details,
+    uploaded,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'audit_events';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AuditEvent> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('client_uuid')) {
+      context.handle(
+        _clientUuidMeta,
+        clientUuid.isAcceptableOrUnknown(data['client_uuid']!, _clientUuidMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_clientUuidMeta);
+    }
+    if (data.containsKey('action')) {
+      context.handle(
+        _actionMeta,
+        action.isAcceptableOrUnknown(data['action']!, _actionMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_actionMeta);
+    }
+    if (data.containsKey('happened_at')) {
+      context.handle(
+        _happenedAtMeta,
+        happenedAt.isAcceptableOrUnknown(data['happened_at']!, _happenedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_happenedAtMeta);
+    }
+    if (data.containsKey('amount_minor')) {
+      context.handle(
+        _amountMinorMeta,
+        amountMinor.isAcceptableOrUnknown(
+          data['amount_minor']!,
+          _amountMinorMeta,
+        ),
+      );
+    }
+    if (data.containsKey('order_id')) {
+      context.handle(
+        _orderIdMeta,
+        orderId.isAcceptableOrUnknown(data['order_id']!, _orderIdMeta),
+      );
+    }
+    if (data.containsKey('approved_by')) {
+      context.handle(
+        _approvedByMeta,
+        approvedBy.isAcceptableOrUnknown(data['approved_by']!, _approvedByMeta),
+      );
+    }
+    if (data.containsKey('needs_review')) {
+      context.handle(
+        _needsReviewMeta,
+        needsReview.isAcceptableOrUnknown(
+          data['needs_review']!,
+          _needsReviewMeta,
+        ),
+      );
+    }
+    if (data.containsKey('details')) {
+      context.handle(
+        _detailsMeta,
+        details.isAcceptableOrUnknown(data['details']!, _detailsMeta),
+      );
+    }
+    if (data.containsKey('uploaded')) {
+      context.handle(
+        _uploadedMeta,
+        uploaded.isAcceptableOrUnknown(data['uploaded']!, _uploadedMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {clientUuid};
+  @override
+  AuditEvent map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AuditEvent(
+      clientUuid: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}client_uuid'],
+      )!,
+      action: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}action'],
+      )!,
+      happenedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}happened_at'],
+      )!,
+      amountMinor: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}amount_minor'],
+      ),
+      orderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}order_id'],
+      ),
+      approvedBy: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}approved_by'],
+      ),
+      needsReview: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}needs_review'],
+      )!,
+      details: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}details'],
+      ),
+      uploaded: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}uploaded'],
+      )!,
+    );
+  }
+
+  @override
+  $AuditEventsTable createAlias(String alias) {
+    return $AuditEventsTable(attachedDatabase, alias);
+  }
+}
+
+class AuditEvent extends DataClass implements Insertable<AuditEvent> {
+  final String clientUuid;
+  final String action;
+  final DateTime happenedAt;
+  final int? amountMinor;
+  final int? orderId;
+  final int? approvedBy;
+  final bool needsReview;
+  final String? details;
+  final bool uploaded;
+  const AuditEvent({
+    required this.clientUuid,
+    required this.action,
+    required this.happenedAt,
+    this.amountMinor,
+    this.orderId,
+    this.approvedBy,
+    required this.needsReview,
+    this.details,
+    required this.uploaded,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['client_uuid'] = Variable<String>(clientUuid);
+    map['action'] = Variable<String>(action);
+    map['happened_at'] = Variable<DateTime>(happenedAt);
+    if (!nullToAbsent || amountMinor != null) {
+      map['amount_minor'] = Variable<int>(amountMinor);
+    }
+    if (!nullToAbsent || orderId != null) {
+      map['order_id'] = Variable<int>(orderId);
+    }
+    if (!nullToAbsent || approvedBy != null) {
+      map['approved_by'] = Variable<int>(approvedBy);
+    }
+    map['needs_review'] = Variable<bool>(needsReview);
+    if (!nullToAbsent || details != null) {
+      map['details'] = Variable<String>(details);
+    }
+    map['uploaded'] = Variable<bool>(uploaded);
+    return map;
+  }
+
+  AuditEventsCompanion toCompanion(bool nullToAbsent) {
+    return AuditEventsCompanion(
+      clientUuid: Value(clientUuid),
+      action: Value(action),
+      happenedAt: Value(happenedAt),
+      amountMinor: amountMinor == null && nullToAbsent
+          ? const Value.absent()
+          : Value(amountMinor),
+      orderId: orderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(orderId),
+      approvedBy: approvedBy == null && nullToAbsent
+          ? const Value.absent()
+          : Value(approvedBy),
+      needsReview: Value(needsReview),
+      details: details == null && nullToAbsent
+          ? const Value.absent()
+          : Value(details),
+      uploaded: Value(uploaded),
+    );
+  }
+
+  factory AuditEvent.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AuditEvent(
+      clientUuid: serializer.fromJson<String>(json['clientUuid']),
+      action: serializer.fromJson<String>(json['action']),
+      happenedAt: serializer.fromJson<DateTime>(json['happenedAt']),
+      amountMinor: serializer.fromJson<int?>(json['amountMinor']),
+      orderId: serializer.fromJson<int?>(json['orderId']),
+      approvedBy: serializer.fromJson<int?>(json['approvedBy']),
+      needsReview: serializer.fromJson<bool>(json['needsReview']),
+      details: serializer.fromJson<String?>(json['details']),
+      uploaded: serializer.fromJson<bool>(json['uploaded']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'clientUuid': serializer.toJson<String>(clientUuid),
+      'action': serializer.toJson<String>(action),
+      'happenedAt': serializer.toJson<DateTime>(happenedAt),
+      'amountMinor': serializer.toJson<int?>(amountMinor),
+      'orderId': serializer.toJson<int?>(orderId),
+      'approvedBy': serializer.toJson<int?>(approvedBy),
+      'needsReview': serializer.toJson<bool>(needsReview),
+      'details': serializer.toJson<String?>(details),
+      'uploaded': serializer.toJson<bool>(uploaded),
+    };
+  }
+
+  AuditEvent copyWith({
+    String? clientUuid,
+    String? action,
+    DateTime? happenedAt,
+    Value<int?> amountMinor = const Value.absent(),
+    Value<int?> orderId = const Value.absent(),
+    Value<int?> approvedBy = const Value.absent(),
+    bool? needsReview,
+    Value<String?> details = const Value.absent(),
+    bool? uploaded,
+  }) => AuditEvent(
+    clientUuid: clientUuid ?? this.clientUuid,
+    action: action ?? this.action,
+    happenedAt: happenedAt ?? this.happenedAt,
+    amountMinor: amountMinor.present ? amountMinor.value : this.amountMinor,
+    orderId: orderId.present ? orderId.value : this.orderId,
+    approvedBy: approvedBy.present ? approvedBy.value : this.approvedBy,
+    needsReview: needsReview ?? this.needsReview,
+    details: details.present ? details.value : this.details,
+    uploaded: uploaded ?? this.uploaded,
+  );
+  AuditEvent copyWithCompanion(AuditEventsCompanion data) {
+    return AuditEvent(
+      clientUuid: data.clientUuid.present
+          ? data.clientUuid.value
+          : this.clientUuid,
+      action: data.action.present ? data.action.value : this.action,
+      happenedAt: data.happenedAt.present
+          ? data.happenedAt.value
+          : this.happenedAt,
+      amountMinor: data.amountMinor.present
+          ? data.amountMinor.value
+          : this.amountMinor,
+      orderId: data.orderId.present ? data.orderId.value : this.orderId,
+      approvedBy: data.approvedBy.present
+          ? data.approvedBy.value
+          : this.approvedBy,
+      needsReview: data.needsReview.present
+          ? data.needsReview.value
+          : this.needsReview,
+      details: data.details.present ? data.details.value : this.details,
+      uploaded: data.uploaded.present ? data.uploaded.value : this.uploaded,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AuditEvent(')
+          ..write('clientUuid: $clientUuid, ')
+          ..write('action: $action, ')
+          ..write('happenedAt: $happenedAt, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('orderId: $orderId, ')
+          ..write('approvedBy: $approvedBy, ')
+          ..write('needsReview: $needsReview, ')
+          ..write('details: $details, ')
+          ..write('uploaded: $uploaded')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    clientUuid,
+    action,
+    happenedAt,
+    amountMinor,
+    orderId,
+    approvedBy,
+    needsReview,
+    details,
+    uploaded,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AuditEvent &&
+          other.clientUuid == this.clientUuid &&
+          other.action == this.action &&
+          other.happenedAt == this.happenedAt &&
+          other.amountMinor == this.amountMinor &&
+          other.orderId == this.orderId &&
+          other.approvedBy == this.approvedBy &&
+          other.needsReview == this.needsReview &&
+          other.details == this.details &&
+          other.uploaded == this.uploaded);
+}
+
+class AuditEventsCompanion extends UpdateCompanion<AuditEvent> {
+  final Value<String> clientUuid;
+  final Value<String> action;
+  final Value<DateTime> happenedAt;
+  final Value<int?> amountMinor;
+  final Value<int?> orderId;
+  final Value<int?> approvedBy;
+  final Value<bool> needsReview;
+  final Value<String?> details;
+  final Value<bool> uploaded;
+  final Value<int> rowid;
+  const AuditEventsCompanion({
+    this.clientUuid = const Value.absent(),
+    this.action = const Value.absent(),
+    this.happenedAt = const Value.absent(),
+    this.amountMinor = const Value.absent(),
+    this.orderId = const Value.absent(),
+    this.approvedBy = const Value.absent(),
+    this.needsReview = const Value.absent(),
+    this.details = const Value.absent(),
+    this.uploaded = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  AuditEventsCompanion.insert({
+    required String clientUuid,
+    required String action,
+    required DateTime happenedAt,
+    this.amountMinor = const Value.absent(),
+    this.orderId = const Value.absent(),
+    this.approvedBy = const Value.absent(),
+    this.needsReview = const Value.absent(),
+    this.details = const Value.absent(),
+    this.uploaded = const Value.absent(),
+    this.rowid = const Value.absent(),
+  }) : clientUuid = Value(clientUuid),
+       action = Value(action),
+       happenedAt = Value(happenedAt);
+  static Insertable<AuditEvent> custom({
+    Expression<String>? clientUuid,
+    Expression<String>? action,
+    Expression<DateTime>? happenedAt,
+    Expression<int>? amountMinor,
+    Expression<int>? orderId,
+    Expression<int>? approvedBy,
+    Expression<bool>? needsReview,
+    Expression<String>? details,
+    Expression<bool>? uploaded,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (clientUuid != null) 'client_uuid': clientUuid,
+      if (action != null) 'action': action,
+      if (happenedAt != null) 'happened_at': happenedAt,
+      if (amountMinor != null) 'amount_minor': amountMinor,
+      if (orderId != null) 'order_id': orderId,
+      if (approvedBy != null) 'approved_by': approvedBy,
+      if (needsReview != null) 'needs_review': needsReview,
+      if (details != null) 'details': details,
+      if (uploaded != null) 'uploaded': uploaded,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  AuditEventsCompanion copyWith({
+    Value<String>? clientUuid,
+    Value<String>? action,
+    Value<DateTime>? happenedAt,
+    Value<int?>? amountMinor,
+    Value<int?>? orderId,
+    Value<int?>? approvedBy,
+    Value<bool>? needsReview,
+    Value<String?>? details,
+    Value<bool>? uploaded,
+    Value<int>? rowid,
+  }) {
+    return AuditEventsCompanion(
+      clientUuid: clientUuid ?? this.clientUuid,
+      action: action ?? this.action,
+      happenedAt: happenedAt ?? this.happenedAt,
+      amountMinor: amountMinor ?? this.amountMinor,
+      orderId: orderId ?? this.orderId,
+      approvedBy: approvedBy ?? this.approvedBy,
+      needsReview: needsReview ?? this.needsReview,
+      details: details ?? this.details,
+      uploaded: uploaded ?? this.uploaded,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (clientUuid.present) {
+      map['client_uuid'] = Variable<String>(clientUuid.value);
+    }
+    if (action.present) {
+      map['action'] = Variable<String>(action.value);
+    }
+    if (happenedAt.present) {
+      map['happened_at'] = Variable<DateTime>(happenedAt.value);
+    }
+    if (amountMinor.present) {
+      map['amount_minor'] = Variable<int>(amountMinor.value);
+    }
+    if (orderId.present) {
+      map['order_id'] = Variable<int>(orderId.value);
+    }
+    if (approvedBy.present) {
+      map['approved_by'] = Variable<int>(approvedBy.value);
+    }
+    if (needsReview.present) {
+      map['needs_review'] = Variable<bool>(needsReview.value);
+    }
+    if (details.present) {
+      map['details'] = Variable<String>(details.value);
+    }
+    if (uploaded.present) {
+      map['uploaded'] = Variable<bool>(uploaded.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AuditEventsCompanion(')
+          ..write('clientUuid: $clientUuid, ')
+          ..write('action: $action, ')
+          ..write('happenedAt: $happenedAt, ')
+          ..write('amountMinor: $amountMinor, ')
+          ..write('orderId: $orderId, ')
+          ..write('approvedBy: $approvedBy, ')
+          ..write('needsReview: $needsReview, ')
+          ..write('details: $details, ')
+          ..write('uploaded: $uploaded, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $StaffCredentialsTable extends StaffCredentials
+    with TableInfo<$StaffCredentialsTable, StaffCredential> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $StaffCredentialsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _userIdMeta = const VerificationMeta('userId');
+  @override
+  late final GeneratedColumn<int> userId = GeneratedColumn<int>(
+    'user_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _tokenMeta = const VerificationMeta('token');
+  @override
+  late final GeneratedColumn<String> token = GeneratedColumn<String>(
+    'token',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pinHashMeta = const VerificationMeta(
+    'pinHash',
+  );
+  @override
+  late final GeneratedColumn<String> pinHash = GeneratedColumn<String>(
+    'pin_hash',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _failedAttemptsMeta = const VerificationMeta(
+    'failedAttempts',
+  );
+  @override
+  late final GeneratedColumn<int> failedAttempts = GeneratedColumn<int>(
+    'failed_attempts',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _lockedMeta = const VerificationMeta('locked');
+  @override
+  late final GeneratedColumn<bool> locked = GeneratedColumn<bool>(
+    'locked',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("locked" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    userId,
+    name,
+    token,
+    pinHash,
+    failedAttempts,
+    locked,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'staff_credentials';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<StaffCredential> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('user_id')) {
+      context.handle(
+        _userIdMeta,
+        userId.isAcceptableOrUnknown(data['user_id']!, _userIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('token')) {
+      context.handle(
+        _tokenMeta,
+        token.isAcceptableOrUnknown(data['token']!, _tokenMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tokenMeta);
+    }
+    if (data.containsKey('pin_hash')) {
+      context.handle(
+        _pinHashMeta,
+        pinHash.isAcceptableOrUnknown(data['pin_hash']!, _pinHashMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_pinHashMeta);
+    }
+    if (data.containsKey('failed_attempts')) {
+      context.handle(
+        _failedAttemptsMeta,
+        failedAttempts.isAcceptableOrUnknown(
+          data['failed_attempts']!,
+          _failedAttemptsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('locked')) {
+      context.handle(
+        _lockedMeta,
+        locked.isAcceptableOrUnknown(data['locked']!, _lockedMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {userId};
+  @override
+  StaffCredential map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return StaffCredential(
+      userId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}user_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      token: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}token'],
+      )!,
+      pinHash: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}pin_hash'],
+      )!,
+      failedAttempts: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}failed_attempts'],
+      )!,
+      locked: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}locked'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $StaffCredentialsTable createAlias(String alias) {
+    return $StaffCredentialsTable(attachedDatabase, alias);
+  }
+}
+
+class StaffCredential extends DataClass implements Insertable<StaffCredential> {
+  final int userId;
+  final String name;
+  final String token;
+  final String pinHash;
+  final int failedAttempts;
+  final bool locked;
+  final DateTime updatedAt;
+  const StaffCredential({
+    required this.userId,
+    required this.name,
+    required this.token,
+    required this.pinHash,
+    required this.failedAttempts,
+    required this.locked,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['user_id'] = Variable<int>(userId);
+    map['name'] = Variable<String>(name);
+    map['token'] = Variable<String>(token);
+    map['pin_hash'] = Variable<String>(pinHash);
+    map['failed_attempts'] = Variable<int>(failedAttempts);
+    map['locked'] = Variable<bool>(locked);
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  StaffCredentialsCompanion toCompanion(bool nullToAbsent) {
+    return StaffCredentialsCompanion(
+      userId: Value(userId),
+      name: Value(name),
+      token: Value(token),
+      pinHash: Value(pinHash),
+      failedAttempts: Value(failedAttempts),
+      locked: Value(locked),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory StaffCredential.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return StaffCredential(
+      userId: serializer.fromJson<int>(json['userId']),
+      name: serializer.fromJson<String>(json['name']),
+      token: serializer.fromJson<String>(json['token']),
+      pinHash: serializer.fromJson<String>(json['pinHash']),
+      failedAttempts: serializer.fromJson<int>(json['failedAttempts']),
+      locked: serializer.fromJson<bool>(json['locked']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'userId': serializer.toJson<int>(userId),
+      'name': serializer.toJson<String>(name),
+      'token': serializer.toJson<String>(token),
+      'pinHash': serializer.toJson<String>(pinHash),
+      'failedAttempts': serializer.toJson<int>(failedAttempts),
+      'locked': serializer.toJson<bool>(locked),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  StaffCredential copyWith({
+    int? userId,
+    String? name,
+    String? token,
+    String? pinHash,
+    int? failedAttempts,
+    bool? locked,
+    DateTime? updatedAt,
+  }) => StaffCredential(
+    userId: userId ?? this.userId,
+    name: name ?? this.name,
+    token: token ?? this.token,
+    pinHash: pinHash ?? this.pinHash,
+    failedAttempts: failedAttempts ?? this.failedAttempts,
+    locked: locked ?? this.locked,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  StaffCredential copyWithCompanion(StaffCredentialsCompanion data) {
+    return StaffCredential(
+      userId: data.userId.present ? data.userId.value : this.userId,
+      name: data.name.present ? data.name.value : this.name,
+      token: data.token.present ? data.token.value : this.token,
+      pinHash: data.pinHash.present ? data.pinHash.value : this.pinHash,
+      failedAttempts: data.failedAttempts.present
+          ? data.failedAttempts.value
+          : this.failedAttempts,
+      locked: data.locked.present ? data.locked.value : this.locked,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StaffCredential(')
+          ..write('userId: $userId, ')
+          ..write('name: $name, ')
+          ..write('token: $token, ')
+          ..write('pinHash: $pinHash, ')
+          ..write('failedAttempts: $failedAttempts, ')
+          ..write('locked: $locked, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    userId,
+    name,
+    token,
+    pinHash,
+    failedAttempts,
+    locked,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is StaffCredential &&
+          other.userId == this.userId &&
+          other.name == this.name &&
+          other.token == this.token &&
+          other.pinHash == this.pinHash &&
+          other.failedAttempts == this.failedAttempts &&
+          other.locked == this.locked &&
+          other.updatedAt == this.updatedAt);
+}
+
+class StaffCredentialsCompanion extends UpdateCompanion<StaffCredential> {
+  final Value<int> userId;
+  final Value<String> name;
+  final Value<String> token;
+  final Value<String> pinHash;
+  final Value<int> failedAttempts;
+  final Value<bool> locked;
+  final Value<DateTime> updatedAt;
+  const StaffCredentialsCompanion({
+    this.userId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.token = const Value.absent(),
+    this.pinHash = const Value.absent(),
+    this.failedAttempts = const Value.absent(),
+    this.locked = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  StaffCredentialsCompanion.insert({
+    this.userId = const Value.absent(),
+    required String name,
+    required String token,
+    required String pinHash,
+    this.failedAttempts = const Value.absent(),
+    this.locked = const Value.absent(),
+    required DateTime updatedAt,
+  }) : name = Value(name),
+       token = Value(token),
+       pinHash = Value(pinHash),
+       updatedAt = Value(updatedAt);
+  static Insertable<StaffCredential> custom({
+    Expression<int>? userId,
+    Expression<String>? name,
+    Expression<String>? token,
+    Expression<String>? pinHash,
+    Expression<int>? failedAttempts,
+    Expression<bool>? locked,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (userId != null) 'user_id': userId,
+      if (name != null) 'name': name,
+      if (token != null) 'token': token,
+      if (pinHash != null) 'pin_hash': pinHash,
+      if (failedAttempts != null) 'failed_attempts': failedAttempts,
+      if (locked != null) 'locked': locked,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  StaffCredentialsCompanion copyWith({
+    Value<int>? userId,
+    Value<String>? name,
+    Value<String>? token,
+    Value<String>? pinHash,
+    Value<int>? failedAttempts,
+    Value<bool>? locked,
+    Value<DateTime>? updatedAt,
+  }) {
+    return StaffCredentialsCompanion(
+      userId: userId ?? this.userId,
+      name: name ?? this.name,
+      token: token ?? this.token,
+      pinHash: pinHash ?? this.pinHash,
+      failedAttempts: failedAttempts ?? this.failedAttempts,
+      locked: locked ?? this.locked,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (userId.present) {
+      map['user_id'] = Variable<int>(userId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (token.present) {
+      map['token'] = Variable<String>(token.value);
+    }
+    if (pinHash.present) {
+      map['pin_hash'] = Variable<String>(pinHash.value);
+    }
+    if (failedAttempts.present) {
+      map['failed_attempts'] = Variable<int>(failedAttempts.value);
+    }
+    if (locked.present) {
+      map['locked'] = Variable<bool>(locked.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('StaffCredentialsCompanion(')
+          ..write('userId: $userId, ')
+          ..write('name: $name, ')
+          ..write('token: $token, ')
+          ..write('pinHash: $pinHash, ')
+          ..write('failedAttempts: $failedAttempts, ')
+          ..write('locked: $locked, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $LicenseTokensTable extends LicenseTokens
+    with TableInfo<$LicenseTokensTable, LicenseToken> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $LicenseTokensTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _issuedAtMeta = const VerificationMeta(
+    'issuedAt',
+  );
+  @override
+  late final GeneratedColumn<int> issuedAt = GeneratedColumn<int>(
+    'issued_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _tokenMeta = const VerificationMeta('token');
+  @override
+  late final GeneratedColumn<String> token = GeneratedColumn<String>(
+    'token',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadMeta = const VerificationMeta(
+    'payload',
+  );
+  @override
+  late final GeneratedColumn<String> payload = GeneratedColumn<String>(
+    'payload',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _validUntilMeta = const VerificationMeta(
+    'validUntil',
+  );
+  @override
+  late final GeneratedColumn<int> validUntil = GeneratedColumn<int>(
+    'valid_until',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _stateMeta = const VerificationMeta('state');
+  @override
+  late final GeneratedColumn<String> state = GeneratedColumn<String>(
+    'state',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _storedAtMeta = const VerificationMeta(
+    'storedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> storedAt = GeneratedColumn<DateTime>(
+    'stored_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    issuedAt,
+    token,
+    payload,
+    validUntil,
+    state,
+    storedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'license_tokens';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<LicenseToken> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('issued_at')) {
+      context.handle(
+        _issuedAtMeta,
+        issuedAt.isAcceptableOrUnknown(data['issued_at']!, _issuedAtMeta),
+      );
+    }
+    if (data.containsKey('token')) {
+      context.handle(
+        _tokenMeta,
+        token.isAcceptableOrUnknown(data['token']!, _tokenMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_tokenMeta);
+    }
+    if (data.containsKey('payload')) {
+      context.handle(
+        _payloadMeta,
+        payload.isAcceptableOrUnknown(data['payload']!, _payloadMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadMeta);
+    }
+    if (data.containsKey('valid_until')) {
+      context.handle(
+        _validUntilMeta,
+        validUntil.isAcceptableOrUnknown(data['valid_until']!, _validUntilMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_validUntilMeta);
+    }
+    if (data.containsKey('state')) {
+      context.handle(
+        _stateMeta,
+        state.isAcceptableOrUnknown(data['state']!, _stateMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_stateMeta);
+    }
+    if (data.containsKey('stored_at')) {
+      context.handle(
+        _storedAtMeta,
+        storedAt.isAcceptableOrUnknown(data['stored_at']!, _storedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_storedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {issuedAt};
+  @override
+  LicenseToken map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return LicenseToken(
+      issuedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}issued_at'],
+      )!,
+      token: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}token'],
+      )!,
+      payload: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload'],
+      )!,
+      validUntil: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}valid_until'],
+      )!,
+      state: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}state'],
+      )!,
+      storedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}stored_at'],
+      )!,
+    );
+  }
+
+  @override
+  $LicenseTokensTable createAlias(String alias) {
+    return $LicenseTokensTable(attachedDatabase, alias);
+  }
+}
+
+class LicenseToken extends DataClass implements Insertable<LicenseToken> {
+  final int issuedAt;
+  final String token;
+  final String payload;
+  final int validUntil;
+  final String state;
+  final DateTime storedAt;
+  const LicenseToken({
+    required this.issuedAt,
+    required this.token,
+    required this.payload,
+    required this.validUntil,
+    required this.state,
+    required this.storedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['issued_at'] = Variable<int>(issuedAt);
+    map['token'] = Variable<String>(token);
+    map['payload'] = Variable<String>(payload);
+    map['valid_until'] = Variable<int>(validUntil);
+    map['state'] = Variable<String>(state);
+    map['stored_at'] = Variable<DateTime>(storedAt);
+    return map;
+  }
+
+  LicenseTokensCompanion toCompanion(bool nullToAbsent) {
+    return LicenseTokensCompanion(
+      issuedAt: Value(issuedAt),
+      token: Value(token),
+      payload: Value(payload),
+      validUntil: Value(validUntil),
+      state: Value(state),
+      storedAt: Value(storedAt),
+    );
+  }
+
+  factory LicenseToken.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return LicenseToken(
+      issuedAt: serializer.fromJson<int>(json['issuedAt']),
+      token: serializer.fromJson<String>(json['token']),
+      payload: serializer.fromJson<String>(json['payload']),
+      validUntil: serializer.fromJson<int>(json['validUntil']),
+      state: serializer.fromJson<String>(json['state']),
+      storedAt: serializer.fromJson<DateTime>(json['storedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'issuedAt': serializer.toJson<int>(issuedAt),
+      'token': serializer.toJson<String>(token),
+      'payload': serializer.toJson<String>(payload),
+      'validUntil': serializer.toJson<int>(validUntil),
+      'state': serializer.toJson<String>(state),
+      'storedAt': serializer.toJson<DateTime>(storedAt),
+    };
+  }
+
+  LicenseToken copyWith({
+    int? issuedAt,
+    String? token,
+    String? payload,
+    int? validUntil,
+    String? state,
+    DateTime? storedAt,
+  }) => LicenseToken(
+    issuedAt: issuedAt ?? this.issuedAt,
+    token: token ?? this.token,
+    payload: payload ?? this.payload,
+    validUntil: validUntil ?? this.validUntil,
+    state: state ?? this.state,
+    storedAt: storedAt ?? this.storedAt,
+  );
+  LicenseToken copyWithCompanion(LicenseTokensCompanion data) {
+    return LicenseToken(
+      issuedAt: data.issuedAt.present ? data.issuedAt.value : this.issuedAt,
+      token: data.token.present ? data.token.value : this.token,
+      payload: data.payload.present ? data.payload.value : this.payload,
+      validUntil: data.validUntil.present
+          ? data.validUntil.value
+          : this.validUntil,
+      state: data.state.present ? data.state.value : this.state,
+      storedAt: data.storedAt.present ? data.storedAt.value : this.storedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LicenseToken(')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('token: $token, ')
+          ..write('payload: $payload, ')
+          ..write('validUntil: $validUntil, ')
+          ..write('state: $state, ')
+          ..write('storedAt: $storedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode =>
+      Object.hash(issuedAt, token, payload, validUntil, state, storedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is LicenseToken &&
+          other.issuedAt == this.issuedAt &&
+          other.token == this.token &&
+          other.payload == this.payload &&
+          other.validUntil == this.validUntil &&
+          other.state == this.state &&
+          other.storedAt == this.storedAt);
+}
+
+class LicenseTokensCompanion extends UpdateCompanion<LicenseToken> {
+  final Value<int> issuedAt;
+  final Value<String> token;
+  final Value<String> payload;
+  final Value<int> validUntil;
+  final Value<String> state;
+  final Value<DateTime> storedAt;
+  const LicenseTokensCompanion({
+    this.issuedAt = const Value.absent(),
+    this.token = const Value.absent(),
+    this.payload = const Value.absent(),
+    this.validUntil = const Value.absent(),
+    this.state = const Value.absent(),
+    this.storedAt = const Value.absent(),
+  });
+  LicenseTokensCompanion.insert({
+    this.issuedAt = const Value.absent(),
+    required String token,
+    required String payload,
+    required int validUntil,
+    required String state,
+    required DateTime storedAt,
+  }) : token = Value(token),
+       payload = Value(payload),
+       validUntil = Value(validUntil),
+       state = Value(state),
+       storedAt = Value(storedAt);
+  static Insertable<LicenseToken> custom({
+    Expression<int>? issuedAt,
+    Expression<String>? token,
+    Expression<String>? payload,
+    Expression<int>? validUntil,
+    Expression<String>? state,
+    Expression<DateTime>? storedAt,
+  }) {
+    return RawValuesInsertable({
+      if (issuedAt != null) 'issued_at': issuedAt,
+      if (token != null) 'token': token,
+      if (payload != null) 'payload': payload,
+      if (validUntil != null) 'valid_until': validUntil,
+      if (state != null) 'state': state,
+      if (storedAt != null) 'stored_at': storedAt,
+    });
+  }
+
+  LicenseTokensCompanion copyWith({
+    Value<int>? issuedAt,
+    Value<String>? token,
+    Value<String>? payload,
+    Value<int>? validUntil,
+    Value<String>? state,
+    Value<DateTime>? storedAt,
+  }) {
+    return LicenseTokensCompanion(
+      issuedAt: issuedAt ?? this.issuedAt,
+      token: token ?? this.token,
+      payload: payload ?? this.payload,
+      validUntil: validUntil ?? this.validUntil,
+      state: state ?? this.state,
+      storedAt: storedAt ?? this.storedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (issuedAt.present) {
+      map['issued_at'] = Variable<int>(issuedAt.value);
+    }
+    if (token.present) {
+      map['token'] = Variable<String>(token.value);
+    }
+    if (payload.present) {
+      map['payload'] = Variable<String>(payload.value);
+    }
+    if (validUntil.present) {
+      map['valid_until'] = Variable<int>(validUntil.value);
+    }
+    if (state.present) {
+      map['state'] = Variable<String>(state.value);
+    }
+    if (storedAt.present) {
+      map['stored_at'] = Variable<DateTime>(storedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('LicenseTokensCompanion(')
+          ..write('issuedAt: $issuedAt, ')
+          ..write('token: $token, ')
+          ..write('payload: $payload, ')
+          ..write('validUntil: $validUntil, ')
+          ..write('state: $state, ')
+          ..write('storedAt: $storedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+abstract class _$PosDatabase extends GeneratedDatabase {
+  _$PosDatabase(QueryExecutor e) : super(e);
+  $PosDatabaseManager get managers => $PosDatabaseManager(this);
+  late final $KvEntriesTable kvEntries = $KvEntriesTable(this);
+  late final $CachedMenusTable cachedMenus = $CachedMenusTable(this);
+  late final $CachedCategoriesTable cachedCategories = $CachedCategoriesTable(
+    this,
+  );
+  late final $CachedItemsTable cachedItems = $CachedItemsTable(this);
+  late final $OutboxEntriesTable outboxEntries = $OutboxEntriesTable(this);
+  late final $OfflineOrdersTable offlineOrders = $OfflineOrdersTable(this);
+  late final $AuditEventsTable auditEvents = $AuditEventsTable(this);
+  late final $StaffCredentialsTable staffCredentials = $StaffCredentialsTable(
+    this,
+  );
+  late final $LicenseTokensTable licenseTokens = $LicenseTokensTable(this);
+  @override
+  Iterable<TableInfo<Table, Object?>> get allTables =>
+      allSchemaEntities.whereType<TableInfo<Table, Object?>>();
+  @override
+  List<DatabaseSchemaEntity> get allSchemaEntities => [
+    kvEntries,
+    cachedMenus,
+    cachedCategories,
+    cachedItems,
+    outboxEntries,
+    offlineOrders,
+    auditEvents,
+    staffCredentials,
+    licenseTokens,
+  ];
+}
+
+typedef $$KvEntriesTableCreateCompanionBuilder = KvEntriesCompanion Function({
+  required String key,
+  required String value,
+  required DateTime updatedAt,
+  Value<int> rowid,
+});
+typedef $$KvEntriesTableUpdateCompanionBuilder = KvEntriesCompanion Function({
+  Value<String> key,
+  Value<String> value,
+  Value<DateTime> updatedAt,
+  Value<int> rowid,
+});
+
+class $$KvEntriesTableFilterComposer
+    extends Composer<_$PosDatabase, $KvEntriesTable> {
+  $$KvEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$KvEntriesTableOrderingComposer
+    extends Composer<_$PosDatabase, $KvEntriesTable> {
+  $$KvEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get key => $composableBuilder(
+    column: $table.key,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get value => $composableBuilder(
+    column: $table.value,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$KvEntriesTableAnnotationComposer
+    extends Composer<_$PosDatabase, $KvEntriesTable> {
+  $$KvEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get key =>
+      $composableBuilder(column: $table.key, builder: (column) => column);
+
+  GeneratedColumn<String> get value =>
+      $composableBuilder(column: $table.value, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$KvEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $KvEntriesTable,
+          KvEntry,
+          $$KvEntriesTableFilterComposer,
+          $$KvEntriesTableOrderingComposer,
+          $$KvEntriesTableAnnotationComposer,
+          $$KvEntriesTableCreateCompanionBuilder,
+          $$KvEntriesTableUpdateCompanionBuilder,
+          (KvEntry, BaseReferences<_$PosDatabase, $KvEntriesTable, KvEntry>),
+          KvEntry,
+          PrefetchHooks Function()
+        > {
+  $$KvEntriesTableTableManager(_$PosDatabase db, $KvEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KvEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KvEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KvEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> key = const Value.absent(),
+                Value<String> value = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => KvEntriesCompanion(
+                key: key,
+                value: value,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String key,
+                required String value,
+                required DateTime updatedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => KvEntriesCompanion.insert(
+                key: key,
+                value: value,
+                updatedAt: updatedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$KvEntriesTable, KvEntry>(table),
+                  BaseReferences<_$PosDatabase, $KvEntriesTable, KvEntry>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$KvEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $KvEntriesTable,
+      KvEntry,
+      $$KvEntriesTableFilterComposer,
+      $$KvEntriesTableOrderingComposer,
+      $$KvEntriesTableAnnotationComposer,
+      $$KvEntriesTableCreateCompanionBuilder,
+      $$KvEntriesTableUpdateCompanionBuilder,
+      (KvEntry, BaseReferences<_$PosDatabase, $KvEntriesTable, KvEntry>),
+      KvEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$CachedMenusTableCreateCompanionBuilder =
+    CachedMenusCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<int> sortOrder,
+    });
+typedef $$CachedMenusTableUpdateCompanionBuilder =
+    CachedMenusCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int> sortOrder,
+    });
+
+class $$CachedMenusTableFilterComposer
+    extends Composer<_$PosDatabase, $CachedMenusTable> {
+  $$CachedMenusTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedMenusTableOrderingComposer
+    extends Composer<_$PosDatabase, $CachedMenusTable> {
+  $$CachedMenusTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedMenusTableAnnotationComposer
+    extends Composer<_$PosDatabase, $CachedMenusTable> {
+  $$CachedMenusTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+}
+
+class $$CachedMenusTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $CachedMenusTable,
+          CachedMenusData,
+          $$CachedMenusTableFilterComposer,
+          $$CachedMenusTableOrderingComposer,
+          $$CachedMenusTableAnnotationComposer,
+          $$CachedMenusTableCreateCompanionBuilder,
+          $$CachedMenusTableUpdateCompanionBuilder,
+          (
+            CachedMenusData,
+            BaseReferences<_$PosDatabase, $CachedMenusTable, CachedMenusData>,
+          ),
+          CachedMenusData,
+          PrefetchHooks Function()
+        > {
+  $$CachedMenusTableTableManager(_$PosDatabase db, $CachedMenusTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedMenusTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedMenusTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedMenusTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback: ({
+            Value<int> id = const Value.absent(),
+            Value<String> name = const Value.absent(),
+            Value<int> sortOrder = const Value.absent(),
+          }) => CachedMenusCompanion(id: id, name: name, sortOrder: sortOrder),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<int> sortOrder = const Value.absent(),
+              }) => CachedMenusCompanion.insert(
+                id: id,
+                name: name,
+                sortOrder: sortOrder,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedMenusTable, CachedMenusData>(table),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $CachedMenusTable,
+                    CachedMenusData
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedMenusTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $CachedMenusTable,
+      CachedMenusData,
+      $$CachedMenusTableFilterComposer,
+      $$CachedMenusTableOrderingComposer,
+      $$CachedMenusTableAnnotationComposer,
+      $$CachedMenusTableCreateCompanionBuilder,
+      $$CachedMenusTableUpdateCompanionBuilder,
+      (
+        CachedMenusData,
+        BaseReferences<_$PosDatabase, $CachedMenusTable, CachedMenusData>,
+      ),
+      CachedMenusData,
+      PrefetchHooks Function()
+    >;
+typedef $$CachedCategoriesTableCreateCompanionBuilder =
+    CachedCategoriesCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<int> sortOrder,
+      Value<int> itemCount,
+    });
+typedef $$CachedCategoriesTableUpdateCompanionBuilder =
+    CachedCategoriesCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<int> sortOrder,
+      Value<int> itemCount,
+    });
+
+class $$CachedCategoriesTableFilterComposer
+    extends Composer<_$PosDatabase, $CachedCategoriesTable> {
+  $$CachedCategoriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get itemCount => $composableBuilder(
+    column: $table.itemCount,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedCategoriesTableOrderingComposer
+    extends Composer<_$PosDatabase, $CachedCategoriesTable> {
+  $$CachedCategoriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get itemCount => $composableBuilder(
+    column: $table.itemCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedCategoriesTableAnnotationComposer
+    extends Composer<_$PosDatabase, $CachedCategoriesTable> {
+  $$CachedCategoriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+
+  GeneratedColumn<int> get itemCount =>
+      $composableBuilder(column: $table.itemCount, builder: (column) => column);
+}
+
+class $$CachedCategoriesTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $CachedCategoriesTable,
+          CachedCategory,
+          $$CachedCategoriesTableFilterComposer,
+          $$CachedCategoriesTableOrderingComposer,
+          $$CachedCategoriesTableAnnotationComposer,
+          $$CachedCategoriesTableCreateCompanionBuilder,
+          $$CachedCategoriesTableUpdateCompanionBuilder,
+          (
+            CachedCategory,
+            BaseReferences<
+              _$PosDatabase,
+              $CachedCategoriesTable,
+              CachedCategory
+            >,
+          ),
+          CachedCategory,
+          PrefetchHooks Function()
+        > {
+  $$CachedCategoriesTableTableManager(
+    _$PosDatabase db,
+    $CachedCategoriesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedCategoriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedCategoriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedCategoriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> itemCount = const Value.absent(),
+              }) => CachedCategoriesCompanion(
+                id: id,
+                name: name,
+                sortOrder: sortOrder,
+                itemCount: itemCount,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<int> sortOrder = const Value.absent(),
+                Value<int> itemCount = const Value.absent(),
+              }) => CachedCategoriesCompanion.insert(
+                id: id,
+                name: name,
+                sortOrder: sortOrder,
+                itemCount: itemCount,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedCategoriesTable, CachedCategory>(table),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $CachedCategoriesTable,
+                    CachedCategory
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedCategoriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $CachedCategoriesTable,
+      CachedCategory,
+      $$CachedCategoriesTableFilterComposer,
+      $$CachedCategoriesTableOrderingComposer,
+      $$CachedCategoriesTableAnnotationComposer,
+      $$CachedCategoriesTableCreateCompanionBuilder,
+      $$CachedCategoriesTableUpdateCompanionBuilder,
+      (
+        CachedCategory,
+        BaseReferences<_$PosDatabase, $CachedCategoriesTable, CachedCategory>,
+      ),
+      CachedCategory,
+      PrefetchHooks Function()
+    >;
+typedef $$CachedItemsTableCreateCompanionBuilder =
+    CachedItemsCompanion Function({
+      Value<int> id,
+      Value<int?> categoryId,
+      Value<int?> menuId,
+      required String name,
+      Value<String?> description,
+      Value<String?> imageUrl,
+      required String payload,
+      Value<int> sortOrder,
+    });
+typedef $$CachedItemsTableUpdateCompanionBuilder =
+    CachedItemsCompanion Function({
+      Value<int> id,
+      Value<int?> categoryId,
+      Value<int?> menuId,
+      Value<String> name,
+      Value<String?> description,
+      Value<String?> imageUrl,
+      Value<String> payload,
+      Value<int> sortOrder,
+    });
+
+class $$CachedItemsTableFilterComposer
+    extends Composer<_$PosDatabase, $CachedItemsTable> {
+  $$CachedItemsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get menuId => $composableBuilder(
+    column: $table.menuId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get imageUrl => $composableBuilder(
+    column: $table.imageUrl,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedItemsTableOrderingComposer
+    extends Composer<_$PosDatabase, $CachedItemsTable> {
+  $$CachedItemsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get menuId => $composableBuilder(
+    column: $table.menuId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get imageUrl => $composableBuilder(
+    column: $table.imageUrl,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get sortOrder => $composableBuilder(
+    column: $table.sortOrder,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedItemsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $CachedItemsTable> {
+  $$CachedItemsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<int> get categoryId => $composableBuilder(
+    column: $table.categoryId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get menuId =>
+      $composableBuilder(column: $table.menuId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get description => $composableBuilder(
+    column: $table.description,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get imageUrl =>
+      $composableBuilder(column: $table.imageUrl, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<int> get sortOrder =>
+      $composableBuilder(column: $table.sortOrder, builder: (column) => column);
+}
+
+class $$CachedItemsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $CachedItemsTable,
+          CachedItem,
+          $$CachedItemsTableFilterComposer,
+          $$CachedItemsTableOrderingComposer,
+          $$CachedItemsTableAnnotationComposer,
+          $$CachedItemsTableCreateCompanionBuilder,
+          $$CachedItemsTableUpdateCompanionBuilder,
+          (
+            CachedItem,
+            BaseReferences<_$PosDatabase, $CachedItemsTable, CachedItem>,
+          ),
+          CachedItem,
+          PrefetchHooks Function()
+        > {
+  $$CachedItemsTableTableManager(_$PosDatabase db, $CachedItemsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedItemsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedItemsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedItemsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> categoryId = const Value.absent(),
+                Value<int?> menuId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> description = const Value.absent(),
+                Value<String?> imageUrl = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> sortOrder = const Value.absent(),
+              }) => CachedItemsCompanion(
+                id: id,
+                categoryId: categoryId,
+                menuId: menuId,
+                name: name,
+                description: description,
+                imageUrl: imageUrl,
+                payload: payload,
+                sortOrder: sortOrder,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<int?> categoryId = const Value.absent(),
+                Value<int?> menuId = const Value.absent(),
+                required String name,
+                Value<String?> description = const Value.absent(),
+                Value<String?> imageUrl = const Value.absent(),
+                required String payload,
+                Value<int> sortOrder = const Value.absent(),
+              }) => CachedItemsCompanion.insert(
+                id: id,
+                categoryId: categoryId,
+                menuId: menuId,
+                name: name,
+                description: description,
+                imageUrl: imageUrl,
+                payload: payload,
+                sortOrder: sortOrder,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$CachedItemsTable, CachedItem>(table),
+                  BaseReferences<_$PosDatabase, $CachedItemsTable, CachedItem>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedItemsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $CachedItemsTable,
+      CachedItem,
+      $$CachedItemsTableFilterComposer,
+      $$CachedItemsTableOrderingComposer,
+      $$CachedItemsTableAnnotationComposer,
+      $$CachedItemsTableCreateCompanionBuilder,
+      $$CachedItemsTableUpdateCompanionBuilder,
+      (
+        CachedItem,
+        BaseReferences<_$PosDatabase, $CachedItemsTable, CachedItem>,
+      ),
+      CachedItem,
+      PrefetchHooks Function()
+    >;
+typedef $$OutboxEntriesTableCreateCompanionBuilder =
+    OutboxEntriesCompanion Function({
+      Value<int> id,
+      required String uuid,
+      required String kind,
+      required String payload,
+      required DateTime createdAt,
+      Value<String> status,
+      Value<int> attempts,
+      Value<String?> lastError,
+      Value<String?> responseJson,
+      Value<int?> userId,
+    });
+typedef $$OutboxEntriesTableUpdateCompanionBuilder =
+    OutboxEntriesCompanion Function({
+      Value<int> id,
+      Value<String> uuid,
+      Value<String> kind,
+      Value<String> payload,
+      Value<DateTime> createdAt,
+      Value<String> status,
+      Value<int> attempts,
+      Value<String?> lastError,
+      Value<String?> responseJson,
+      Value<int?> userId,
+    });
+
+class $$OutboxEntriesTableFilterComposer
+    extends Composer<_$PosDatabase, $OutboxEntriesTable> {
+  $$OutboxEntriesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get responseJson => $composableBuilder(
+    column: $table.responseJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OutboxEntriesTableOrderingComposer
+    extends Composer<_$PosDatabase, $OutboxEntriesTable> {
+  $$OutboxEntriesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get attempts => $composableBuilder(
+    column: $table.attempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get responseJson => $composableBuilder(
+    column: $table.responseJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OutboxEntriesTableAnnotationComposer
+    extends Composer<_$PosDatabase, $OutboxEntriesTable> {
+  $$OutboxEntriesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get attempts =>
+      $composableBuilder(column: $table.attempts, builder: (column) => column);
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<String> get responseJson => $composableBuilder(
+    column: $table.responseJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+}
+
+class $$OutboxEntriesTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $OutboxEntriesTable,
+          OutboxEntry,
+          $$OutboxEntriesTableFilterComposer,
+          $$OutboxEntriesTableOrderingComposer,
+          $$OutboxEntriesTableAnnotationComposer,
+          $$OutboxEntriesTableCreateCompanionBuilder,
+          $$OutboxEntriesTableUpdateCompanionBuilder,
+          (
+            OutboxEntry,
+            BaseReferences<_$PosDatabase, $OutboxEntriesTable, OutboxEntry>,
+          ),
+          OutboxEntry,
+          PrefetchHooks Function()
+        > {
+  $$OutboxEntriesTableTableManager(_$PosDatabase db, $OutboxEntriesTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OutboxEntriesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OutboxEntriesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OutboxEntriesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> uuid = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> responseJson = const Value.absent(),
+                Value<int?> userId = const Value.absent(),
+              }) => OutboxEntriesCompanion(
+                id: id,
+                uuid: uuid,
+                kind: kind,
+                payload: payload,
+                createdAt: createdAt,
+                status: status,
+                attempts: attempts,
+                lastError: lastError,
+                responseJson: responseJson,
+                userId: userId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String uuid,
+                required String kind,
+                required String payload,
+                required DateTime createdAt,
+                Value<String> status = const Value.absent(),
+                Value<int> attempts = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<String?> responseJson = const Value.absent(),
+                Value<int?> userId = const Value.absent(),
+              }) => OutboxEntriesCompanion.insert(
+                id: id,
+                uuid: uuid,
+                kind: kind,
+                payload: payload,
+                createdAt: createdAt,
+                status: status,
+                attempts: attempts,
+                lastError: lastError,
+                responseJson: responseJson,
+                userId: userId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OutboxEntriesTable, OutboxEntry>(table),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $OutboxEntriesTable,
+                    OutboxEntry
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OutboxEntriesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $OutboxEntriesTable,
+      OutboxEntry,
+      $$OutboxEntriesTableFilterComposer,
+      $$OutboxEntriesTableOrderingComposer,
+      $$OutboxEntriesTableAnnotationComposer,
+      $$OutboxEntriesTableCreateCompanionBuilder,
+      $$OutboxEntriesTableUpdateCompanionBuilder,
+      (
+        OutboxEntry,
+        BaseReferences<_$PosDatabase, $OutboxEntriesTable, OutboxEntry>,
+      ),
+      OutboxEntry,
+      PrefetchHooks Function()
+    >;
+typedef $$OfflineOrdersTableCreateCompanionBuilder =
+    OfflineOrdersCompanion Function({
+      required String uuid,
+      required String payload,
+      Value<String?> paymentJson,
+      required DateTime createdAt,
+      required String tempNumber,
+      Value<String> status,
+      Value<int?> orderId,
+      Value<String?> realNumber,
+      Value<String?> lastError,
+      Value<int?> userId,
+      Value<String?> userName,
+      Value<int> rowid,
+    });
+typedef $$OfflineOrdersTableUpdateCompanionBuilder =
+    OfflineOrdersCompanion Function({
+      Value<String> uuid,
+      Value<String> payload,
+      Value<String?> paymentJson,
+      Value<DateTime> createdAt,
+      Value<String> tempNumber,
+      Value<String> status,
+      Value<int?> orderId,
+      Value<String?> realNumber,
+      Value<String?> lastError,
+      Value<int?> userId,
+      Value<String?> userName,
+      Value<int> rowid,
+    });
+
+class $$OfflineOrdersTableFilterComposer
+    extends Composer<_$PosDatabase, $OfflineOrdersTable> {
+  $$OfflineOrdersTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paymentJson => $composableBuilder(
+    column: $table.paymentJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get tempNumber => $composableBuilder(
+    column: $table.tempNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get realNumber => $composableBuilder(
+    column: $table.realNumber,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get userName => $composableBuilder(
+    column: $table.userName,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OfflineOrdersTableOrderingComposer
+    extends Composer<_$PosDatabase, $OfflineOrdersTable> {
+  $$OfflineOrdersTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get uuid => $composableBuilder(
+    column: $table.uuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paymentJson => $composableBuilder(
+    column: $table.paymentJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get createdAt => $composableBuilder(
+    column: $table.createdAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get tempNumber => $composableBuilder(
+    column: $table.tempNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get status => $composableBuilder(
+    column: $table.status,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get realNumber => $composableBuilder(
+    column: $table.realNumber,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get userName => $composableBuilder(
+    column: $table.userName,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OfflineOrdersTableAnnotationComposer
+    extends Composer<_$PosDatabase, $OfflineOrdersTable> {
+  $$OfflineOrdersTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get uuid =>
+      $composableBuilder(column: $table.uuid, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<String> get paymentJson => $composableBuilder(
+    column: $table.paymentJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<DateTime> get createdAt =>
+      $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<String> get tempNumber => $composableBuilder(
+    column: $table.tempNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get status =>
+      $composableBuilder(column: $table.status, builder: (column) => column);
+
+  GeneratedColumn<int> get orderId =>
+      $composableBuilder(column: $table.orderId, builder: (column) => column);
+
+  GeneratedColumn<String> get realNumber => $composableBuilder(
+    column: $table.realNumber,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<int> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get userName =>
+      $composableBuilder(column: $table.userName, builder: (column) => column);
+}
+
+class $$OfflineOrdersTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $OfflineOrdersTable,
+          OfflineOrder,
+          $$OfflineOrdersTableFilterComposer,
+          $$OfflineOrdersTableOrderingComposer,
+          $$OfflineOrdersTableAnnotationComposer,
+          $$OfflineOrdersTableCreateCompanionBuilder,
+          $$OfflineOrdersTableUpdateCompanionBuilder,
+          (
+            OfflineOrder,
+            BaseReferences<_$PosDatabase, $OfflineOrdersTable, OfflineOrder>,
+          ),
+          OfflineOrder,
+          PrefetchHooks Function()
+        > {
+  $$OfflineOrdersTableTableManager(_$PosDatabase db, $OfflineOrdersTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OfflineOrdersTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OfflineOrdersTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OfflineOrdersTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> uuid = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<String?> paymentJson = const Value.absent(),
+                Value<DateTime> createdAt = const Value.absent(),
+                Value<String> tempNumber = const Value.absent(),
+                Value<String> status = const Value.absent(),
+                Value<int?> orderId = const Value.absent(),
+                Value<String?> realNumber = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int?> userId = const Value.absent(),
+                Value<String?> userName = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OfflineOrdersCompanion(
+                uuid: uuid,
+                payload: payload,
+                paymentJson: paymentJson,
+                createdAt: createdAt,
+                tempNumber: tempNumber,
+                status: status,
+                orderId: orderId,
+                realNumber: realNumber,
+                lastError: lastError,
+                userId: userId,
+                userName: userName,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String uuid,
+                required String payload,
+                Value<String?> paymentJson = const Value.absent(),
+                required DateTime createdAt,
+                required String tempNumber,
+                Value<String> status = const Value.absent(),
+                Value<int?> orderId = const Value.absent(),
+                Value<String?> realNumber = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<int?> userId = const Value.absent(),
+                Value<String?> userName = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => OfflineOrdersCompanion.insert(
+                uuid: uuid,
+                payload: payload,
+                paymentJson: paymentJson,
+                createdAt: createdAt,
+                tempNumber: tempNumber,
+                status: status,
+                orderId: orderId,
+                realNumber: realNumber,
+                lastError: lastError,
+                userId: userId,
+                userName: userName,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OfflineOrdersTable, OfflineOrder>(table),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $OfflineOrdersTable,
+                    OfflineOrder
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OfflineOrdersTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $OfflineOrdersTable,
+      OfflineOrder,
+      $$OfflineOrdersTableFilterComposer,
+      $$OfflineOrdersTableOrderingComposer,
+      $$OfflineOrdersTableAnnotationComposer,
+      $$OfflineOrdersTableCreateCompanionBuilder,
+      $$OfflineOrdersTableUpdateCompanionBuilder,
+      (
+        OfflineOrder,
+        BaseReferences<_$PosDatabase, $OfflineOrdersTable, OfflineOrder>,
+      ),
+      OfflineOrder,
+      PrefetchHooks Function()
+    >;
+typedef $$AuditEventsTableCreateCompanionBuilder =
+    AuditEventsCompanion Function({
+      required String clientUuid,
+      required String action,
+      required DateTime happenedAt,
+      Value<int?> amountMinor,
+      Value<int?> orderId,
+      Value<int?> approvedBy,
+      Value<bool> needsReview,
+      Value<String?> details,
+      Value<bool> uploaded,
+      Value<int> rowid,
+    });
+typedef $$AuditEventsTableUpdateCompanionBuilder =
+    AuditEventsCompanion Function({
+      Value<String> clientUuid,
+      Value<String> action,
+      Value<DateTime> happenedAt,
+      Value<int?> amountMinor,
+      Value<int?> orderId,
+      Value<int?> approvedBy,
+      Value<bool> needsReview,
+      Value<String?> details,
+      Value<bool> uploaded,
+      Value<int> rowid,
+    });
+
+class $$AuditEventsTableFilterComposer
+    extends Composer<_$PosDatabase, $AuditEventsTable> {
+  $$AuditEventsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get clientUuid => $composableBuilder(
+    column: $table.clientUuid,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get happenedAt => $composableBuilder(
+    column: $table.happenedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get approvedBy => $composableBuilder(
+    column: $table.approvedBy,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get needsReview => $composableBuilder(
+    column: $table.needsReview,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get uploaded => $composableBuilder(
+    column: $table.uploaded,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$AuditEventsTableOrderingComposer
+    extends Composer<_$PosDatabase, $AuditEventsTable> {
+  $$AuditEventsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get clientUuid => $composableBuilder(
+    column: $table.clientUuid,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get action => $composableBuilder(
+    column: $table.action,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get happenedAt => $composableBuilder(
+    column: $table.happenedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get orderId => $composableBuilder(
+    column: $table.orderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get approvedBy => $composableBuilder(
+    column: $table.approvedBy,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get needsReview => $composableBuilder(
+    column: $table.needsReview,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get details => $composableBuilder(
+    column: $table.details,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get uploaded => $composableBuilder(
+    column: $table.uploaded,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$AuditEventsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $AuditEventsTable> {
+  $$AuditEventsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get clientUuid => $composableBuilder(
+    column: $table.clientUuid,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get action =>
+      $composableBuilder(column: $table.action, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get happenedAt => $composableBuilder(
+    column: $table.happenedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get amountMinor => $composableBuilder(
+    column: $table.amountMinor,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get orderId =>
+      $composableBuilder(column: $table.orderId, builder: (column) => column);
+
+  GeneratedColumn<int> get approvedBy => $composableBuilder(
+    column: $table.approvedBy,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get needsReview => $composableBuilder(
+    column: $table.needsReview,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get details =>
+      $composableBuilder(column: $table.details, builder: (column) => column);
+
+  GeneratedColumn<bool> get uploaded =>
+      $composableBuilder(column: $table.uploaded, builder: (column) => column);
+}
+
+class $$AuditEventsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $AuditEventsTable,
+          AuditEvent,
+          $$AuditEventsTableFilterComposer,
+          $$AuditEventsTableOrderingComposer,
+          $$AuditEventsTableAnnotationComposer,
+          $$AuditEventsTableCreateCompanionBuilder,
+          $$AuditEventsTableUpdateCompanionBuilder,
+          (
+            AuditEvent,
+            BaseReferences<_$PosDatabase, $AuditEventsTable, AuditEvent>,
+          ),
+          AuditEvent,
+          PrefetchHooks Function()
+        > {
+  $$AuditEventsTableTableManager(_$PosDatabase db, $AuditEventsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AuditEventsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AuditEventsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AuditEventsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> clientUuid = const Value.absent(),
+                Value<String> action = const Value.absent(),
+                Value<DateTime> happenedAt = const Value.absent(),
+                Value<int?> amountMinor = const Value.absent(),
+                Value<int?> orderId = const Value.absent(),
+                Value<int?> approvedBy = const Value.absent(),
+                Value<bool> needsReview = const Value.absent(),
+                Value<String?> details = const Value.absent(),
+                Value<bool> uploaded = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AuditEventsCompanion(
+                clientUuid: clientUuid,
+                action: action,
+                happenedAt: happenedAt,
+                amountMinor: amountMinor,
+                orderId: orderId,
+                approvedBy: approvedBy,
+                needsReview: needsReview,
+                details: details,
+                uploaded: uploaded,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String clientUuid,
+                required String action,
+                required DateTime happenedAt,
+                Value<int?> amountMinor = const Value.absent(),
+                Value<int?> orderId = const Value.absent(),
+                Value<int?> approvedBy = const Value.absent(),
+                Value<bool> needsReview = const Value.absent(),
+                Value<String?> details = const Value.absent(),
+                Value<bool> uploaded = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => AuditEventsCompanion.insert(
+                clientUuid: clientUuid,
+                action: action,
+                happenedAt: happenedAt,
+                amountMinor: amountMinor,
+                orderId: orderId,
+                approvedBy: approvedBy,
+                needsReview: needsReview,
+                details: details,
+                uploaded: uploaded,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AuditEventsTable, AuditEvent>(table),
+                  BaseReferences<_$PosDatabase, $AuditEventsTable, AuditEvent>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$AuditEventsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $AuditEventsTable,
+      AuditEvent,
+      $$AuditEventsTableFilterComposer,
+      $$AuditEventsTableOrderingComposer,
+      $$AuditEventsTableAnnotationComposer,
+      $$AuditEventsTableCreateCompanionBuilder,
+      $$AuditEventsTableUpdateCompanionBuilder,
+      (
+        AuditEvent,
+        BaseReferences<_$PosDatabase, $AuditEventsTable, AuditEvent>,
+      ),
+      AuditEvent,
+      PrefetchHooks Function()
+    >;
+typedef $$StaffCredentialsTableCreateCompanionBuilder =
+    StaffCredentialsCompanion Function({
+      Value<int> userId,
+      required String name,
+      required String token,
+      required String pinHash,
+      Value<int> failedAttempts,
+      Value<bool> locked,
+      required DateTime updatedAt,
+    });
+typedef $$StaffCredentialsTableUpdateCompanionBuilder =
+    StaffCredentialsCompanion Function({
+      Value<int> userId,
+      Value<String> name,
+      Value<String> token,
+      Value<String> pinHash,
+      Value<int> failedAttempts,
+      Value<bool> locked,
+      Value<DateTime> updatedAt,
+    });
+
+class $$StaffCredentialsTableFilterComposer
+    extends Composer<_$PosDatabase, $StaffCredentialsTable> {
+  $$StaffCredentialsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get token => $composableBuilder(
+    column: $table.token,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get pinHash => $composableBuilder(
+    column: $table.pinHash,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get failedAttempts => $composableBuilder(
+    column: $table.failedAttempts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get locked => $composableBuilder(
+    column: $table.locked,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$StaffCredentialsTableOrderingComposer
+    extends Composer<_$PosDatabase, $StaffCredentialsTable> {
+  $$StaffCredentialsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get userId => $composableBuilder(
+    column: $table.userId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get token => $composableBuilder(
+    column: $table.token,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get pinHash => $composableBuilder(
+    column: $table.pinHash,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get failedAttempts => $composableBuilder(
+    column: $table.failedAttempts,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get locked => $composableBuilder(
+    column: $table.locked,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$StaffCredentialsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $StaffCredentialsTable> {
+  $$StaffCredentialsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get userId =>
+      $composableBuilder(column: $table.userId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get token =>
+      $composableBuilder(column: $table.token, builder: (column) => column);
+
+  GeneratedColumn<String> get pinHash =>
+      $composableBuilder(column: $table.pinHash, builder: (column) => column);
+
+  GeneratedColumn<int> get failedAttempts => $composableBuilder(
+    column: $table.failedAttempts,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get locked =>
+      $composableBuilder(column: $table.locked, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$StaffCredentialsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $StaffCredentialsTable,
+          StaffCredential,
+          $$StaffCredentialsTableFilterComposer,
+          $$StaffCredentialsTableOrderingComposer,
+          $$StaffCredentialsTableAnnotationComposer,
+          $$StaffCredentialsTableCreateCompanionBuilder,
+          $$StaffCredentialsTableUpdateCompanionBuilder,
+          (
+            StaffCredential,
+            BaseReferences<
+              _$PosDatabase,
+              $StaffCredentialsTable,
+              StaffCredential
+            >,
+          ),
+          StaffCredential,
+          PrefetchHooks Function()
+        > {
+  $$StaffCredentialsTableTableManager(
+    _$PosDatabase db,
+    $StaffCredentialsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$StaffCredentialsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$StaffCredentialsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$StaffCredentialsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> userId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> token = const Value.absent(),
+                Value<String> pinHash = const Value.absent(),
+                Value<int> failedAttempts = const Value.absent(),
+                Value<bool> locked = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => StaffCredentialsCompanion(
+                userId: userId,
+                name: name,
+                token: token,
+                pinHash: pinHash,
+                failedAttempts: failedAttempts,
+                locked: locked,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> userId = const Value.absent(),
+                required String name,
+                required String token,
+                required String pinHash,
+                Value<int> failedAttempts = const Value.absent(),
+                Value<bool> locked = const Value.absent(),
+                required DateTime updatedAt,
+              }) => StaffCredentialsCompanion.insert(
+                userId: userId,
+                name: name,
+                token: token,
+                pinHash: pinHash,
+                failedAttempts: failedAttempts,
+                locked: locked,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$StaffCredentialsTable, StaffCredential>(table),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $StaffCredentialsTable,
+                    StaffCredential
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$StaffCredentialsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $StaffCredentialsTable,
+      StaffCredential,
+      $$StaffCredentialsTableFilterComposer,
+      $$StaffCredentialsTableOrderingComposer,
+      $$StaffCredentialsTableAnnotationComposer,
+      $$StaffCredentialsTableCreateCompanionBuilder,
+      $$StaffCredentialsTableUpdateCompanionBuilder,
+      (
+        StaffCredential,
+        BaseReferences<_$PosDatabase, $StaffCredentialsTable, StaffCredential>,
+      ),
+      StaffCredential,
+      PrefetchHooks Function()
+    >;
+typedef $$LicenseTokensTableCreateCompanionBuilder =
+    LicenseTokensCompanion Function({
+      Value<int> issuedAt,
+      required String token,
+      required String payload,
+      required int validUntil,
+      required String state,
+      required DateTime storedAt,
+    });
+typedef $$LicenseTokensTableUpdateCompanionBuilder =
+    LicenseTokensCompanion Function({
+      Value<int> issuedAt,
+      Value<String> token,
+      Value<String> payload,
+      Value<int> validUntil,
+      Value<String> state,
+      Value<DateTime> storedAt,
+    });
+
+class $$LicenseTokensTableFilterComposer
+    extends Composer<_$PosDatabase, $LicenseTokensTable> {
+  $$LicenseTokensTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get token => $composableBuilder(
+    column: $table.token,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get validUntil => $composableBuilder(
+    column: $table.validUntil,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get storedAt => $composableBuilder(
+    column: $table.storedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$LicenseTokensTableOrderingComposer
+    extends Composer<_$PosDatabase, $LicenseTokensTable> {
+  $$LicenseTokensTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get issuedAt => $composableBuilder(
+    column: $table.issuedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get token => $composableBuilder(
+    column: $table.token,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payload => $composableBuilder(
+    column: $table.payload,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get validUntil => $composableBuilder(
+    column: $table.validUntil,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get state => $composableBuilder(
+    column: $table.state,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get storedAt => $composableBuilder(
+    column: $table.storedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$LicenseTokensTableAnnotationComposer
+    extends Composer<_$PosDatabase, $LicenseTokensTable> {
+  $$LicenseTokensTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get issuedAt =>
+      $composableBuilder(column: $table.issuedAt, builder: (column) => column);
+
+  GeneratedColumn<String> get token =>
+      $composableBuilder(column: $table.token, builder: (column) => column);
+
+  GeneratedColumn<String> get payload =>
+      $composableBuilder(column: $table.payload, builder: (column) => column);
+
+  GeneratedColumn<int> get validUntil => $composableBuilder(
+    column: $table.validUntil,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get state =>
+      $composableBuilder(column: $table.state, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get storedAt =>
+      $composableBuilder(column: $table.storedAt, builder: (column) => column);
+}
+
+class $$LicenseTokensTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $LicenseTokensTable,
+          LicenseToken,
+          $$LicenseTokensTableFilterComposer,
+          $$LicenseTokensTableOrderingComposer,
+          $$LicenseTokensTableAnnotationComposer,
+          $$LicenseTokensTableCreateCompanionBuilder,
+          $$LicenseTokensTableUpdateCompanionBuilder,
+          (
+            LicenseToken,
+            BaseReferences<_$PosDatabase, $LicenseTokensTable, LicenseToken>,
+          ),
+          LicenseToken,
+          PrefetchHooks Function()
+        > {
+  $$LicenseTokensTableTableManager(_$PosDatabase db, $LicenseTokensTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$LicenseTokensTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$LicenseTokensTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$LicenseTokensTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> issuedAt = const Value.absent(),
+                Value<String> token = const Value.absent(),
+                Value<String> payload = const Value.absent(),
+                Value<int> validUntil = const Value.absent(),
+                Value<String> state = const Value.absent(),
+                Value<DateTime> storedAt = const Value.absent(),
+              }) => LicenseTokensCompanion(
+                issuedAt: issuedAt,
+                token: token,
+                payload: payload,
+                validUntil: validUntil,
+                state: state,
+                storedAt: storedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> issuedAt = const Value.absent(),
+                required String token,
+                required String payload,
+                required int validUntil,
+                required String state,
+                required DateTime storedAt,
+              }) => LicenseTokensCompanion.insert(
+                issuedAt: issuedAt,
+                token: token,
+                payload: payload,
+                validUntil: validUntil,
+                state: state,
+                storedAt: storedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$LicenseTokensTable, LicenseToken>(table),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $LicenseTokensTable,
+                    LicenseToken
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$LicenseTokensTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $LicenseTokensTable,
+      LicenseToken,
+      $$LicenseTokensTableFilterComposer,
+      $$LicenseTokensTableOrderingComposer,
+      $$LicenseTokensTableAnnotationComposer,
+      $$LicenseTokensTableCreateCompanionBuilder,
+      $$LicenseTokensTableUpdateCompanionBuilder,
+      (
+        LicenseToken,
+        BaseReferences<_$PosDatabase, $LicenseTokensTable, LicenseToken>,
+      ),
+      LicenseToken,
+      PrefetchHooks Function()
+    >;
+
+class $PosDatabaseManager {
+  final _$PosDatabase _db;
+  $PosDatabaseManager(this._db);
+  $$KvEntriesTableTableManager get kvEntries =>
+      $$KvEntriesTableTableManager(_db, _db.kvEntries);
+  $$CachedMenusTableTableManager get cachedMenus =>
+      $$CachedMenusTableTableManager(_db, _db.cachedMenus);
+  $$CachedCategoriesTableTableManager get cachedCategories =>
+      $$CachedCategoriesTableTableManager(_db, _db.cachedCategories);
+  $$CachedItemsTableTableManager get cachedItems =>
+      $$CachedItemsTableTableManager(_db, _db.cachedItems);
+  $$OutboxEntriesTableTableManager get outboxEntries =>
+      $$OutboxEntriesTableTableManager(_db, _db.outboxEntries);
+  $$OfflineOrdersTableTableManager get offlineOrders =>
+      $$OfflineOrdersTableTableManager(_db, _db.offlineOrders);
+  $$AuditEventsTableTableManager get auditEvents =>
+      $$AuditEventsTableTableManager(_db, _db.auditEvents);
+  $$StaffCredentialsTableTableManager get staffCredentials =>
+      $$StaffCredentialsTableTableManager(_db, _db.staffCredentials);
+  $$LicenseTokensTableTableManager get licenseTokens =>
+      $$LicenseTokensTableTableManager(_db, _db.licenseTokens);
+}

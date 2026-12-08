@@ -11,8 +11,12 @@ install:
       # The Visual Studio 2022 image already ships a Flutter SDK in C:\flutter, so the
       # clone below fails with "destination path already exists" unless it is cleared.
       if (Test-Path C:\flutter) { Remove-Item C:\flutter -Recurse -Force }
+      # git writes clone progress to stderr, and AppVeyor fails a command that writes
+      # to stderr, so git's stderr is folded into stdout.
+      $env:GIT_REDIRECT_STDERR = "2>&1"
       git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git C:\flutter
       if ($LASTEXITCODE -ne 0) { throw "flutter clone failed" }
+      $env:GIT_REDIRECT_STDERR = $null
   - set PATH=C:\flutter\bin;%PATH%
   - flutter --version
   - flutter config --no-analytics

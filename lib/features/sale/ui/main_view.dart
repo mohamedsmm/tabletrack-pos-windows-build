@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/arabic_date.dart';
 import '../../../core/money.dart';
@@ -19,7 +22,7 @@ class MainView extends StatelessWidget {
     required this.onAddItem,
     required this.onIncrement,
     required this.onDecrement,
-    required this.onRemove,
+    required this.onClear,
     required this.onOrderType,
     required this.onPax,
     required this.onDiscount,
@@ -39,7 +42,7 @@ class MainView extends StatelessWidget {
   final ValueChanged<MenuItem> onAddItem;
   final ValueChanged<String> onIncrement;
   final ValueChanged<String> onDecrement;
-  final ValueChanged<String> onRemove;
+  final VoidCallback onClear;
   final ValueChanged<OrderType> onOrderType;
   final ValueChanged<int> onPax;
   final VoidCallback onDiscount;
@@ -56,12 +59,26 @@ class MainView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final date = now ?? DateTime.now();
-    return Row(
-      children: [
-        SizedBox(width: 360, child: _cartPanel(context, p)),
-        const SizedBox(width: 12),
-        Expanded(child: _itemsPanel(context, p, date)),
-      ],
+    final canPay = state.cart.isNotEmpty && !state.submitting;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.f9): () {
+          if (canPay) onPay();
+        },
+        const SingleActivator(LogicalKeyboardKey.f8): () {
+          if (canPay) onSendToKitchen();
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        child: Row(
+          children: [
+            SizedBox(width: 360, child: _cartPanel(context, p)),
+            const SizedBox(width: 12),
+            Expanded(child: _itemsPanel(context, p, date)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -87,19 +104,7 @@ class MainView extends StatelessWidget {
                   ],
                 ),
               ),
-              if (state.cart.isNotEmpty)
-                IconButton(
-                  onPressed: onHold,
-                  icon: Icon(Icons.delete_outline, size: 18, color: p.t4),
-                  style: IconButton.styleFrom(
-                    backgroundColor: p.card,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    minimumSize: const Size(34, 34),
-                    padding: EdgeInsets.zero,
-                  ),
-                ),
+              if (state.cart.isNotEmpty) _ClearCartButton(onClear: onClear),
             ],
           ),
           const SizedBox(height: 14),
@@ -168,16 +173,10 @@ class MainView extends StatelessWidget {
           Expanded(
             child: state.cart.isEmpty
                 ? const EmptyState(message: 'السلة فارغة. اختر صنفًا من القائمة.')
-                : ListView.separated(
-                    padding: EdgeInsets.zero,
-                    itemCount: state.cart.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) => _CartRow(
-                      line: state.cart[index],
-                      onIncrement: () => onIncrement(state.cart[index].lineId),
-                      onDecrement: () => onDecrement(state.cart[index].lineId),
-                      onRemove: () => onRemove(state.cart[index].lineId),
-                    ),
+                : _CartList(
+                    cart: state.cart,
+                    onIncrement: onIncrement,
+                    onDecrement: onDecrement,
                   ),
           ),
           const SizedBox(height: 10),
@@ -212,10 +211,21 @@ class MainView extends StatelessWidget {
                   children: [
                     Text('الإجمالي', style: T.label.copyWith(color: p.t1)),
                     const Spacer(),
-                    MoneyText(
-                      totals.total,
-                      style: T.moneyBig.copyWith(fontSize: 26),
-                      symbol: true,
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween(begin: 0.92, end: 1.0).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: MoneyText(
+                        totals.total,
+                        key: ValueKey(totals.total.minor),
+                        style: T.moneyBig.copyWith(fontSize: 26),
+                        symbol: true,
+                      ),
                     ),
                   ],
                 ),
@@ -254,13 +264,21 @@ class MainView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          PrimaryButton(
-            label: state.submitting ? 'جارٍ الحفظ…' : 'الدفع',
-            iconTrailing: Icons.arrow_forward,
-            height: 62,
-            expand: true,
-            enabled: state.cart.isNotEmpty && !state.submitting,
-            onTap: onPay,
+          Tooltip(
+            message: 'اختصار الدفع: F9 · إلى المطبخ: F8',
+            waitDuration: const Duration(milliseconds: 600),
+            child: PrimaryButton(
+              label: state.submitting
+                  ? 'جارٍ الحفظ…'
+                  : state.cart.isEmpty
+                      ? 'الدفع'
+                      : 'الدفع · ${totals.total.format()} ج.م',
+              iconTrailing: Icons.arrow_forward,
+              height: 62,
+              expand: true,
+              enabled: state.cart.isNotEmpty && !state.submitting,
+              onTap: onPay,
+            ),
           ),
         ],
       ),
@@ -306,11 +324,6 @@ class MainView extends StatelessWidget {
                 dot: true,
                 height: 30,
               ),
-              if (online) ...[
-                const SizedBox(width: 8),
-                Text('آخر مزامنة منذ دقيقة',
-                    style: T.tiny.copyWith(color: p.t5, fontSize: 10.5)),
-              ],
             ],
           ),
           const SizedBox(height: 12),
@@ -359,8 +372,9 @@ class MainView extends StatelessWidget {
                     ? const EmptyState(message: 'لا توجد أصناف مطابقة.')
                     : GridView.builder(
                         padding: EdgeInsets.zero,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
+                        // Cards keep their size; a wider window shows more of them.
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 200,
                           mainAxisSpacing: 10,
                           crossAxisSpacing: 10,
                           childAspectRatio: 0.92,
@@ -440,7 +454,22 @@ class _ItemCard extends StatelessWidget {
                         )
                       : ClipRRect(
                           borderRadius: BorderRadius.circular(14),
-                          child: Image.network(item.imageUrl!, fit: BoxFit.cover),
+                          child: Image.network(
+                            item.imageUrl!,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: double.infinity,
+                            frameBuilder: (context, child, frame, synchronous) => AnimatedOpacity(
+                              opacity: synchronous || frame != null ? 1 : 0,
+                              duration: const Duration(milliseconds: 250),
+                              child: child,
+                            ),
+                            errorBuilder: (context, error, stack) => Icon(
+                              _iconFor(item.name),
+                              size: 26,
+                              color: Palette.accent,
+                            ),
+                          ),
                         ),
                 ),
               ),
@@ -481,21 +510,29 @@ class _ItemCard extends StatelessWidget {
                   ],
                 ),
                 const Spacer(),
-                Container(
-                  width: 26,
-                  height: 26,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: quantity > 0 ? Palette.accent : p.w06,
-                    shape: BoxShape.circle,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+                    child: child,
                   ),
-                  child: quantity > 0
-                      ? Num('×$quantity',
-                          style: T.tiny.copyWith(
-                              color: const Color(0xFF0A0A0B),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700))
-                      : Icon(Icons.add, size: 16, color: p.t2),
+                  child: Container(
+                    key: ValueKey(quantity),
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: quantity > 0 ? Palette.accent : p.w06,
+                      shape: BoxShape.circle,
+                    ),
+                    child: quantity > 0
+                        ? Num('×$quantity',
+                            style: T.tiny.copyWith(
+                                color: const Color(0xFF0A0A0B),
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700))
+                        : Icon(Icons.add, size: 16, color: p.t2),
+                  ),
                 ),
               ],
             ),
@@ -506,18 +543,145 @@ class _ItemCard extends StatelessWidget {
   }
 }
 
+class _ClearCartButton extends StatefulWidget {
+  const _ClearCartButton({required this.onClear});
+
+  final VoidCallback onClear;
+
+  @override
+  State<_ClearCartButton> createState() => _ClearCartButtonState();
+}
+
+// A second tap within a few seconds confirms, so a stray click never wipes a long order.
+class _ClearCartButtonState extends State<_ClearCartButton> {
+  Timer? _armed;
+
+  @override
+  void dispose() {
+    _armed?.cancel();
+    super.dispose();
+  }
+
+  void _tap() {
+    if (_armed != null) {
+      _armed!.cancel();
+      setState(() => _armed = null);
+      widget.onClear();
+      return;
+    }
+    setState(() => _armed = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _armed = null);
+    }));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final armed = _armed != null;
+    return Tappable(
+      onTap: _tap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: 34,
+        padding: EdgeInsets.symmetric(horizontal: armed ? 10 : 8),
+        decoration: BoxDecoration(
+          color: armed ? p.bad.withValues(alpha: 0.15) : p.card,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.delete_outline, size: 18, color: armed ? p.bad : p.t4),
+            if (armed) ...[
+              const SizedBox(width: 4),
+              Text('اضغط مرة أخرى للمسح', style: T.tiny.copyWith(color: p.bad, fontSize: 11)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CartList extends StatefulWidget {
+  const _CartList({
+    required this.cart,
+    required this.onIncrement,
+    required this.onDecrement,
+  });
+
+  final List<CartLine> cart;
+  final ValueChanged<String> onIncrement;
+  final ValueChanged<String> onDecrement;
+
+  @override
+  State<_CartList> createState() => _CartListState();
+}
+
+class _CartListState extends State<_CartList> {
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(_CartList old) {
+    super.didUpdateWidget(old);
+    // A new line lands at the bottom; bring it into view.
+    if (widget.cart.length > old.cart.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_scroll.hasClients) return;
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      controller: _scroll,
+      padding: EdgeInsets.zero,
+      itemCount: widget.cart.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final line = widget.cart[index];
+        return TweenAnimationBuilder<double>(
+          key: ValueKey(line.lineId),
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) => Opacity(
+            opacity: value,
+            child: Transform.translate(offset: Offset(0, 10 * (1 - value)), child: child),
+          ),
+          child: _CartRow(
+            line: line,
+            onIncrement: () => widget.onIncrement(line.lineId),
+            onDecrement: () => widget.onDecrement(line.lineId),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _CartRow extends StatelessWidget {
   const _CartRow({
     required this.line,
     required this.onIncrement,
     required this.onDecrement,
-    required this.onRemove,
   });
 
   final CartLine line;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
-  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {

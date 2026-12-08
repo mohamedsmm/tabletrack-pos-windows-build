@@ -38,7 +38,7 @@ class MainScreen extends ConsumerWidget {
         controller.increment(line);
       },
       onDecrement: controller.decrement,
-      onRemove: controller.removeLine,
+      onClear: controller.emptyCart,
       onOrderType: controller.setOrderType,
       onPax: controller.setPax,
       onDiscount: () => _openDiscount(context, ref),

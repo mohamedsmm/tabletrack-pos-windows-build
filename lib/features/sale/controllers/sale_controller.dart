@@ -286,10 +286,6 @@ class SaleController extends Notifier<SaleState> {
     state = state.copyWith(cart: next);
   }
 
-  void removeLine(String lineId) => state = state.copyWith(
-    cart: [...state.cart.where((l) => l.lineId != lineId)],
-  );
-
   void setLineNote(String lineId, String note) {
     state = state.copyWith(
       cart: [
@@ -298,6 +294,13 @@ class SaleController extends Notifier<SaleState> {
       ],
     );
   }
+
+  // Empties the lines only; the table, order type and customer stay for the next try.
+  void emptyCart() => state = state.copyWith(
+    cart: const [],
+    discount: Money.zero,
+    clearMessages: true,
+  );
 
   void clearCart() => state = state.copyWith(
     cart: const [],

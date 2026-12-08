@@ -227,7 +227,7 @@ class _PreviewApp extends StatelessWidget {
             onAddItem: (_) {},
             onIncrement: (_) {},
             onDecrement: (_) {},
-            onRemove: (_) {},
+            onClear: () {},
             onOrderType: (_) {},
             onPax: (_) {},
             onDiscount: () {},

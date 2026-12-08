@@ -2,33 +2,65 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/json.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/ui/admin_dialogs.dart';
 import '../../../core/ui/widgets.dart';
+import '../data/staff_repository.dart';
 import '../domain/models.dart';
 
-final staffProvider = FutureProvider.autoDispose<List<StaffMember>>((ref) async {
-  final services = ref.read(servicesProvider);
-  final data = await services.api.get('/staff');
-  return asMapList(data).map(StaffMember.fromJson).toList();
-});
+final staffProvider = FutureProvider.autoDispose<List<StaffMember>>(
+  (ref) => StaffRepository(ref.read(servicesProvider).api).members(),
+);
+
+final staffRolesProvider = FutureProvider.autoDispose<List<StaffRole>>(
+  (ref) => StaffRepository(ref.read(servicesProvider).api).roles(),
+);
 
 class StaffScreen extends ConsumerWidget {
   const StaffScreen({super.key});
 
-  static const _roles = ['كاشير', 'ويتر', 'مدير فرع', 'مطبخ'];
-  static const _rows = <String>[];
-  static const _matrix = <String, List<String>>{};
+  Future<void> _edit(BuildContext context, WidgetRef ref, [StaffMember? member]) async {
+    final roles = ref.read(staffRolesProvider).value ?? const <StaffRole>[];
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (context) => _StaffDialog(member: member, roles: roles),
+    );
+    if (saved != true) return;
+    ref.read(noticeProvider.notifier).show('تم حفظ الموظف.', isSuccess: true);
+    ref.invalidate(staffProvider);
+    ref.invalidate(staffRolesProvider);
+  }
+
+  Future<void> _delete(BuildContext context, WidgetRef ref, StaffMember member) async {
+    final confirmed = await askConfirm(
+      context,
+      title: 'حذف ${member.name}',
+      message: 'لن يتمكن الموظف من الدخول إلى البرنامج بعد الحذف.',
+    );
+    if (!confirmed) return;
+    final notice = ref.read(noticeProvider.notifier);
+    try {
+      await StaffRepository(ref.read(servicesProvider).api).delete(member.id);
+      notice.show('تم حذف الموظف.', isSuccess: true);
+    } on ApiException catch (error) {
+      notice.show(error.displayMessage, isError: true);
+    }
+    ref.invalidate(staffProvider);
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final staff = ref.watch(staffProvider);
     final p = Palette.of(context);
-    final members = staff.value ?? const <StaffMember>[];
+    final session = ref.watch(sessionProvider);
+    final staff = ref.watch(staffProvider);
+    final roles = ref.watch(staffRolesProvider);
+    final canCreate = session.can('Create Staff Member');
+    final canUpdate = session.can('Update Staff Member');
+    final canDelete = session.can('Delete Staff Member');
     return Row(
       children: [
-        SizedBox(
-          width: 340,
+        Expanded(
           child: Panel(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -37,154 +69,111 @@ class StaffScreen extends ConsumerWidget {
                 Row(
                   children: [
                     Text('الموظفين', style: T.h1.copyWith(color: p.t1)),
+                    const SizedBox(width: 8),
+                    Text('${staff.value?.length ?? 0}', style: T.small.copyWith(color: p.t4)),
                     const Spacer(),
-                    Text('${members.length}', style: T.small.copyWith(color: p.t4)),
+                    if (canCreate)
+                      SoftButton(
+                        label: 'موظف جديد',
+                        icon: Icons.add,
+                        height: 40,
+                        onTap: () => _edit(context, ref),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 10),
                 Expanded(
-                  child: members.isEmpty
-                      ? const EmptyState(message: 'لا يوجد موظفون.')
-                      : ListView.separated(
-                          itemCount: members.length,
-                          separatorBuilder: (context, index) => const SizedBox(height: 6),
-                          itemBuilder: (context, index) {
-                            final member = members[index];
-                            return CardBox(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                              child: Row(
-                                children: [
-                                  Avatar(initial: member.initial, size: 36),
-                                  const SizedBox(width: 10),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment: CrossAxisAlignment.start,
-                                      children: [
-                                        Text(member.name,
-                                            style: T.small.copyWith(color: p.t1)),
-                                        Text(
-                                          '${member.role ?? 'موظف'} · ${member.hasPin ? 'رقم سري ✓' : 'مفيش رقم سري'}',
-                                          style: T.tiny.copyWith(
-                                              fontSize: 10.5),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                ),
-                Text(
-                  'الموظفين والأدوار تُضاف من لوحة التحكم، وتنزل للجهاز تلقائيًا. الرقم السري لكل موظف يُضبط من شاشة الدخول.',
-                  style: T.tiny.copyWith(color: p.t5, fontSize: 10.5, height: 1.6),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Panel(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Text('الموظفين والصلاحيات',
-                        style: T.h1.copyWith(color: p.t1)),
-                    const Spacer(),
-                    const StatusPill(label: 'مسموح', tone: PillTone.good),
-                    const SizedBox(width: 6),
-                    const StatusPill(label: 'بموافقة مدير', tone: PillTone.warn),
-                    const SizedBox(width: 6),
-                    const StatusPill(label: 'ممنوع', tone: PillTone.neutral),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text('الصلاحيات تُدار من لوحة التحكم، وهذا عرض لما يفعله كل دور على هذا الجهاز.',
-                    style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: _rows.isEmpty
-                      ? const _PermsPending()
-                      : CardBox(
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Expanded(
-                              flex: 3,
-                              child: Text('الإجراء',
-                                  style: T.tiny.copyWith(color: p.t4)),
-                            ),
-                            for (final role in _roles)
-                              Expanded(
-                                child: Center(
-                                  child: Text(role,
-                                      style: T.tiny.copyWith(color: p.t4)),
-                                ),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        Expanded(
-                          child: ListView.separated(
-                            itemCount: _rows.length,
-                            separatorBuilder: (context, index) => const Divider(height: 1),
+                  child: staff.when(
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (error, _) => EmptyState(message: 'تعذّر تحميل الموظفين: $error'),
+                    data: (members) => members.isEmpty
+                        ? const EmptyState(message: 'لا يوجد موظفون.')
+                        : ListView.separated(
+                            itemCount: members.length,
+                            separatorBuilder: (context, index) => const SizedBox(height: 6),
                             itemBuilder: (context, index) {
-                              final row = _rows[index];
-                              final cells = _matrix[row] ?? const ['ممنوع', 'ممنوع', 'ممنوع', 'ممنوع'];
-                              return Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 6),
+                              final member = members[index];
+                              return CardBox(
+                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                                 child: Row(
                                   children: [
+                                    Avatar(initial: member.initial, size: 36),
+                                    const SizedBox(width: 10),
                                     Expanded(
-                                      flex: 3,
-                                      child: Text(row,
-                                          style: T.small.copyWith(
-                                              color: p.t2, fontSize: 12.5)),
-                                    ),
-                                    for (final cell in cells)
-                                      Expanded(
-                                        child: Center(
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                                horizontal: 8, vertical: 5),
-                                            decoration: BoxDecoration(
-                                              color: switch (cell) {
-                                                'مسموح' => p.good.withValues(alpha: 0.12),
-                                                'بموافقة مدير' =>
-                                                  const Color(0xFFF59E0B).withValues(alpha: 0.16),
-                                                _ => p.w05,
-                                              },
-                                              borderRadius: BorderRadius.circular(9),
-                                            ),
-                                            child: Text(
-                                              cell,
-                                              style: T.tiny.copyWith(
-                                                fontSize: 10.5,
-                                                color: switch (cell) {
-                                                  'مسموح' => p.good,
-                                                  'بموافقة مدير' => const Color(0xFFB45309),
-                                                  _ => p.t4,
-                                                },
-                                              ),
-                                            ),
+                                      child: Column(
+                                        crossAxisAlignment: CrossAxisAlignment.start,
+                                        children: [
+                                          Text(member.name, style: T.small.copyWith(color: p.t1)),
+                                          Text(
+                                            '${member.role ?? 'موظف'} · ${member.email ?? ''}',
+                                            style: T.tiny.copyWith(fontSize: 10.5),
                                           ),
-                                        ),
+                                        ],
+                                      ),
+                                    ),
+                                    StatusPill(
+                                      label: member.hasPin ? 'رقم سري مضبوط' : 'بدون رقم سري',
+                                      tone: member.hasPin ? PillTone.good : PillTone.neutral,
+                                    ),
+                                    if (canUpdate)
+                                      IconButton(
+                                        icon: Icon(Icons.edit_outlined, size: 18, color: p.t3),
+                                        onPressed: () => _edit(context, ref, member),
+                                      ),
+                                    if (canDelete)
+                                      IconButton(
+                                        icon: Icon(Icons.delete_outline, size: 18, color: p.t3),
+                                        onPressed: () => _delete(context, ref, member),
                                       ),
                                   ],
                                 ),
                               );
                             },
                           ),
-                        ),
-                      ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 360,
+          child: Panel(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text('الأدوار', style: T.h1.copyWith(color: p.t1)),
+                const SizedBox(height: 4),
+                Text(
+                  'صلاحيات كل دور تُعدّل من لوحة التحكم، وتسري هنا عند الدخول التالي.',
+                  style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+                ),
+                const SizedBox(height: 10),
+                Expanded(
+                  child: roles.when(
+                    loading: () => const Center(child: CircularProgressIndicator()),
+                    error: (error, _) => EmptyState(message: 'تعذّر تحميل الأدوار: $error'),
+                    data: (list) => ListView.separated(
+                      itemCount: list.length,
+                      separatorBuilder: (context, index) => const SizedBox(height: 6),
+                      itemBuilder: (context, index) {
+                        final role = list[index];
+                        return CardBox(
+                          padding: const EdgeInsets.all(12),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(role.name, style: T.small.copyWith(color: p.t1)),
+                              Text(
+                                '${role.usersCount} موظف · ${role.permissions.length} صلاحية',
+                                style: T.tiny.copyWith(color: p.t4, fontSize: 10.5),
+                              ),
+                            ],
+                          ),
+                        );
+                      },
                     ),
                   ),
                 ),
@@ -197,31 +186,146 @@ class StaffScreen extends ConsumerWidget {
   }
 }
 
-class _PermsPending extends StatelessWidget {
-  const _PermsPending();
+class _StaffDialog extends ConsumerStatefulWidget {
+  const _StaffDialog({this.member, required this.roles});
+
+  final StaffMember? member;
+  final List<StaffRole> roles;
+
+  @override
+  ConsumerState<_StaffDialog> createState() => _StaffDialogState();
+}
+
+class _StaffDialogState extends ConsumerState<_StaffDialog> {
+  late final _name = TextEditingController(text: widget.member?.name ?? '');
+  late final _email = TextEditingController(text: widget.member?.email ?? '');
+  late final _phone = TextEditingController(text: widget.member?.phone ?? '');
+  final _password = TextEditingController();
+  final _pin = TextEditingController();
+  late int? _roleId = widget.member?.roleId;
+  bool _saving = false;
+  String? _error;
+
+  bool get _isNew => widget.member == null;
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _email.dispose();
+    _phone.dispose();
+    _password.dispose();
+    _pin.dispose();
+    super.dispose();
+  }
+
+  String? _validate() {
+    if (_name.text.trim().isEmpty || _email.text.trim().isEmpty) return 'الاسم والبريد مطلوبان.';
+    if (_roleId == null) return 'اختر الدور.';
+    final password = _password.text;
+    if ((_isNew || password.isNotEmpty) && password.length < 8) {
+      return 'كلمة المرور 8 أحرف على الأقل.';
+    }
+    final pin = _pin.text.trim();
+    if (pin.isNotEmpty && !RegExp(r'^\d{4,6}$').hasMatch(pin)) return 'الرقم السري من 4 إلى 6 أرقام.';
+    return null;
+  }
+
+  Future<void> _submit() async {
+    final invalid = _validate();
+    if (invalid != null) {
+      setState(() => _error = invalid);
+      return;
+    }
+    final member = widget.member;
+    final body = <String, dynamic>{
+      'name': _name.text.trim(),
+      'email': _email.text.trim(),
+      if (_phone.text.trim().isNotEmpty) 'phone_number': _phone.text.trim(),
+      if (_password.text.isNotEmpty) 'password': _password.text,
+      if (_pin.text.trim().isNotEmpty) 'pos_pin': _pin.text.trim(),
+      // The server refuses a role change on your own account, even to the same role.
+      if (member == null || _roleId != member.roleId) 'role_id': _roleId,
+    };
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    try {
+      await StaffRepository(ref.read(servicesProvider).api).save(member?.id, body);
+      if (mounted) Navigator.of(context).pop(true);
+    } on ApiException catch (error) {
+      setState(() {
+        _saving = false;
+        _error = error.displayMessage;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(24),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(Icons.lock_clock_outlined, size: 34, color: p.t4),
+    return AdminDialog(
+      title: _isNew ? 'موظف جديد' : 'تعديل ${widget.member!.name}',
+      actionLabel: _saving ? 'جارٍ الحفظ…' : 'حفظ',
+      onAction: _saving ? null : _submit,
+      width: 480,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PosField(label: 'الاسم', controller: _name),
+          const SizedBox(height: 10),
+          PosField(label: 'البريد الإلكتروني', controller: _email, latin: true),
+          const SizedBox(height: 10),
+          PosField(
+            label: 'الهاتف (اختياري)',
+            controller: _phone,
+            latin: true,
+            keyboardType: TextInputType.phone,
+          ),
+          const SizedBox(height: 10),
+          PosField(
+            label: _isNew ? 'كلمة المرور' : 'كلمة مرور جديدة (اتركها فارغة لعدم التغيير)',
+            controller: _password,
+            obscure: true,
+            latin: true,
+          ),
+          const SizedBox(height: 10),
+          PosField(
+            label: widget.member?.hasPin ?? false
+                ? 'رقم سري جديد للكاشير (اختياري)'
+                : 'الرقم السري للكاشير (4 إلى 6 أرقام)',
+            controller: _pin,
+            obscure: true,
+            keyboardType: TextInputType.number,
+          ),
+          const SizedBox(height: 12),
+          Text('الدور', style: T.small.copyWith(color: p.t4)),
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              for (final role in widget.roles)
+                SoftButton(
+                  label: role.name,
+                  height: 38,
+                  fontSize: 12.5,
+                  active: role.id == _roleId,
+                  onTap: () => setState(() => _roleId = role.id),
+                ),
+            ],
+          ),
+          if (_error != null) ...[
             const SizedBox(height: 10),
-            Text('مصفوفة الصلاحيات قيد التطوير',
-                style: T.h3.copyWith(color: p.t2), textAlign: TextAlign.center),
-            const SizedBox(height: 6),
-            Text(
-              'محتاجة من السيرفر قائمة الأدوار والصلاحيات لكل دور. لحد ما توصل، مفيش مصفوفة بتتعرض هنا بدل ما تتعرض صلاحيات مش حقيقية.',
-              style: T.small.copyWith(color: p.t4, height: 1.7),
-              textAlign: TextAlign.center,
-            ),
+            Text(_error!, style: T.small.copyWith(color: const Color(0xFFC7401F))),
           ],
-        ),
+        ],
       ),
     );
   }
 }
+
+// SUMMARY
+// Staff page for managers: lists staff with their role and PIN state, adds,
+// edits and deletes them (name, email, phone, password, role, POS PIN), and
+// shows each role with its member and permission counts.

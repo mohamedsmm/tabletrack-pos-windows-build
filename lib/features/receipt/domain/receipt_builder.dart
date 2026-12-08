@@ -13,12 +13,18 @@ class ReceiptBuilder {
     this.branchName,
     this.taxNumber,
     this.deviceName,
+    this.showCustomer = true,
+    this.showTable = true,
+    this.showPayments = true,
   });
 
   final String? restaurantName;
   final String? branchName;
   final String? taxNumber;
   final String? deviceName;
+  final bool showCustomer;
+  final bool showTable;
+  final bool showPayments;
 
   ReceiptDocument customerReceipt(PosOrder order, PrinterSettings settings) {
     final width = settings.paper.columns;
@@ -35,10 +41,12 @@ class ReceiptBuilder {
       ReceiptLine.dividerLine,
       ReceiptLine(row('رقم الطلب', '#${order.orderNumber}')),
       ReceiptLine(row('النوع', _orderType(order))),
+      if (showTable && (order.tableName ?? '').isNotEmpty)
+        ReceiptLine(row('الطاولة', order.tableName!)),
       if ((order.cashierName ?? '').isNotEmpty)
         ReceiptLine(row('الكاشير', order.cashierName!)),
       if (order.createdAt != null) ReceiptLine(row('التاريخ', _stamp(order.createdAt!))),
-      if ((order.customerName ?? '').isNotEmpty)
+      if (showCustomer && (order.customerName ?? '').isNotEmpty)
         ReceiptLine(row('العميل', order.customerName!)),
       ReceiptLine.dividerLine,
       ReceiptLine(
@@ -56,7 +64,7 @@ class ReceiptBuilder {
         ReceiptLine(row('لا توجد أصناف مسجلة', '')),
       ReceiptLine.dividerLine,
       ReceiptLine(row('الإجمالي', _amount(order.total)), bold: true),
-      if (order.payments.isNotEmpty)
+      if (showPayments)
         for (final payment in order.payments)
           ReceiptLine(row(payment.methodLabel, _amount(payment.amount))),
       if (order.amountPaid > Money.zero)
@@ -84,7 +92,11 @@ class ReceiptBuilder {
 
   /// A kitchen ticket: only what the kitchen needs, and the note under each
   /// item, because the kitchen reads it while cooking.
-  ReceiptDocument kitchenTicket(PosOrder order, PrinterSettings settings) {
+  ReceiptDocument kitchenTicket(
+    PosOrder order,
+    PrinterSettings settings, {
+    List<OrderLine>? only,
+  }) {
     final lines = <ReceiptLine>[
       if ((order.tableName ?? '').isEmpty)
         const ReceiptLine('طلب', bold: true, align: ReceiptAlign.center)
@@ -95,7 +107,7 @@ class ReceiptBuilder {
       if ((order.cashierName ?? '').isNotEmpty)
         ReceiptLine(order.cashierName!, align: ReceiptAlign.center),
       ReceiptLine.dividerLine,
-      for (final item in order.items) ...[
+      for (final item in only ?? order.items) ...[
         ReceiptLine('${item.quantity}× ${item.name}', bold: true, align: ReceiptAlign.center),
         if ((item.variationName ?? '').isNotEmpty)
           ReceiptLine(item.variationName!, align: ReceiptAlign.center),

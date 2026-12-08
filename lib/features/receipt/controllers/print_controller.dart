@@ -1,48 +1,124 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/printing/printer_settings.dart';
 import '../../../core/printing/receipt.dart';
 import '../../../core/printing/transports.dart';
+import '../../catalog/data/catalog_repository.dart';
 import '../../orders/domain/models.dart';
+import '../../printers/data/printers_repository.dart';
+import '../../printers/domain/models.dart';
 import '../domain/receipt_builder.dart';
 
-/// Sends the papers to the printer the cashier configured.
+/// Sends the papers to the printers the dashboard and this device set up.
 ///
-/// Returns a message the screen can show when nothing came out, and null when
-/// the printer took the job. Printing never throws at the caller: a cashier who
-/// presses print mid-sale should get a readable line, not a red screen.
+/// Returns a message the screen can show when something did not come out, and
+/// null when every printer took its job. Printing never throws at the caller.
 class PrintController {
   PrintController(this._ref);
 
   final Ref _ref;
 
-  Future<String?> customerReceipt(PosOrder order) =>
-      _send((builder, settings) => builder.customerReceipt(order, settings));
-
-  Future<String?> kitchenTicket(PosOrder order) =>
-      _send((builder, settings) => builder.kitchenTicket(order, settings));
-
-  Future<String?> _send(
-    ReceiptDocument Function(ReceiptBuilder builder, PrinterSettings settings) build,
-  ) async {
+  PrintersRepository get _printers {
     final services = _ref.read(servicesProvider);
-    final settings = await PrinterSettingsStore(services.secure).load();
-    if (!settings.enabled) return 'الطباعة متوقفة من إعدادات الطابعة.';
-    if (!settings.isConfigured) return 'لم تُضبط الطابعة بعد: الإعدادات ← الطابعة.';
+    return PrintersRepository(services.api, KvCache(services.db));
+  }
 
+  Future<String?> customerReceipt(PosOrder order) async {
+    final services = _ref.read(servicesProvider);
+    final local = await PrinterSettingsStore(services.secure).load();
+    // A printer set up on this device for its own receipts wins over the branch default.
+    final targets = local.enabled && local.isConfigured
+        ? [local]
+        : [
+            for (final printer in await _branchPrinters())
+              if (printer.isDefault) ?await _linked(printer),
+          ];
+    if (targets.isEmpty) return 'لم تُضبط طابعة الإيصال بعد: الإعدادات ← الطابعات.';
+    final options = await _printers.receiptOptions(cached: true);
+    final builder = _builder(
+      showCustomer: options.showCustomer,
+      showTable: options.showTable,
+      showPayments: options.showPayments,
+    );
+    return _sendAll([
+      for (final settings in targets) (settings, builder.customerReceipt(order, settings)),
+    ]);
+  }
+
+  Future<String?> kitchenTickets(PosOrder order, List<OrderLine> lines) async {
+    final services = _ref.read(servicesProvider);
+    final printers = await _branchPrinters();
+    if (printers.isEmpty) return null;
+    final items = await CatalogRepository(services.api, services.db).items();
+    final kitchenOf = {for (final item in items) item.id: item.kitchenId};
+    final builder = _builder();
+    final jobs = <(PrinterSettings, ReceiptDocument)>[];
+    for (final printer in printers) {
+      final ticket = [
+        for (final line in lines)
+          if (_cooks(printer, kitchenOf[line.menuItemId])) line,
+      ];
+      if (ticket.isEmpty) continue;
+      final settings = await _linked(printer);
+      if (settings == null) continue;
+      jobs.add((settings, builder.kitchenTicket(order, settings, only: ticket)));
+    }
+    return _sendAll(jobs);
+  }
+
+  // An item with no kitchen goes to the default printer, the way the dashboard prints it.
+  bool _cooks(BranchPrinter printer, int? kitchenId) =>
+      kitchenId == null ? printer.isDefault : printer.kitchenIds.contains(kitchenId);
+
+  Future<List<BranchPrinter>> _branchPrinters() async {
+    try {
+      return [
+        for (final printer in await _printers.printers(cached: true))
+          if (printer.isActive && printer.id != null) printer,
+      ];
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  Future<PrinterSettings?> _linked(BranchPrinter printer) async {
+    final store = PrinterSettingsStore(_ref.read(servicesProvider).secure, printer.id);
+    if (!await store.exists()) return null;
+    final settings = (await store.load()).copyWith(name: printer.name, paper: printer.paper);
+    return settings.enabled && settings.isConfigured ? settings : null;
+  }
+
+  ReceiptBuilder _builder({
+    bool showCustomer = true,
+    bool showTable = true,
+    bool showPayments = true,
+  }) {
     final session = _ref.read(sessionProvider);
-    final builder = ReceiptBuilder(
+    return ReceiptBuilder(
       restaurantName: session.restaurantName,
       branchName: session.branchName,
       deviceName: session.machineAlias,
+      showCustomer: showCustomer,
+      showTable: showTable,
+      showPayments: showPayments,
     );
-    try {
-      await services.printer.print(settings, build(builder, settings));
-      return null;
-    } catch (error) {
-      return error is PrinterException ? error.message : 'تعذرت الطباعة: $error';
+  }
+
+  Future<String?> _sendAll(List<(PrinterSettings, ReceiptDocument)> jobs) async {
+    final printer = _ref.read(servicesProvider).printer;
+    final failures = <String>[];
+    for (final (settings, document) in jobs) {
+      try {
+        await printer.print(settings, document);
+      } catch (error) {
+        final reason = error is PrinterException ? error.message : '$error';
+        failures.add('${settings.toTarget().name}: $reason');
+      }
     }
+    if (failures.isEmpty) return null;
+    return '${failures.join('\n')}\nستُعاد الطباعة تلقائيًا عند عودة الطابعة.';
   }
 }
 

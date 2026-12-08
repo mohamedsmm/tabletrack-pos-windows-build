@@ -15,7 +15,20 @@ import 'printer_settings_view.dart';
 /// Loads the printer setup from the device store, saves every change back, and
 /// runs the test print through the real printing path.
 class PrinterSettingsPanel extends ConsumerStatefulWidget {
-  const PrinterSettingsPanel({super.key});
+  const PrinterSettingsPanel({
+    super.key,
+    this.dashboardPrinterId,
+    this.title = 'طابعة الكاشير',
+    this.initial = const PrinterSettings(),
+    this.onSaved,
+  });
+
+  final int? dashboardPrinterId;
+  final String title;
+
+  // Used when this device has not linked the printer yet, so the paper starts as the dashboard set it.
+  final PrinterSettings initial;
+  final ValueChanged<PrinterSettings>? onSaved;
 
   @override
   ConsumerState<PrinterSettingsPanel> createState() => _PrinterSettingsPanelState();
@@ -40,7 +53,8 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
 
   Future<void> _load() async {
     final services = ref.read(servicesProvider);
-    final settings = await PrinterSettingsStore(services.secure).load();
+    final store = PrinterSettingsStore(services.secure, widget.dashboardPrinterId);
+    final settings = await store.exists() ? await store.load() : widget.initial;
     final printers = await listWindowsPrinters();
     if (!mounted) return;
     setState(() {
@@ -65,7 +79,9 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
     });
     _saveTimer?.cancel();
     _saveTimer = Timer(const Duration(milliseconds: 400), () async {
-      await PrinterSettingsStore(ref.read(servicesProvider).secure).save(settings);
+      await PrinterSettingsStore(ref.read(servicesProvider).secure, widget.dashboardPrinterId)
+          .save(settings);
+      widget.onSaved?.call(settings);
     });
   }
 
@@ -77,11 +93,12 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
       _result = null;
     });
     try {
-      await PrinterSettingsStore(ref.read(servicesProvider).secure).save(settings);
+      await PrinterSettingsStore(ref.read(servicesProvider).secure, widget.dashboardPrinterId)
+          .save(settings);
       await ref
           .read(servicesProvider)
           .printer
-          .print(settings, ReceiptBuilder.testPage(settings));
+          .print(settings, ReceiptBuilder.testPage(settings), retry: false);
       if (!mounted) return;
       setState(() => _result = const PrintResult(ok: true, message: 'تم إرسال صفحة الاختبار إلى الطابعة.'));
     } catch (error) {
@@ -122,6 +139,8 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
               result: _result,
               printers: _printers,
               onRefreshPrinters: _refreshPrinters,
+              title: widget.title,
+              showPaper: widget.dashboardPrinterId == null,
             ),
     );
   }

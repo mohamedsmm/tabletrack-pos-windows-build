@@ -77,12 +77,15 @@ class ApiClient {
     signOutOn401: signOutOn401,
   );
 
+  /// [asUser] sends the call with another staff member's token, so work taken
+  /// offline is recorded under the cashier who did it.
   Future<dynamic> post(
     String path, {
     Object? body,
     Map<String, dynamic>? query,
     bool withUser = true,
     bool withMachine = false,
+    String? asUser,
   }) => _send(
     'POST',
     path,
@@ -90,6 +93,7 @@ class ApiClient {
     query: query,
     withUser: withUser,
     withMachine: withMachine,
+    asUser: asUser,
   );
 
   /// Multipart uploads (menu photos). The field name is the caller's: the menu
@@ -132,10 +136,12 @@ class ApiClient {
     bool withMachine = false,
     bool raw = false,
     bool signOutOn401 = true,
+    String? asUser,
   }) async {
     final headers = <String, String>{};
-    if (withUser && userToken != null) {
-      headers['Authorization'] = 'Bearer $userToken';
+    final bearer = asUser ?? userToken;
+    if (withUser && bearer != null) {
+      headers['Authorization'] = 'Bearer $bearer';
     }
     final params = <String, dynamic>{...?query};
     if (withMachine && machineToken != null) {

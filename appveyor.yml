@@ -6,6 +6,7 @@ environment:
   FLUTTER_VERSION: 3.50.2
 
 install:
+  - if exist C:\flutter rmdir /s /q C:\flutter
   - git clone --depth 1 --branch %FLUTTER_VERSION% https://github.com/flutter/flutter.git C:\flutter
   - set PATH=C:\flutter\bin;%PATH%
   - flutter --version

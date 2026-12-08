@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -76,8 +78,14 @@ class MainScreen extends ConsumerWidget {
     if (value != null) controller.setDiscount(value);
   }
 
+  Future<void> _printKitchen(WidgetRef ref, PosOrder order, List<OrderLine> lines) async {
+    final failure = await ref.read(printControllerProvider).kitchenTickets(order, lines);
+    if (failure != null) ref.read(noticeProvider.notifier).show(failure, isError: true);
+  }
+
   Future<void> _submit(BuildContext context, WidgetRef ref, String action) async {
     final controller = ref.read(saleProvider.notifier);
+    final lines = controller.cartLines();
     final order = await controller.submit(action: action);
     if (!context.mounted) return;
     if (order != null) {
@@ -86,6 +94,7 @@ class MainScreen extends ConsumerWidget {
             'تم حفظ الطلب ${order.displayNumber}',
             isSuccess: true,
           );
+      if (action == 'kot') unawaited(_printKitchen(ref, order, lines));
       controller.clearCart();
     } else {
       final error = ref.read(saleProvider).error;
@@ -103,11 +112,14 @@ class MainScreen extends ConsumerWidget {
       ref.read(noticeProvider.notifier).show('السلة فاضية.', isError: true);
       return;
     }
-    // An order must exist on the server before it can take a payment.
+    // An order must be saved, on the server or on this device, before it can
+    // take a payment.
     var order = state.lastOrder;
-    if (order == null || order.id == 0) {
+    if (order == null || (order.id == 0 && !order.isOffline)) {
+      final lines = controller.cartLines();
       order = await controller.submit(action: 'bill');
-      if (order == null || order.id == 0) {
+      if (order != null) unawaited(_printKitchen(ref, order, lines));
+      if (order == null || (order.id == 0 && !order.isOffline)) {
         if (!context.mounted) return;
         // The server's own reason beats a generic line: the cashier needs to
         // know what is blocking the order, not that something did.
@@ -132,7 +144,11 @@ class MainScreen extends ConsumerWidget {
         fullscreenDialog: true,
       ),
     );
-    if (result == null) return;
+    if (result == null || !context.mounted) return;
+    if (order.isOffline) {
+      await _finishOfflinePayment(context, ref, order, result.amount, result.method);
+      return;
+    }
     final ok = await controller.pay(
       orderId: order.id,
       amount: result.amount,
@@ -161,6 +177,36 @@ class MainScreen extends ConsumerWidget {
       }
       controller.finishOrder();
     }
+  }
+
+  /// No server yet: the payment waits on the device with its order, and the
+  /// receipt is printed from the cart that was just sold.
+  Future<void> _finishOfflinePayment(
+    BuildContext context,
+    WidgetRef ref,
+    PosOrder order,
+    Money amount,
+    String method,
+  ) async {
+    final controller = ref.read(saleProvider.notifier);
+    final paid = await controller.payOffline(order: order, amount: amount, method: method);
+    if (paid == null) return;
+    final printer = await ref.read(printControllerProvider).customerReceipt(paid);
+    final receipt = controller.lastReceipt;
+    if (context.mounted) {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _PaymentDone(
+          orderNumber: paid.orderNumber,
+          paymentId: null,
+          paid: receipt?.paid,
+          change: receipt?.change,
+          tableFreed: false,
+          printer: printer,
+        ),
+      );
+    }
+    controller.finishOrder();
   }
 
   /// The receipt is printed from the order as the server now holds it, so the

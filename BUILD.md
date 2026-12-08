@@ -43,18 +43,25 @@ That folder is the whole program. `tabletrack_pos.exe` is the entry point; keep 
 
 ## 4. Make an installer
 
-Install [Inno Setup 6](https://jrsoftware.org/isdl.php), then:
+Install [Inno Setup 6](https://jrsoftware.org/isdl.php) with its Arabic language file, copy the Visual C++ runtime
+(`msvcp140*.dll`, `vcruntime140*.dll` from `C:\Windows\System32`) into the Release folder, then:
 
 ```powershell
-iscc installer\tabletrack_pos.iss
+iscc /DAppVersion=1.0.0 installer	abletrack_pos.iss
 ```
 
-The installer appears at `build\installer\TableTrackPOS-Setup.exe`.
+The installer appears at `build\installer\TableTrackPOS-Setup-1.0.0.exe`. AppVeyor does all of this on every push and
+publishes the installer and a zip, numbered `1.0.<build>`; the same number shows on the lock screen and in settings.
 
 ## 5. Running it on the till
 
-- Windows 10 or 11, 64-bit.
-- The app needs the branch server address and the licence key. Both go in on the activation screen the first time.
+- Windows 10 or 11, 64-bit. The installer carries the Visual C++ runtime, so nothing else is needed.
+- First start: type the server address and an activation code from the dashboard (MultiPOS settings, or Devices on
+  another till). The code is single-use and the branch's device limit comes from the plan.
+- The device id is kept in the Windows Credential Manager of the signed-in Windows user: reinstalling keeps it, another
+  Windows user counts as another device.
+- Queued orders and the local cache live in `%APPDATA%`, so uninstalling or upgrading does not lose them. A new version
+  installs over the old one.
 - Receipt printers on the local network are reached on port 9100, so the till and the printer must be on the same network.
 
 ## Notes

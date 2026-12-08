@@ -3,6 +3,7 @@ image: Visual Studio 2022
 
 environment:
   FLUTTER_VERSION: 3.50.2
+  ISCC: C:\Program Files (x86)\Inno Setup 6\ISCC.exe
 
 install:
   - if exist C:\flutter rmdir /s /q C:\flutter
@@ -11,14 +12,32 @@ install:
   - flutter --version
   - flutter config --enable-windows-desktop
   - flutter pub get
+  - if not exist "%ISCC%" choco install innosetup -y --no-progress
+  # Older Inno builds keep Arabic among the unofficial translations, which the installer does not ship.
+  - ps: |
+      $lang = 'C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl'
+      if (-not (Test-Path $lang)) {
+        foreach ($path in 'Files/Languages/Arabic.isl', 'Files/Languages/Unofficial/Arabic.isl') {
+          try { Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/main/$path" -OutFile $lang; break } catch {}
+        }
+      }
 
 build_script:
-  - flutter build windows --release
+  - flutter build windows --release --build-name %APPVEYOR_BUILD_VERSION% --build-number %APPVEYOR_BUILD_NUMBER% --dart-define=APP_VERSION=%APPVEYOR_BUILD_VERSION%
 
 after_build:
+  # The Visual C++ runtime sits next to the exe, so a fresh Windows needs no redistributable.
+  - ps: |
+      $release = "$env:APPVEYOR_BUILD_FOLDER\build\windows\x64\runner\Release"
+      foreach ($dll in 'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_2.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+        if (Test-Path "C:\Windows\System32\$dll") { Copy-Item "C:\Windows\System32\$dll" $release -Force }
+      }
+  - '"%ISCC%" /DAppVersion=%APPVEYOR_BUILD_VERSION% installer\tabletrack_pos.iss'
   - 7z a tabletrack_pos_windows_%APPVEYOR_BUILD_NUMBER%.zip "%APPVEYOR_BUILD_FOLDER%\build\windows\x64\runner\Release\*"
 
 artifacts:
+  - path: build\installer\TableTrackPOS-Setup-*.exe
+    name: tabletrack_pos_setup
   - path: tabletrack_pos_windows_*.zip
     name: tabletrack_pos_windows
 

@@ -3,7 +3,9 @@
 ; Then compile:         iscc installer\tabletrack_pos.iss
 
 #define AppName "TableTrack POS"
-#define AppVersion "1.0.0"
+#ifndef AppVersion
+  #define AppVersion "1.0.0"
+#endif
 #define AppPublisher "TableTrack"
 #define AppExeName "tabletrack_pos.exe"
 
@@ -16,7 +18,8 @@ DefaultDirName={autopf}\{#AppName}
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 OutputDir=..\build\installer
-OutputBaseFilename=TableTrackPOS-Setup
+OutputBaseFilename=TableTrackPOS-Setup-{#AppVersion}
+VersionInfoVersion={#AppVersion}
 SetupIconFile=..\assets\icon\app.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2
@@ -28,13 +31,16 @@ PrivilegesRequired=admin
 MinVersion=10.0
 
 [Languages]
+Name: "arabic"; MessagesFile: "compiler:Languages\Arabic.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
-Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
+Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-; Everything the Flutter build produced, including the data folder.
+; Everything the Flutter build produced, including the data folder and the
+; Visual C++ runtime DLLs the build copies next to the exe, so a fresh Windows
+; runs it without installing the redistributable.
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
@@ -42,7 +48,7 @@ Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\{#AppExeName}"; Description: "Launch {#AppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchProgram,{#AppName}}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; The till keeps its local database in the user profile, not here, so an

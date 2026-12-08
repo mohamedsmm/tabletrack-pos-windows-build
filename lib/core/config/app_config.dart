@@ -5,7 +5,9 @@ class AppConfig {
   const AppConfig._();
 
   static const String appName = 'كاشير المطاعم';
-  static const String appVersion = '1.0.0';
+  // The build stamps the real number with --dart-define=APP_VERSION.
+  static const String appVersion =
+      String.fromEnvironment('APP_VERSION', defaultValue: '1.0.0');
 
   /// Ed25519 public key printed by `php artisan pos:license-keys` on the server.
   /// Embedded on purpose: the app must verify a licence with no network.

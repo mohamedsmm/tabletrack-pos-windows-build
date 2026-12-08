@@ -43,7 +43,7 @@ class SettingsSection {
 const settingsSections = [
   SettingsSection('sync', 'الجهاز والمزامنة', 'الاتصال والبيانات المحلية', Icons.sync),
   SettingsSection('printer', 'الطابعة', 'عرض الورق والاتصال وطباعة تجريبية', Icons.print_outlined),
-  SettingsSection('receipt', 'المطبوعات', 'الإيصالات وتذاكر المطبخ', Icons.print_outlined),
+  SettingsSection('receipt', 'المطبوعات', 'الإيصالات وتذاكر المطبخ', Icons.description_outlined),
   SettingsSection('receiptSettings', 'الإيصال', 'ما يظهر على الفاتورة', Icons.receipt_long_outlined),
   SettingsSection('taxes', 'الضرائب والرسوم', 'الضريبة والخدمة والتوصيل', Icons.percent),
   SettingsSection('payments', 'طرق الدفع', 'المتاح في شاشة الدفع', Icons.credit_card),
@@ -108,17 +108,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                   decoration: BoxDecoration(
                     color: p.w04,
-                    borderRadius: BorderRadius.circular(R.field),
+                    borderRadius: BorderRadius.circular(R.tile),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text('التنبيهات', style: T.small.copyWith(color: p.t1)),
-                      const SizedBox(height: 4),
-                      Row(
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text('التنبيهات', style: T.small.copyWith(color: p.t1)),
+                      ),
+                      SizedBox(
+                        height: 52,
+                        child: Row(
                         children: [
                           PosSwitch(
                             value: ref.watch(soundOnlineProvider),
@@ -131,9 +135,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 style: T.small.copyWith(color: p.t2)),
                           ),
                         ],
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      Row(
+                      SizedBox(
+                        height: 52,
+                        child: Row(
                         children: [
                           PosSwitch(
                             value: ref.watch(soundReadyProvider),
@@ -146,13 +152,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 style: T.small.copyWith(color: p.t2)),
                           ),
                         ],
+                        ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 6),
+                const SizedBox(height: 12),
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   decoration: BoxDecoration(
                     color: p.w04,
                     borderRadius: BorderRadius.circular(R.field),

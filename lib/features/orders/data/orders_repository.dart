@@ -6,12 +6,39 @@ import '../../../core/json.dart';
 import '../../kitchen/domain/models.dart';
 import '../domain/models.dart';
 
+/// One page of orders plus the server's own count for the current filter, so
+/// a counter never shows the page size as if it were the total.
+class OrderPage {
+  const OrderPage(this.orders, this.total);
+
+  final List<PosOrder> orders;
+  final int total;
+}
+
 class OrdersRepository {
   OrdersRepository(this._api);
 
   final ApiClient _api;
 
-  Future<List<PosOrder>> list({
+  /// The branch's real counts, straight from the server. The list routes only
+  /// return one page, so counting the loaded rows gave every filter the page
+  /// size instead of the number of orders.
+  Future<OrderCounters> counters({DateTime? from, DateTime? to}) async {
+    final data = await _api.get(
+      '/pos/orders/counters',
+      query: {
+        if (from != null) 'date_from': _date(from),
+        if (to != null) 'date_to': _date(to),
+      },
+    );
+    final map = data is Map ? Map<String, dynamic>.from(data) : const <String, dynamic>{};
+    final payload = map['data'] is Map
+        ? Map<String, dynamic>.from(map['data'] as Map)
+        : map;
+    return OrderCounters.fromJson(payload);
+  }
+
+  Future<OrderPage> list({
     String? status,
     DateTime? from,
     DateTime? to,
@@ -21,6 +48,7 @@ class OrdersRepository {
   }) async {
     final data = await _api.get(
       '/pos/orders',
+      raw: true,
       query: {
         if (status != null && status.isNotEmpty) 'status': status,
         if (from != null) 'date_from': _date(from),
@@ -31,10 +59,11 @@ class OrdersRepository {
         'limit': limit,
       },
     );
-    final rows = data is Map && data['data'] is List
-        ? data['data'] as List
-        : data;
-    return asMapList(rows).map(PosOrder.fromJson).toList();
+    final map = data is Map ? data : const {};
+    final rows = map['data'] is List ? map['data'] as List : data;
+    final list = asMapList(rows).map(PosOrder.fromJson).toList();
+    final total = asInt(map['total']) ?? list.length;
+    return OrderPage(list, total);
   }
 
   /// The id of the payment row the server recorded for this order. The cashier
@@ -77,6 +106,16 @@ class OrdersRepository {
   Future<void> updateStatus(int id, String status) =>
       updateServiceStatus(id, status);
 
+  /// Cancels through the cancel route only. A status write carrying `cancel`
+  /// deletes the order, so this path is the single way to cancel.
+  Future<void> cancel(int id, {String? reason}) => _api.post(
+    '/pos/orders/$id/cancel',
+    body: {
+      if (reason != null && reason.trim().isNotEmpty)
+        'cancel_reason_text': reason.trim(),
+    },
+  );
+
   /// Sends a kitchen ticket. The uuid makes a retry idempotent: the server
   /// answers 201 the first time and 200 with the same ticket after that.
   Future<dynamic> createKot(
@@ -97,4 +136,55 @@ class OrdersRepository {
 
   String _date(DateTime value) =>
       '${value.year}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+}
+
+
+/// `GET /pos/orders/counters`:
+/// `{total, by_order_type{delivery,dine_in,pickup}, by_state{completed,incomplete,canceled}}`.
+class OrderCounters {
+  const OrderCounters({
+    required this.total,
+    required this.byType,
+    required this.byState,
+  });
+
+  static const empty = OrderCounters(
+    total: 0,
+    byType: <String, int>{},
+    byState: <String, int>{},
+  );
+
+  final int total;
+  final Map<String, int> byType;
+  final Map<String, int> byState;
+
+  factory OrderCounters.fromJson(Map<String, dynamic> json) {
+    Map<String, int> read(Object? value) {
+      if (value is! Map) return const <String, int>{};
+      return value.map((key, raw) => MapEntry(key.toString(), asInt(raw) ?? 0));
+    }
+
+    return OrderCounters(
+      total: asInt(json['total']) ?? 0,
+      byType: read(json['by_order_type']),
+      byState: read(json['by_state']),
+    );
+  }
+
+  /// The count for one chip, or null when the server does not break it down.
+  int? forStatus(String status) {
+    if (status.isEmpty) return total;
+    return switch (status) {
+      'completed,delivered,served' => byState['completed'],
+      _ => null,
+    };
+  }
+
+  int? forType(String type) => switch (type) {
+        'all' => total,
+        // The app calls it استلام, the server bucket is `pickup`.
+        'takeaway' => byType['pickup'],
+        'dine_in' || 'delivery' => byType[type],
+        _ => null,
+      };
 }

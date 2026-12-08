@@ -11,7 +11,7 @@ class LockScreenState {
     this.attempts = 0,
     this.offline = false,
     this.awaitingShift = false,
-    this.openingAmount = const Money(50000),
+    this.openingAmount = Money.zero,
     this.branchName,
     this.restaurantName,
     this.deviceName,

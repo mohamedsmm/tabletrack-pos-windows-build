@@ -13,6 +13,7 @@ import '../controllers/sale_controller.dart';
 import 'item_dialog.dart';
 import 'main_view.dart';
 import 'pay_dialog.dart';
+import 'pay_screen.dart';
 
 class MainScreen extends ConsumerWidget {
   const MainScreen({super.key});
@@ -27,7 +28,7 @@ class MainScreen extends ConsumerWidget {
     return MainView(
       state: state,
       online: online,
-      cashierName: session.userName ?? 'أحمد',
+      cashierName: session.userName ?? '',
       onSearch: controller.setSearch,
       onCategory: controller.selectCategory,
       onAddItem: (item) => _openItem(context, ref, item),
@@ -111,11 +112,17 @@ class MainScreen extends ConsumerWidget {
       }
     }
     if (!context.mounted) return;
-    final result = await showDialog<({Money amount, String method})>(
-      context: context,
-      builder: (dialogContext) {
-    return PayDialog(total: order!.total, paid: order.amountPaid);
-      },
+    final result = await Navigator.of(context).push<({Money amount, String method})>(
+      MaterialPageRoute(
+        builder: (_) => PayScreen(
+          total: order!.total,
+          due: Money(order!.total.minor - order.amountPaid.minor),
+          paid: order.amountPaid,
+          orderNumber: order.orderNumber,
+          typeLabel: order.orderTypeLabel,
+        ),
+        fullscreenDialog: true,
+      ),
     );
     if (result == null) return;
     final ok = await controller.pay(

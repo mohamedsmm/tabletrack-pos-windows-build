@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -48,7 +49,7 @@ class ReportsScreen extends ConsumerWidget {
       report: report.value ?? SalesReport.empty,
       period: period,
       loading: report.isLoading,
-      error: report.hasError ? '${report.error}' : null,
+      error: report.hasError ? cashierMessage(report.error) : null,
       onPeriod: (value) => ref
           .read(reportPeriodProvider.notifier)
           .set(ReportPeriod(value, switch (value) {

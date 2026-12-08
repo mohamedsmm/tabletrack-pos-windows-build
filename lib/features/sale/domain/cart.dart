@@ -55,16 +55,13 @@ class CartLine {
   /// The shape `POST /pos/orders` expects for one item.
   Map<String, dynamic> toOrderItem() => {
         'id': itemId,
-        'price': unitPrice.toApi(),
+        // No price: the server owns pricing and totals for a POS order.
         'quantity': quantity,
         if (variationId != null) 'variation_id': variationId,
-        if (variationId != null) 'menu_item_variation_id': variationId,
         if (note != null && note!.isNotEmpty) 'note': note,
         if (taxPercent > 0) 'tax_percentage': taxPercent,
-        if (modifiers.isNotEmpty)
-          'modifiers': [
-            for (final m in modifiers) {'id': m.id, 'name': m.name, 'price': m.price.toApi()},
-          ],
+        // The server takes modifier ids and prices them itself.
+        if (modifiers.isNotEmpty) 'modifiers': [for (final m in modifiers) m.id],
       };
 
   static CartLine fromSelection(ItemSelection selection, {required String lineId}) => CartLine(

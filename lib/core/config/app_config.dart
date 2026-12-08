@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart';
+
 /// Build-time constants that are not part of the API surface.
 class AppConfig {
   const AppConfig._();
@@ -10,7 +12,7 @@ class AppConfig {
   static const String licensePublicKey =
       'oNO5suB3jq1EGZ0aAS6ArIPVxYCeZqqQx8dNu3Y5baQ=';
 
-  static const String defaultBaseUrl = 'https://dashboard.tabletrack.app';
+  static const String defaultBaseUrl = 'https://pos.icodet.net';
   static const String apiSuffix = '/api/application-integration';
 
   static const Duration connectTimeout = Duration(seconds: 15);
@@ -18,4 +20,22 @@ class AppConfig {
 
   /// How often branch data (tables, orders) refreshes while online.
   static const Duration liveRefresh = Duration(minutes: 1);
+
+  /// Cleans the address the merchant typed: trims spaces, drops trailing
+  /// slashes, and on the web upgrades `http` to `https` when the app itself is
+  /// served over https. A browser blocks the plain-http request as mixed
+  /// content before it leaves, which the app would otherwise report as
+  /// "no internet", so the scheme is fixed here instead.
+  static ({String url, bool upgraded}) normalizeServerUrl(String raw) {
+    var url = raw.trim();
+    while (url.endsWith('/')) {
+      url = url.substring(0, url.length - 1);
+    }
+    var upgraded = false;
+    if (kIsWeb && Uri.base.scheme == 'https' && url.toLowerCase().startsWith('http://')) {
+      url = 'https://${url.substring('http://'.length)}';
+      upgraded = true;
+    }
+    return (url: url, upgraded: upgraded);
+  }
 }

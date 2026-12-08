@@ -17,36 +17,8 @@ class StaffScreen extends ConsumerWidget {
   const StaffScreen({super.key});
 
   static const _roles = ['كاشير', 'ويتر', 'مدير فرع', 'مطبخ'];
-  static const _rows = [
-    'فتح طلب وإضافة أصناف',
-    'استلام الدفع',
-    'حذف صنف قبل إرساله للمطبخ',
-    'إلغاء صنف بعد إرساله للمطبخ',
-    'إلغاء طلب كامل',
-    'خصم حتى 10%',
-    'خصم أكبر من 10% أو مبلغ ثابت',
-    'مرتجع',
-    'فتح الدرج بدون بيع',
-    'حركة نقدية (إيداع أو مسحوب)',
-    'إغلاق الوردية',
-    'عرض التقارير',
-    'الإعدادات والطابعات',
-  ];
-  static const _matrix = <String, List<String>>{
-    'فتح طلب وإضافة أصناف': ['مسموح', 'مسموح', 'مسموح', 'ممنوع'],
-    'استلام الدفع': ['مسموح', 'ممنوع', 'مسموح', 'ممنوع'],
-    'حذف صنف قبل إرساله للمطبخ': ['مسموح', 'مسموح', 'مسموح', 'ممنوع'],
-    'إلغاء صنف بعد إرساله للمطبخ': ['بموافقة مدير', 'بموافقة مدير', 'مسموح', 'ممنوع'],
-    'إلغاء طلب كامل': ['بموافقة مدير', 'ممنوع', 'مسموح', 'ممنوع'],
-    'خصم حتى 10%': ['مسموح', 'ممنوع', 'مسموح', 'ممنوع'],
-    'خصم أكبر من 10% أو مبلغ ثابت': ['بموافقة مدير', 'ممنوع', 'مسموح', 'ممنوع'],
-    'مرتجع': ['بموافقة مدير', 'ممنوع', 'مسموح', 'ممنوع'],
-    'فتح الدرج بدون بيع': ['بموافقة مدير', 'ممنوع', 'مسموح', 'ممنوع'],
-    'حركة نقدية (إيداع أو مسحوب)': ['بموافقة مدير', 'ممنوع', 'مسموح', 'ممنوع'],
-    'إغلاق الوردية': ['مسموح', 'ممنوع', 'مسموح', 'ممنوع'],
-    'عرض التقارير': ['ممنوع', 'ممنوع', 'مسموح', 'ممنوع'],
-    'الإعدادات والطابعات': ['ممنوع', 'ممنوع', 'مسموح', 'ممنوع'],
-  };
+  static const _rows = <String>[];
+  static const _matrix = <String, List<String>>{};
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -138,7 +110,9 @@ class StaffScreen extends ConsumerWidget {
                     style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
                 const SizedBox(height: 12),
                 Expanded(
-                  child: CardBox(
+                  child: _rows.isEmpty
+                      ? const _PermsPending()
+                      : CardBox(
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                     child: Column(
                       children: [
@@ -220,6 +194,35 @@ class StaffScreen extends ConsumerWidget {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PermsPending extends StatelessWidget {
+  const _PermsPending();
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.lock_clock_outlined, size: 34, color: p.t4),
+            const SizedBox(height: 10),
+            Text('مصفوفة الصلاحيات قيد التطوير',
+                style: T.h3.copyWith(color: p.t2), textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Text(
+              'محتاجة من السيرفر قائمة الأدوار والصلاحيات لكل دور. لحد ما توصل، مفيش مصفوفة بتتعرض هنا بدل ما تتعرض صلاحيات مش حقيقية.',
+              style: T.small.copyWith(color: p.t4, height: 1.7),
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

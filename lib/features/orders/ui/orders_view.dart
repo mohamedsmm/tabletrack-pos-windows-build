@@ -5,6 +5,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../kitchen/domain/models.dart';
 import '../domain/filter.dart';
+import '../data/orders_repository.dart';
 import '../domain/models.dart';
 
 /// The orders board: the list with its filters and pending confirmations on the
@@ -13,6 +14,8 @@ class OrdersView extends StatelessWidget {
   const OrdersView({
     super.key,
     required this.orders,
+    this.total = 0,
+    this.counters = OrderCounters.empty,
     required this.filter,
     required this.onStatus,
     required this.onSearch,
@@ -28,7 +31,14 @@ class OrdersView extends StatelessWidget {
     this.onReject,
     this.onMarkReady,
     this.onPrint,
+    this.onCancel,
   });
+
+  /// The server's count for the current filter, not the page size.
+  final int total;
+
+  /// Real per-bucket counts from `/pos/orders/counters`.
+  final OrderCounters counters;
 
   final List<PosOrder> orders;
   final OrdersFilter filter;
@@ -49,14 +59,20 @@ class OrdersView extends StatelessWidget {
   /// Sends the printed check for the open order.
   final ValueChanged<PosOrder>? onPrint;
 
+  /// Cancels through the cancel route; shown only while the server allows it.
+  final ValueChanged<PosOrder>? onCancel;
+
+  /// Each chip names the server values it accepts. The list route sends the
+  /// service axis in `status` (placed, confirmed, food_ready, ...), and the
+  /// money axis only on a single order, so a money chip matches when present.
   static const _statusChips = <(String, String)>[
     ('', 'الكل'),
     ('placed', 'جديدة'),
-    ('kot', 'قيد التحضير'),
-    ('ready', 'جاهزة'),
-    ('with_driver', 'مع الطيار'),
-    ('billed', 'غير مدفوعة'),
-    ('paid', 'مكتملة'),
+    ('preparing', 'قيد التحضير'),
+    ('food_ready,ready_for_pickup', 'جاهزة'),
+    ('out_for_delivery', 'مع الطيار'),
+    ('billed,payment_due', 'غير مدفوعة'),
+    ('completed,delivered,served', 'مكتملة'),
   ];
 
   static const _typeChips = <(String, String)>[
@@ -73,7 +89,7 @@ class OrdersView extends StatelessWidget {
     final search = filter.search.trim();
     return orders.where((order) {
       if (filter.status != null && filter.status!.isNotEmpty) {
-        if (order.status != filter.status) return false;
+        if (!_matches(order, filter.status!)) return false;
       }
       if (search.isEmpty) return true;
       final haystack = [
@@ -86,13 +102,42 @@ class OrdersView extends StatelessWidget {
     }).toList();
   }
 
-  int _count(String status) => status.isEmpty
-      ? orders.length
-      : orders.where((order) => order.status == status).length;
+  /// True when the order belongs to the chip's key. A key may list several
+  /// server values separated by commas, and type chips match the order type.
+  bool _matches(PosOrder order, String key) {
+    if (key.isEmpty || key == 'all') return true;
+    if (key == 'refund') return order.moneyStatus == 'refunded';
+    if (key == 'dine_in' || key == 'delivery' || key == 'takeaway') {
+      final slug = (order.orderTypeSlug ?? '').toLowerCase();
+      if (key == 'dine_in') return slug.contains('dine');
+      if (key == 'delivery') return slug.contains('delivery');
+      return slug.contains('pickup') ||
+          slug.contains('take') ||
+          slug.contains('away');
+    }
+    final values = key.split(',');
+    return values.contains(order.status) ||
+        values.contains(order.serviceStatus) ||
+        values.contains(order.moneyStatus);
+  }
+
+  /// The chip's number, or null when the server does not break that bucket
+  /// down. Showing the page size here was worse than showing nothing.
+  String? _count(String status) {
+    final value = counters.forStatus(status);
+    if (value != null) return '$value';
+    if (status.isEmpty) return total > 0 ? '$total' : null;
+    return null;
+  }
 
   PosOrder? get _pending {
+    // `status` carries the server's display string ("Order Confirmed"), so the
+    // axis slugs are what decide. A brand-new online order sits on `placed`.
     for (final order in orders) {
-      if (order.isOnline && order.status == 'placed') return order;
+      final placed = order.status == 'placed' ||
+          order.serviceStatus == 'placed' ||
+          order.orderStatus == 'placed';
+      if (order.isOnline && placed) return order;
     }
     return null;
   }
@@ -119,7 +164,7 @@ class OrdersView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text('الطلبات', style: T.h1.copyWith(color: p.t1)),
-                        Text('اليوم · ${orders.length} طلبات مفتوحة',
+                        Text('اليوم · ${total > 0 ? total : orders.length} طلب',
                             style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
                       ],
                     ),
@@ -145,7 +190,14 @@ class OrdersView extends StatelessWidget {
                 _chips(
                   p,
                   _typeChips
-                      .map((chip) => (chip.$2, filter.status == chip.$1, () => onStatus(chip.$1)))
+                      .map((chip) {
+                        final count = counters.forType(chip.$1);
+                        return (
+                          count == null ? chip.$2 : '${chip.$2}  $count',
+                          filter.status == chip.$1,
+                          () => onStatus(chip.$1),
+                        );
+                      })
                       .toList(),
                 ),
                 const SizedBox(height: 8),
@@ -153,7 +205,7 @@ class OrdersView extends StatelessWidget {
                   p,
                   _statusChips
                       .map((chip) => (
-                            '${chip.$2}  ${_count(chip.$1)}',
+                            '${chip.$2}${_count(chip.$1) == null ? '' : '  ${_count(chip.$1)}'}',
                             (filter.status ?? '') == chip.$1,
                             () => onStatus(chip.$1),
                           ))
@@ -229,7 +281,7 @@ class OrdersView extends StatelessWidget {
                 const SizedBox(height: 2),
                 Text(
                   [
-                    order.orderTypeName ?? 'توصيل',
+                    order.orderTypeLabel,
                     order.customerName ?? 'عميل',
                     '${order.itemsCount} أصناف',
                     Money(order.total.minor).format(),
@@ -340,7 +392,7 @@ class OrdersView extends StatelessWidget {
             alignment: AlignmentDirectional.centerEnd,
             child: Text(
               [
-                order.orderTypeName ?? 'صالة',
+                order.orderTypeLabel,
                 order.source == 'online' ? 'أونلاين' : 'كاشير',
                 if (order.createdAt != null) _clock(order.createdAt!),
               ].join(' · '),
@@ -428,6 +480,17 @@ class OrdersView extends StatelessWidget {
                   onTap: onPrint == null ? null : () => onPrint!(order),
                 ),
               ),
+              if (onCancel != null && order.canMoney('canceled')) ...[
+                const SizedBox(width: 6),
+                Expanded(
+                  child: SoftButton(
+                    label: 'إلغاء',
+                    icon: Icons.cancel_outlined,
+                    height: 44,
+                    onTap: () => onCancel!(order),
+                  ),
+                ),
+              ],
             ],
           ),
         ],
@@ -571,7 +634,7 @@ class _OrderCard extends StatelessWidget {
                       ),
                       Text(
                         [
-                          order.orderTypeName ?? 'صالة',
+                          order.orderTypeLabel,
                           if (order.tableName != null) 'طاولة ${order.tableName}',
                           if (_ago.isNotEmpty) _ago,
                         ].join(' · '),

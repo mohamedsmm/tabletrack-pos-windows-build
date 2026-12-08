@@ -40,6 +40,8 @@ Map<String, dynamic> closeSessionPayload({
         {'denomination_id': entry.key, 'count': entry.value},
   ],
   if (note != null && note.isNotEmpty) 'closing_note': note,
-  if (expectedCash != null) 'expected_cash': expectedCash.toApi(),
+  // The server computes expected_cash itself and ignores ours; ours goes as
+  // client_expected_cash so the two can be compared in the record.
+  if (expectedCash != null) 'client_expected_cash': expectedCash.toApi(),
   'uuid': uuid,
 };

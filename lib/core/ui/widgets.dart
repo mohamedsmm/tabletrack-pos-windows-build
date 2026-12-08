@@ -740,6 +740,7 @@ class PosField extends StatelessWidget {
     this.textAlign,
     this.style,
     this.hintStyle,
+    this.latin = false,
   });
 
   final String label;
@@ -759,9 +760,24 @@ class PosField extends StatelessWidget {
   /// which reads as a value next to a dark field label.
   final TextStyle? hintStyle;
 
+  /// Latin-only input (codes, URLs, emails). The app shell is RTL, and a field
+  /// that inherits RTL lays Latin characters out in reverse as they are typed,
+  /// so these fields are pinned to LTR. Numeric keyboards get this too.
+  final bool latin;
+
+  static bool _latinKeyboard(TextInputType? type) {
+    if (type == null) return false;
+    return type.index == TextInputType.number.index ||
+        type.index == TextInputType.phone.index ||
+        type.index == TextInputType.emailAddress.index ||
+        type.index == TextInputType.url.index ||
+        type.index == TextInputType.datetime.index;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final ltrInput = latin || _latinKeyboard(keyboardType);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -780,7 +796,8 @@ class PosField extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: controller,
-              focusNode: focusNode,
+                  focusNode: focusNode,
+                  textDirection: ltrInput ? TextDirection.ltr : null,
                   enabled: enabled,
                   obscureText: obscure,
                   keyboardType: keyboardType,

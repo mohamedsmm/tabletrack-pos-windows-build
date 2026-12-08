@@ -4,7 +4,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../domain/activation_state.dart';
 
-class ActivateView extends StatelessWidget {
+class ActivateView extends StatefulWidget {
   const ActivateView({
     super.key,
     required this.state,
@@ -19,10 +19,46 @@ class ActivateView extends StatelessWidget {
   final Future<bool> Function() onActivate;
 
   @override
+  State<ActivateView> createState() => _ActivateViewState();
+}
+
+class _ActivateViewState extends State<ActivateView> {
+  // One controller per field for the life of the screen. Rebuilding a
+  // TextEditingController on every keystroke put the caret back at offset 0,
+  // so each new character landed in front of the previous one and a typed
+  // activation code reached the server reversed.
+  late final TextEditingController _serverController =
+      TextEditingController(text: widget.state.serverUrl);
+  late final TextEditingController _codeController =
+      TextEditingController(text: widget.state.code);
+
+  @override
+  void didUpdateWidget(covariant ActivateView oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.state.serverUrl != _serverController.text) {
+      _serverController.text = widget.state.serverUrl;
+    }
+    if (widget.state.code != _codeController.text) {
+      _codeController.text = widget.state.code;
+    }
+  }
+
+  @override
+  void dispose() {
+    _serverController.dispose();
+    _codeController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final state = widget.state;
+    final onServerChanged = widget.onServerChanged;
+    final onCodeChanged = widget.onCodeChanged;
+    final onActivate = widget.onActivate;
     final p = Palette.of(context);
-    final serverController = TextEditingController(text: state.serverUrl);
-    final codeController = TextEditingController(text: state.code);
+    final serverController = _serverController;
+    final codeController = _codeController;
 
     return Scaffold(
       backgroundColor: p.bg,
@@ -48,8 +84,8 @@ class ActivateView extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      'أنشئ كود تفعيل من لوحة التحكم: الفروع ← الأجهزة ← إضافة جهاز، ثم اكتبه هنا. '
-                      'يلزم الإنترنت مرة واحدة فقط.',
+                      'أنشئ كود التفعيل من الداشبورد: Settings ← MultiPOS Settings ← '
+                      'Generate activation code، ثم اكتبه هنا. يلزم الإنترنت مرة واحدة فقط.',
                       style: T.body.copyWith(color: p.t4, height: 1.8),
                     ),
                     const SizedBox(height: 30),
@@ -62,6 +98,7 @@ class ActivateView extends StatelessWidget {
                             label: 'عنوان السيرفر',
                             controller: serverController,
                             onChanged: onServerChanged,
+                            latin: true,
                             textAlign: TextAlign.left,
                             style: T.body.copyWith(color: p.t2, fontSize: 14),
                           ),
@@ -70,6 +107,7 @@ class ActivateView extends StatelessWidget {
                             label: 'كود التفعيل',
                             controller: codeController,
                             onChanged: onCodeChanged,
+                            latin: true,
                             height: 64,
                             hint: 'XXXX-XXXX',
                             textAlign: TextAlign.center,
@@ -99,13 +137,6 @@ class ActivateView extends StatelessWidget {
                                   style: T.small.copyWith(color: p.bad)),
                             ),
                           ],
-                          const SizedBox(height: 14),
-                          Center(
-                            child: Text(
-                              'للتجربة: اكتب أي كود من 8 حروف أو أرقام',
-                              style: T.small.copyWith(color: p.t5),
-                            ),
-                          ),
                         ],
                       ),
                     ),

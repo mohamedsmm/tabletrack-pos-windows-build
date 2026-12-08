@@ -64,7 +64,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       await ShiftRepository(services.api).open(openingBalance: openingFloat);
       ref.invalidate(shiftProvider);
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = error.message);
+      if (mounted) setState(() => _error = cashierMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -119,7 +119,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
             movements: data.value?.movements ?? const [],
             denominations: data.value?.denominations ?? const [],
             loading: _busy || data.isLoading,
-            error: _error ?? (data.hasError ? '${data.error}' : null),
+            error: _error ?? (data.hasError ? cashierMessage(data.error) : null),
             onRefresh: () => ref.invalidate(shiftProvider),
             onOpen: _open,
             onClose: _close,

@@ -96,7 +96,8 @@ class Variation {
 
   factory Variation.fromJson(Map<String, dynamic> json) => Variation(
     id: asInt(pick(json, ['id', 'variation_id'])) ?? 0,
-    name: localizedName(json, ['name', 'variation_name', 'title']),
+    // The API names a size in `variation`, not `name`.
+    name: localizedName(json, ['variation', 'name', 'variation_name', 'title']),
     price: asMoney(pick(json, ['price', 'amount'])),
   );
 }
@@ -113,6 +114,8 @@ class MenuItem {
     this.prices = const {},
     this.variations = const [],
     this.modifierGroups = const [],
+    this.variationsCount = 0,
+    this.modifierGroupsCount = 0,
     this.sortOrder = 0,
     this.taxPercent = 0,
     this.isAvailable = true,
@@ -133,12 +136,17 @@ class MenuItem {
   final Map<int, Money> prices;
   final List<Variation> variations;
   final List<ModifierGroup> modifierGroups;
+
+  /// The list endpoint sends the counts even when it trims the arrays, so the
+  /// card can tell the cashier a size picker is coming without another call.
+  final int variationsCount;
+  final int modifierGroupsCount;
   final int sortOrder;
   final int taxPercent;
   final bool isAvailable;
 
-  bool get hasVariations => variations.isNotEmpty;
-  bool get hasModifiers => modifierGroups.isNotEmpty;
+  bool get hasVariations => variations.isNotEmpty || variationsCount > 0;
+  bool get hasModifiers => modifierGroups.isNotEmpty || modifierGroupsCount > 0;
 
   /// Item price depends on the order type (dine-in / take away / delivery).
   Money priceFor(int? orderTypeId) {
@@ -177,6 +185,9 @@ class MenuItem {
       variations: asMapList(pick(json, ['variations', 'item_variations']))
           .map(Variation.fromJson)
           .toList(),
+      variationsCount: asInt(pick(json, ['variations_count'])) ?? 0,
+      modifierGroupsCount:
+          asInt(pick(json, ['modifier_groups_count', 'modifiers_count'])) ?? 0,
       modifierGroups: asMapList(
         pick(json, ['modifier_groups', 'modifierGroups', 'modifiers']),
       ).map(ModifierGroup.fromJson).toList(),

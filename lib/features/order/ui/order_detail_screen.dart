@@ -9,6 +9,7 @@ import '../../orders/domain/models.dart';
 import '../data/order_actions.dart';
 import 'order_detail_view.dart';
 import 'payment_sheet_view.dart';
+import '../../orders/ui/cancel_order_dialog.dart';
 
 /// One order, loaded from the server by id, with the two actions the contract
 /// covers: paying and sending a kitchen ticket. Service-status steps wait for
@@ -57,7 +58,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = '$error';
+        _error = cashierMessage(error);
         _loading = false;
       });
     }
@@ -126,6 +127,36 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     return message;
   }
 
+  /// Cancelling is its own route, never a status write, and the cashier is
+  /// told up front that money already taken does not come back by itself.
+  Future<void> _cancel() async {
+    final order = _order;
+    if (order == null) return;
+    final reason = await askCancelReason(context, order);
+    if (reason == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    try {
+      await _repo.cancel(order.id, reason: reason);
+      await _load();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _note = 'تم إلغاء الأوردر.';
+        _noteIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _noteIsError = true;
+        _note = cashierMessage(error);
+      });
+    }
+  }
+
   Future<void> _kot() async {
     final order = _order;
     if (order == null) return;
@@ -175,6 +206,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           // Service transitions need the server route; until it is confirmed
           // the buttons report that instead of calling a guessed path.
           onServiceAction: _service,
+          onCancel: _cancel,
         ),
         if (_outcome != null)
           Positioned.fill(

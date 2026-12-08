@@ -129,6 +129,7 @@ class CashSession {
       id: number([session['id'], json['id'], json['session_id']]),
       openingBalance: money([
         session['opening_float'],
+        json['opening_float'],
         totals['opening_float'],
         json['opening_balance'],
         json['opening_cash'],
@@ -136,6 +137,8 @@ class CashSession {
       ]),
       cashSales: money([
         session['cash_sales_total'],
+        // `/sessions/active` sends the drawer figures flat, not nested.
+        json['cash_sales_total'],
         // The summary renamed this column; the old key stays as a fallback.
         totals['drawer_cash_sales'],
         totals['cash_sales'],
@@ -172,6 +175,7 @@ class CashSession {
         sales['orders_count'],
         session['orders_count'],
         json['orders_count'],
+        json['transactions_count'],
       ]),
       openedAt: asDate(
         first([session['opened_at'], json['opened_at'], json['started_at']]),

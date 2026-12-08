@@ -82,13 +82,22 @@ class LockView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(state.restaurantName ?? 'مطعم الشامي',
-                        style: T.h3.copyWith(color: p.t1, fontSize: 17)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${state.branchName ?? 'فرع المعادي'} · ${state.deviceName ?? 'جهاز الكاشير 1'}',
-                      style: T.small.copyWith(color: p.t4, fontSize: 13),
-                    ),
+                    // Only what the server sent: no stand-in restaurant or
+                    // branch name is printed when the config has none.
+                    if ((state.restaurantName ?? '').isNotEmpty)
+                      Text(state.restaurantName!,
+                          style: T.h3.copyWith(color: p.t1, fontSize: 17)),
+                    if ([state.branchName, state.deviceName]
+                        .any((value) => (value ?? '').isNotEmpty)) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        [state.branchName, state.deviceName]
+                            .whereType<String>()
+                            .where((value) => value.isNotEmpty)
+                            .join(' · '),
+                        style: T.small.copyWith(color: p.t4, fontSize: 13),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -115,7 +124,14 @@ class LockView extends StatelessWidget {
           Expanded(
             child: state.loading && state.users.isEmpty
                 ? const Center(child: CircularProgressIndicator())
-                : GridView.count(
+                : state.users.isEmpty
+                    ? EmptyState(
+                        message: state.offline
+                            ? 'مفيش موظف اتسجل على الجهاز ده قبل كده، فمش ممكن الدخول بدون اتصال.'
+                            : 'قائمة الموظفين جت فاضية من السيرفر. اضغط «تحديث قائمة الموظفين»، '
+                                'ولو فضلت فاضية فالجهاز محتاج يتفعّل تاني أو الموظفين مش مربوطين بالفرع.',
+                      )
+                    : GridView.count(
                     crossAxisCount: 3,
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
@@ -128,7 +144,7 @@ class LockView extends StatelessWidget {
                           onTap: () => onSelect(user),
                         ),
                     ],
-                  ),
+                      ),
           ),
           if (state.error != null)
             Padding(
@@ -323,7 +339,7 @@ class LockView extends StatelessWidget {
                 Container(height: 1, color: p.w08),
                 const SizedBox(height: 12),
                 Text(
-                  'الوردية السابقة أُغلقت أمس الساعة 11:30 م بواسطة سارة، وكان في الدرج 500.00 ج.م.',
+                  'سجل الوردية السابقة يظهر هنا بعد ما السيرفر يبعته.',
                   style: T.small.copyWith(color: p.t4, height: 1.7),
                 ),
               ],
@@ -376,7 +392,7 @@ class LockView extends StatelessWidget {
                 const SizedBox(height: 18),
                 PosField(label: 'الإيميل', controller: email, keyboardType: TextInputType.emailAddress),
                 const SizedBox(height: 14),
-                PosField(label: 'الباسورد', controller: password, obscure: true),
+                PosField(label: 'الباسورد', controller: password, obscure: true, latin: true),
                 const SizedBox(height: 20),
                 PrimaryButton(
                   label: 'دخول',

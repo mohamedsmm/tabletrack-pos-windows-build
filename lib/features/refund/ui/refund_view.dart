@@ -12,12 +12,16 @@ class RefundListView extends StatelessWidget {
     super.key,
     required this.orders,
     required this.onRefresh,
+    this.selectedId,
+    this.onSelect,
     this.loading = false,
     this.error,
   });
 
   final List<PosOrder> orders;
   final VoidCallback onRefresh;
+  final int? selectedId;
+  final void Function(PosOrder order)? onSelect;
   final bool loading;
   final String? error;
 
@@ -71,7 +75,19 @@ class RefundListView extends StatelessWidget {
                         itemCount: orders.length,
                         itemBuilder: (context, index) {
                           final order = orders[index];
-                          return CardBox(
+                          final selected = order.id == selectedId;
+                          return GestureDetector(
+                            onTap: onSelect == null ? null : () => onSelect!(order),
+                            child: MouseRegion(
+                              cursor: SystemMouseCursors.click,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(R.card),
+                                  border: Border.all(
+                                      color: selected ? p.w14 : Colors.transparent,
+                                      width: 1.5),
+                                ),
+                                child: CardBox(
                             padding: const EdgeInsets.all(14),
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -128,12 +144,6 @@ class RefundListView extends StatelessWidget {
                                     MoneyText(order.total,
                                         style: T.money.copyWith(fontSize: 15), symbol: true),
                                     const Spacer(),
-                                    Text(
-                                      order.isPaid ? 'نقدًا + بطاقة' : 'نقدًا',
-                                      style: T.tiny.copyWith(
-                                          color: p.t4, fontSize: 10),
-                                    ),
-                                    const SizedBox(width: 6),
                                     StatusPill(
                                       label: order.isPaid ? 'مدفوع' : 'غير مدفوع',
                                       tone: order.isPaid ? PillTone.good : PillTone.neutral,
@@ -142,6 +152,9 @@ class RefundListView extends StatelessWidget {
                                   ],
                                 ),
                               ],
+                            ),
+                                ),
+                              ),
                             ),
                           );
                         },

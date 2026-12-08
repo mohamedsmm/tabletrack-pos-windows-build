@@ -21,6 +21,22 @@ class OrderType {
     type: asString(pick(json, ['type'])),
   );
 
+  /// The server names order types in English ("Delivery", "Dine In",
+  /// "Pickup"); the till shows Arabic. Resolved from the slug so it does not
+  /// depend on the server's display language, with the design's own wording.
+  String get arabicName {
+    final key = slug.isNotEmpty ? slug : (type ?? '').toLowerCase();
+    if (key.contains('delivery')) return 'توصيل';
+    if (key.contains('dine')) return 'صالة';
+    if (key.contains('pickup') || key.contains('take') || key.contains('away')) {
+      return 'تيك أواي';
+    }
+    if (name.contains('صالة') || name.contains('توصيل') || name.contains('تيك')) {
+      return name;
+    }
+    return 'صالة';
+  }
+
   bool get isDineIn => slug.contains('dine') || name.contains('صالة');
   bool get isDelivery => slug.contains('delivery') || name.contains('توصيل');
   bool get isTakeAway =>
@@ -210,6 +226,26 @@ class PosOrder {
 
   /// Orders that came from the online menu or a delivery platform arrive as
   /// `placed` and wait for the cashier to accept them.
+  /// The server names order types in English ("Dine In", "Pickup"); the till
+  /// shows Arabic, resolved from the slug so it never depends on the server's
+  /// display language.
+  String get orderTypeLabel {
+    final key = (orderTypeSlug ?? '').toLowerCase();
+    final name = orderTypeName ?? '';
+    final lower = name.toLowerCase();
+    if (key.contains('delivery') || lower.contains('delivery')) return 'توصيل';
+    if (key.contains('dine') || lower.contains('dine')) return 'صالة';
+    if (key.contains('pickup') ||
+        key.contains('take') ||
+        lower.contains('pickup')) {
+      return 'تيك أواي';
+    }
+    if (name.contains('صالة') || name.contains('توصيل') || name.contains('تيك')) {
+      return name;
+    }
+    return 'صالة';
+  }
+
   bool get isOnline {
     final value = (source ?? '').toLowerCase();
     return value.contains('online') ||
@@ -232,9 +268,20 @@ class PosOrder {
     'billed' => 'بانتظار الدفع',
     'paid' => 'مدفوع',
     'payment_due' => 'دفع عند الاستلام',
+    'partially_paid' => 'مدفوع جزئيًا',
+    'preparing' => 'قيد التحضير',
+    'food_ready' => 'الأكل جاهز',
+    'ready_for_pickup' => 'جاهز للاستلام',
+    'picked_up' => 'تم الاستلام',
+    'out_for_delivery' => 'في الطريق',
+    'reached_destination' => 'وصل',
+    'served' => 'تم التقديم',
+    'delivered' => 'تم التوصيل',
+    'completed' => 'مكتمل',
     'canceled' || 'cancelled' => 'ملغي',
     'refunded' => 'مرتجع',
-    _ => status,
+    // Never print the server's English status at the till.
+    _ => 'حالة أخرى',
   };
 
   String get displayNumber =>

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/arabic_date.dart';
@@ -17,7 +18,7 @@ class KitchenScreen extends ConsumerWidget {
     return KitchenView(
       tickets: kots.value ?? const [],
       loading: kots.isLoading,
-      error: kots.hasError ? '${kots.error}' : null,
+      error: kots.hasError ? cashierMessage(kots.error) : null,
       onRefresh: () => ref.invalidate(kitchenProvider),
     );
   }

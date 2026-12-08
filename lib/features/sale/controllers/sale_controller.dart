@@ -1,7 +1,9 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/diag/trace.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/database.dart';
 import '../../../core/json.dart';
@@ -37,24 +39,46 @@ class SaleController extends Notifier<SaleState> {
     state = state.copyWith(loading: true, clearMessages: true);
     try {
       final repo = _catalog;
-      var categories = await repo.categories();
-      var items = await repo.items();
-      if (categories.isEmpty || items.isEmpty) {
-        await repo.refreshAll();
-        await repo.touch();
-        categories = await repo.categories();
-        items = await repo.items();
+      // The local cache is an optimisation, not a gate: when the database is
+      // unusable the menu still comes straight from the API.
+      var categories = <ItemCategory>[];
+      var items = <MenuItem>[];
+      // On the web the local database is not part of the menu path at all: it
+      // hung the screen once and the API answers in milliseconds.
+      if (!kIsWeb) try {
+        // The browser's local database can hang instead of failing, so the
+        // cache read is bounded: past three seconds the menu comes from the API.
+        categories = await repo.categories().timeout(const Duration(seconds: 3));
+        items = await repo.items().timeout(const Duration(seconds: 3));
+      } catch (error) {
+        trace('menu cache read failed: $error');
       }
-      final orderTypes = await _loadOrderTypes();
+      trace('menu load start cache=${categories.length}/${items.length}');
+      if (categories.isEmpty || items.isEmpty) {
+        final fetched = await repo.refreshAll();
+        trace('menu fetched ${fetched.categories.length}/${fetched.items.length}');
+        categories = fetched.categories;
+        items = fetched.items;
+        if (!kIsWeb) {
+          try {
+            await repo.touch().timeout(const Duration(seconds: 2));
+          } catch (error) {
+            trace('catalog touch failed: $error');
+          }
+        }
+      }
+      final orderTypes = _orderedTypes(await _loadOrderTypes());
       final taxes = await _loadTaxPercentages();
       final tables = await _floorTables();
+      trace('menu load done categories=${categories.length} items=${items.length} '
+          'types=${orderTypes.length} tables=${tables.length}');
       ref.read(connectivityProvider.notifier).markOnline();
       state = state.copyWith(
         categories: categories,
         items: items,
         orderTypes: orderTypes,
-        orderType:
-            state.orderType ?? (orderTypes.isEmpty ? null : orderTypes.first),
+        orderType: state.orderType ??
+            (orderTypes.isEmpty ? null : orderTypes.first),
         servicePercent: taxes.service,
         taxPercent: taxes.tax,
         tables: tables,
@@ -63,8 +87,12 @@ class SaleController extends Notifier<SaleState> {
       );
     } on ApiException catch (error) {
       final repo = _catalog;
-      final categories = await repo.categories();
-      final items = await repo.items();
+      // Falling back to the local copies must not throw again: an exception
+      // here used to leave `loading` true and the menu spinning for ever.
+      // No second cache read here: it could hang the same way and leave the
+      // screen spinning with the error already known.
+      final categories = state.categories;
+      final items = state.items;
       ref.read(connectivityProvider.notifier).report(online: !error.isOffline);
       state = state.copyWith(
         categories: categories,
@@ -74,6 +102,24 @@ class SaleController extends Notifier<SaleState> {
         error: error.isOffline ? null : error.displayMessage,
       );
     }
+  }
+
+  /// The design's tabs read صالة، تيك أواي، توصيل, and صالة is the default the
+  /// cashier starts on. The server's order is not guaranteed to match either.
+  List<OrderType> _orderedTypes(List<OrderType> types) {
+    int rank(OrderType type) {
+      final slug = type.slug;
+      if (slug.contains('dine') || type.name.contains('صالة')) return 0;
+      if (slug.contains('take') || slug.contains('pickup') || type.name.contains('تيك')) {
+        return 1;
+      }
+      if (slug.contains('deliver') || type.name.contains('توصيل')) return 2;
+      return 3;
+    }
+
+    final sorted = [...types];
+    sorted.sort((a, b) => rank(a).compareTo(rank(b)));
+    return sorted;
   }
 
   /// The branch's tables, so the picker opens on real data instead of an empty
@@ -210,11 +256,29 @@ class SaleController extends Notifier<SaleState> {
     approvalToken: approvalToken,
   );
 
+  /// The uuid of the current cart's create attempt, and the cart it belongs
+  /// to. It stays the same across retries *and* across a second press after the
+  /// first succeeded, so the server answers with the same order instead of
+  /// creating a duplicate. A different cart gets a new key.
+  String? _pendingUuid;
+  String? _pendingFingerprint;
+
+  String get _cartFingerprint => [
+        for (final line in state.cart) '${line.lineId}x${line.quantity}',
+        state.orderType?.slug ?? '',
+        state.table?.id.toString() ?? '',
+        state.customer?.phone ?? '',
+        state.discount.minor.toString(),
+      ].join('|');
+
   /// Saves the order. `action` is `kot`, `bill`, or empty for a draft.
   Future<PosOrder?> submit({
     String action = 'kot',
     String? approvalToken,
   }) async {
+    // A second tap while the first create is in flight used to send a second
+    // uuid, and the server created a second order for it.
+    if (state.submitting) return null;
     if (state.cart.isEmpty) {
       state = state.copyWith(error: 'السلة فاضية.');
       return null;
@@ -228,7 +292,12 @@ class SaleController extends Notifier<SaleState> {
       return null;
     }
     final services = ref.read(servicesProvider);
-    final uuid = _uuid.v4();
+    final fingerprint = _cartFingerprint;
+    if (_pendingFingerprint != fingerprint) {
+      _pendingFingerprint = fingerprint;
+      _pendingUuid = null;
+    }
+    final uuid = _pendingUuid ??= _uuid.v4();
     final payload = buildPayload(
       uuid: uuid,
       action: action,

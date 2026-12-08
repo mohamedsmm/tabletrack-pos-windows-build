@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/money.dart';
@@ -23,7 +24,7 @@ class DeliveryScreen extends ConsumerWidget {
             orders: orders.value ?? const [],
             executives: executives.value ?? const [],
             loading: orders.isLoading,
-            error: orders.hasError ? '${orders.error}' : null,
+            error: orders.hasError ? cashierMessage(orders.error) : null,
             onRefresh: () {
               ref.invalidate(deliveryOrdersProvider);
               ref.invalidate(deliveryExecutivesProvider);

@@ -98,13 +98,13 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                       const SizedBox(height: 12),
                       Center(
                         child: Num(
-                          _code ?? '482 913',
+                          _code ?? '— — —',
                           style: T.moneyBig.copyWith(fontSize: 34, letterSpacing: 4),
                         ),
                       ),
                       const SizedBox(height: 4),
                       Center(
-                        child: Text('صالح لمدة 10 دقائق',
+                        child: Text(_code == null ? 'اضغط «كود جديد» لجلب كود من السيرفر' : 'كود من السيرفر',
                             style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
                       ),
                       const SizedBox(height: 10),

@@ -1,10 +1,12 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart';
 
 import '../../../core/api/api_client.dart';
 import '../../../core/money.dart';
 import '../../../core/db/database.dart';
+import '../../../core/diag/trace.dart';
 import '../../../core/json.dart';
 import '../domain/models.dart';
 
@@ -17,16 +19,33 @@ class CatalogRepository {
   final ApiClient _api;
   final PosDatabase _db;
 
-  Future<void> refreshAll() async {
+  /// Pulls the catalogue from the server and returns it, so the sale screen can
+  /// show a menu even when the local database is not usable. Caching is best
+  /// effort: a failed write must not fail the fetch.
+  Future<({List<ItemCategory> categories, List<MenuItem> items})> refreshAll() async {
     await _refreshMenus();
-    await _refreshCategories();
-    await _refreshItems();
+    final categories = await _refreshCategories();
+    final items = await _refreshItems();
+    return (categories: categories, items: items);
+  }
+
+  /// Writes the local copy in the background. The menu is already in hand, so
+  /// a browser database that is slow or stuck must not delay it.
+  void _cache(Future<void> Function() write, String what) {
+    // The browser keeps no local database at all: the catalogue lives in the
+    // API response and in memory. Writing it here only cost the screen time.
+    if (kIsWeb) return;
+    write()
+        .timeout(const Duration(seconds: 5))
+        .catchError((Object error) => trace('catalog cache $what failed: $error'));
   }
 
   Future<void> _refreshMenus() async {
     final data = await _api.get('/pos/menus', withMachine: true);
     final menus = asMapList(data).map(Menu.fromJson).toList();
-    await _db.transaction(() async {
+    trace('catalog menus raw=${data.runtimeType} keys='
+        '${data is Map ? data.keys.take(4).toList() : '-'} parsed=${menus.length}');
+    _cache(() => _db.transaction(() async {
       await _db.delete(_db.cachedMenus).go();
       for (final menu in menus) {
         await _db
@@ -39,13 +58,15 @@ class CatalogRepository {
               ),
             );
       }
-    });
+    }), 'menus');
   }
 
-  Future<void> _refreshCategories() async {
+  Future<List<ItemCategory>> _refreshCategories() async {
     final data = await _api.get('/pos/categories', withMachine: true);
     final categories = asMapList(data).map(ItemCategory.fromJson).toList();
-    await _db.transaction(() async {
+    trace('catalog categories raw=${data.runtimeType} keys='
+        '${data is Map ? data.keys.take(4).toList() : '-'} parsed=${categories.length}');
+    _cache(() => _db.transaction(() async {
       await _db.delete(_db.cachedCategories).go();
       for (final category in categories) {
         await _db
@@ -59,13 +80,17 @@ class CatalogRepository {
               ),
             );
       }
-    });
+    }), 'categories');
+    return categories;
   }
 
-  Future<void> _refreshItems() async {
+  Future<List<MenuItem>> _refreshItems() async {
     final data = await _api.get('/pos/items', withMachine: true);
     final items = asMapList(data).map(MenuItem.fromJson).toList();
-    await _db.transaction(() async {
+    trace('catalog items raw=${data.runtimeType} keys='
+        '${data is Map ? data.keys.take(4).toList() : '-'} parsed=${items.length} '
+        'first=${items.isEmpty ? '-' : '${items.first.id}:${items.first.name}:${items.first.categoryId}'}');
+    _cache(() => _db.transaction(() async {
       await _db.delete(_db.cachedItems).go();
       for (final item in items) {
         await _db
@@ -83,7 +108,8 @@ class CatalogRepository {
               ),
             );
       }
-    });
+    }), 'items');
+    return items;
   }
 
   Future<List<Menu>> menus() async {
@@ -154,6 +180,8 @@ class CatalogRepository {
     'prices': {
       for (final e in item.prices.entries) e.key.toString(): e.value.minor,
     },
+    'variationsCount': item.variationsCount,
+    'modifierGroupsCount': item.modifierGroupsCount,
     'variations': [
       for (final v in item.variations)
         {'id': v.id, 'name': v.name, 'price': v.price.minor},
@@ -187,6 +215,8 @@ class CatalogRepository {
       for (final entry in asMap(json['prices']).entries)
         int.tryParse(entry.key) ?? 0: Money(asInt(entry.value) ?? 0),
     },
+    variationsCount: asInt(json['variationsCount']) ?? 0,
+    modifierGroupsCount: asInt(json['modifierGroupsCount']) ?? 0,
     variations: [
       for (final v in asMapList(json['variations']))
         Variation(

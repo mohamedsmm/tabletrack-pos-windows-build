@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../orders/controllers/providers.dart';
@@ -77,7 +78,7 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
       tables: enriched,
       reservations: reservations.value ?? const [],
       loading: tables.isLoading,
-      error: tables.hasError ? '${tables.error}' : null,
+      error: tables.hasError ? cashierMessage(tables.error) : null,
       selected: selected,
       order: order,
       onlineOrder: online.value,

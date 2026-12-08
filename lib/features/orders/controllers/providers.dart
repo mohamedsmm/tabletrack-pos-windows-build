@@ -30,7 +30,17 @@ class OrdersFilterController extends Notifier<OrdersFilter> {
       state = OrdersFilter(status: state.status, search: state.search, from: from, to: to);
 }
 
-final ordersProvider = FutureProvider.autoDispose<List<PosOrder>>((ref) async {
+final orderCountersProvider =
+    FutureProvider.autoDispose<OrderCounters>((ref) async {
+  final filter = ref.watch(ordersFilterProvider);
+  final services = ref.read(servicesProvider);
+  return OrdersRepository(services.api).counters(
+    from: filter.from,
+    to: filter.to,
+  );
+});
+
+final ordersProvider = FutureProvider.autoDispose<OrderPage>((ref) async {
   final filter = ref.watch(ordersFilterProvider);
   final services = ref.read(servicesProvider);
   return OrdersRepository(services.api).list(
@@ -47,8 +57,9 @@ final ordersProvider = FutureProvider.autoDispose<List<PosOrder>>((ref) async {
 final openTableOrdersProvider =
     FutureProvider.autoDispose<List<PosOrder>>((ref) async {
   final services = ref.read(servicesProvider);
-  return OrdersRepository(services.api)
+  final page = await OrdersRepository(services.api)
       .list(billingStatus: 'open', limit: 200);
+  return page.orders;
 });
 
 final tablesProvider = FutureProvider.autoDispose<List<PosTable>>((ref) async {
@@ -90,7 +101,7 @@ final tableOrderProvider =
   if (number.trim().isEmpty) return null;
   final services = ref.read(servicesProvider);
   final repo = OrdersRepository(services.api);
-  final rows = await repo.list(search: number, limit: 5);
+  final rows = (await repo.list(search: number, limit: 5)).orders;
   PosOrder? match;
   for (final order in rows) {
     if (order.orderNumber == number) {
@@ -107,7 +118,9 @@ final tableOrderProvider =
 final floorOnlineOrderProvider =
     FutureProvider.autoDispose<PosOrder?>((ref) async {
   final services = ref.read(servicesProvider);
-  final rows = await OrdersRepository(services.api).list(status: 'placed', limit: 10);
+  final rows =
+      (await OrdersRepository(services.api).list(status: 'placed', limit: 10))
+          .orders;
   for (final order in rows) {
     if (order.isOnline) return order;
   }

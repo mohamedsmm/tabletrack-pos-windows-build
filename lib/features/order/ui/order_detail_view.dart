@@ -21,6 +21,7 @@ class OrderDetailView extends StatelessWidget {
     this.onMoneyAction,
     this.onPay,
     this.onSendKot,
+    this.onCancel,
     this.busy = false,
     this.note,
     this.noteIsError = false,
@@ -32,6 +33,9 @@ class OrderDetailView extends StatelessWidget {
   final void Function(String action)? onMoneyAction;
   final VoidCallback? onPay;
   final VoidCallback? onSendKot;
+
+  /// Shown only while the server still allows it (`money_allowed_next`).
+  final VoidCallback? onCancel;
   final bool busy;
   final String? note;
   final bool noteIsError;
@@ -487,6 +491,16 @@ class OrderDetailView extends StatelessWidget {
                         onPay?.call();
                       }
                     },
+            ),
+          ],
+          if (onCancel != null && order.canMoney('canceled')) ...[
+            const SizedBox(height: 6),
+            SoftButton(
+              expand: true,
+              label: 'إلغاء الأوردر',
+              height: 42,
+              fontSize: 12.5,
+              onTap: busy ? null : onCancel,
             ),
           ],
           if (note != null) ...[

@@ -43,6 +43,9 @@ class ApiException implements Exception {
     if (text.contains('needs a table')) {
       return 'أوردر الصالة محتاج طاولة. اختر طاولة الأول.';
     }
+    if (text.contains('view reports')) {
+      return 'مش مسموح بعرض التقارير.';
+    }
     if (text.contains('order type')) {
       return 'اختر نوع الأوردر الأول (صالة / توصيل / استلام).';
     }
@@ -86,4 +89,13 @@ class ApiException implements Exception {
 
   @override
   String toString() => 'ApiException($failure, $statusCode, $code): $message';
+}
+
+
+/// What the cashier reads when something fails. An [ApiException] already
+/// knows how to say itself in Arabic; anything else gets a plain line. A Dart
+/// class name must never reach the screen.
+String cashierMessage(Object? error) {
+  if (error is ApiException) return error.displayMessage;
+  return 'حصل خطأ غير متوقع.';
 }

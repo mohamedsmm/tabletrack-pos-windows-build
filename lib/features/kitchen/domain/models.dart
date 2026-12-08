@@ -43,6 +43,19 @@ class KotItem {
       );
 }
 
+/// The order-type slug the server sends is `dine_in` / `pickup` / `delivery`.
+/// A ticket must never print the raw value.
+String? _typeLabel(String? name, String? slug) {
+  if (name != null && name.trim().isNotEmpty) return name;
+  return switch ((slug ?? '').toLowerCase()) {
+    'dine_in' || 'dine' => 'صالة',
+    'pickup' || 'takeaway' || 'take_away' => 'تيك أواي',
+    'delivery' => 'توصيل',
+    '' => null,
+    _ => slug,
+  };
+}
+
 class Kot {
   const Kot({
     required this.id,
@@ -95,7 +108,10 @@ class Kot {
       status: (asString(pick(json, ['status'])) ?? 'pending_confirmation').toLowerCase(),
       items: asMapList(pick(json, ['items', 'kot_items'])).map(KotItem.fromJson).toList(),
       tableName: asString(pick(json, ['table_name', 'table_code'])),
-      orderTypeName: asString(pick(json, ['order_type_name', 'order_type'])),
+      orderTypeName: _typeLabel(
+        asString(pick(json, ['order_type_name'])),
+        asString(pick(json, ['order_type'])),
+      ),
       customerName: asString(pick(json, ['customer_name'])),
       waiterName: asString(pick(json, ['waiter_name', 'user_name'])),
       placedAt: placed,

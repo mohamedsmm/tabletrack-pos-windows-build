@@ -36,7 +36,7 @@ class ApiClient {
 
   /// Accepts `https://host`, `https://host/`, or the full API prefix.
   set baseUrl(String value) {
-    var url = value.trim();
+    var url = AppConfig.normalizeServerUrl(value).url;
     while (url.endsWith('/')) {
       url = url.substring(0, url.length - 1);
     }
@@ -62,12 +62,19 @@ class ApiClient {
     Map<String, dynamic>? query,
     bool withUser = true,
     bool withMachine = false,
+    /// Keep the whole body instead of unwrapping `data`: list routes carry
+    /// their pagination count next to the rows, not inside them.
+    bool raw = false,
+    /// Optional bootstrap calls must not sign the cashier out when they fail.
+    bool signOutOn401 = true,
   }) => _send(
     'GET',
     path,
     query: query,
     withUser: withUser,
     withMachine: withMachine,
+    raw: raw,
+    signOutOn401: signOutOn401,
   );
 
   Future<dynamic> post(
@@ -123,6 +130,8 @@ class ApiClient {
     Map<String, dynamic>? query,
     bool withUser = true,
     bool withMachine = false,
+    bool raw = false,
+    bool signOutOn401 = true,
   }) async {
     final headers = <String, String>{};
     if (withUser && userToken != null) {
@@ -144,9 +153,9 @@ class ApiClient {
         queryParameters: params.isEmpty ? null : params,
         options: Options(method: method, headers: headers),
       );
-      return unwrap(response.data);
+      return raw ? response.data : unwrap(response.data);
     } on DioException catch (error) {
-      throw _mapError(error);
+      throw _mapError(error, signOutOn401: signOutOn401);
     }
   }
 
@@ -176,7 +185,7 @@ class ApiClient {
     return map;
   }
 
-  ApiException _mapError(DioException error) {
+  ApiException _mapError(DioException error, {bool signOutOn401 = true}) {
     final response = error.response;
     if (response == null) {
       return ApiException(
@@ -201,7 +210,7 @@ class ApiClient {
     if (message.isEmpty) message = 'خطأ ($status)';
 
     if (status == 401) {
-      onUnauthorized?.call();
+      if (signOutOn401) onUnauthorized?.call();
       return ApiException(
         failure: ApiFailure.unauthorized,
         message: message,

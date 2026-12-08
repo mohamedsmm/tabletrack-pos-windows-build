@@ -4,35 +4,22 @@ clone_depth: 1
 
 environment:
   FLUTTER_VERSION: 3.50.2
-  FLUTTER_ROOT: C:\flutter
 
 install:
-  - ps: |
-      # The Visual Studio 2022 image already ships a Flutter SDK in C:\flutter, so the
-      # clone below fails with "destination path already exists" unless it is cleared.
-      if (Test-Path C:\flutter) { Remove-Item C:\flutter -Recurse -Force }
-      # git writes clone progress to stderr, and AppVeyor fails a command that writes
-      # to stderr, so git's stderr is folded into stdout.
-      $env:GIT_REDIRECT_STDERR = "2>&1"
-      git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git C:\flutter
-      if ($LASTEXITCODE -ne 0) { throw "flutter clone failed" }
-      $env:GIT_REDIRECT_STDERR = $null
+  - git clone --depth 1 --branch %FLUTTER_VERSION% https://github.com/flutter/flutter.git C:\flutter
   - set PATH=C:\flutter\bin;%PATH%
   - flutter --version
-  - flutter config --no-analytics
-  - flutter precache --windows
+  - flutter config --enable-windows-desktop
   - flutter pub get
 
 build_script:
   - flutter build windows --release
 
 after_build:
-  - ps: |
-      $src = "build\windows\x64\runner\Release"
-      if (-not (Test-Path $src)) { throw "release folder missing: $src" }
-      Compress-Archive -Path "$src\*" -DestinationPath "tabletrack-pos-windows.zip" -Force
-      Get-Item "tabletrack-pos-windows.zip" | Select-Object Name, Length
+  - 7z a tabletrack_pos_windows_%APPVEYOR_BUILD_NUMBER%.zip "%APPVEYOR_BUILD_FOLDER%\build\windows\x64\runner\Release\*"
 
 artifacts:
-  - path: tabletrack-pos-windows.zip
-    name: tabletrack-pos-windows
+  - path: tabletrack_pos_windows_*.zip
+    name: tabletrack_pos_windows
+
+test: off

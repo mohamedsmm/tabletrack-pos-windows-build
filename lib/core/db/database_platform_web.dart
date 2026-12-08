@@ -1,15 +1,20 @@
 import 'package:drift/drift.dart';
 import 'package:drift/wasm.dart';
 
+import '../diag/trace.dart';
+
 /// The browser store: sqlite compiled to wasm, persisted in the browser's own
 /// storage through the drift worker. Same schema, same queries as the desktop
 /// file; only the engine underneath changes.
 QueryExecutor openPlatformDatabase() => LazyDatabase(() async {
+  trace('db open start worker=${Uri.parse('drift_worker.js')} '
+      'sqlite=${Uri.parse('sqlite3.wasm')}');
   final result = await WasmDatabase.open(
     databaseName: 'tabletrack_pos',
     sqlite3Uri: Uri.parse('sqlite3.wasm'),
     driftWorkerUri: Uri.parse('drift_worker.js'),
   );
+  trace('db open done missing=${result.missingFeatures}');
   return result.resolvedExecutor;
 });
 

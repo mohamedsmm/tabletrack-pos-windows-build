@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
+import '../core/diag/trace.dart';
 import '../core/theme/tokens.dart';
 import '../core/sync/ui/sync_toast.dart';
 import '../core/ui/widgets.dart';
@@ -78,12 +80,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   }
 
   Future<void> _sync() async {
+    // No local outbox in the browser: there is no local database to drain.
+    if (kIsWeb) return;
     final services = ref.read(servicesProvider);
-    final result = await services.sync.flush();
-    if (!mounted) return;
-    ref.read(connectivityProvider.notifier).report(online: result.online);
-    if (result.didAnything) {
-      ref.invalidate(ordersProvider);
+    try {
+      // A local database that never opens must not take the shell down with it.
+      final result = await services.sync
+          .flush()
+          .timeout(const Duration(seconds: 10));
+      if (!mounted) return;
+      ref.read(connectivityProvider.notifier).report(online: result.online);
+      if (result.didAnything) {
+        ref.invalidate(ordersProvider);
+      }
+    } catch (error) {
+      trace('sync flush failed: $error');
     }
   }
 

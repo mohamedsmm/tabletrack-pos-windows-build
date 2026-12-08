@@ -1,4 +1,5 @@
 import 'dart:async';
+import '../../../core/api/api_exception.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,7 +88,7 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
       if (!mounted) return;
       setState(() => _result = PrintResult(
             ok: false,
-            message: error is PrinterException ? error.message : 'تعذرت الطباعة: $error',
+            message: error is PrinterException ? error.message : 'تعذرت الطباعة. ${cashierMessage(error)}',
           ));
     } finally {
       if (mounted) setState(() => _printing = false);

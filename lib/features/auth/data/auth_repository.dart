@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/json.dart';
 import '../domain/models.dart';
 
@@ -34,10 +35,22 @@ class AuthRepository {
     return SignedInUser.fromResponse(asMap(data));
   }
 
-  Future<Map<String, dynamic>> config() async => asMap(await _api.get('/platform/config'));
+  /// Optional: a failure here must never keep the till from selling.
+  Future<Map<String, dynamic>> config() async {
+    try {
+      return asMap(await _api.get('/platform/config', signOutOn401: false));
+    } on ApiException {
+      return const <String, dynamic>{};
+    }
+  }
 
   Future<({List<String> roles, List<String> permissions})> permissions() async {
-    final data = asMap(await _api.get('/platform/permissions'));
+    final Map<String, dynamic> data;
+    try {
+      data = asMap(await _api.get('/platform/permissions', signOutOn401: false));
+    } on ApiException {
+      return (roles: <String>[], permissions: <String>[]);
+    }
     return (
       roles: (data['roles'] as List?)?.map((e) => e.toString()).toList() ?? const [],
       permissions:

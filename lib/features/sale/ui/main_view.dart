@@ -29,7 +29,7 @@ class MainView extends StatelessWidget {
     required this.onPickTable,
     required this.onRefresh,
     this.online = true,
-    this.cashierName = 'أحمد',
+    this.cashierName = '',
     this.now,
   });
 
@@ -81,7 +81,7 @@ class MainView extends StatelessWidget {
                     Text('الطلب الحالي', style: T.h2.copyWith(color: p.t1)),
                     const SizedBox(height: 2),
                     Text(
-                      '${state.orderType?.name ?? 'صالة'}${state.table != null ? ' · ${state.table!.code}' : ''}${state.lastOrder != null ? ' · #${state.lastOrder!.orderNumber} طلب' : ''}',
+                      '${state.orderType?.arabicName ?? 'صالة'}${state.table != null ? ' · ${state.table!.code}' : ''}${state.lastOrder != null ? ' · #${state.lastOrder!.orderNumber} طلب' : ''}',
                       style: T.small.copyWith(color: p.t4),
                     ),
                   ],
@@ -116,7 +116,7 @@ class MainView extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.only(left: 6),
                     child: SoftButton(
-                      label: type.name,
+                      label: type.arabicName,
                       icon: type.isDelivery
                           ? Icons.delivery_dining
                           : type.isDineIn
@@ -267,6 +267,9 @@ class MainView extends StatelessWidget {
     );
   }
 
+  /// Morning before noon, evening after it.
+  String _greeting(DateTime at) => at.hour < 12 ? 'صباح الخير' : 'مساء الخير';
+
   Widget _itemsPanel(BuildContext context, Palette p, DateTime date) {
     return Panel(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 12),
@@ -280,7 +283,7 @@ class MainView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('صباح الخير $cashierName',
+                    Text(cashierName.isEmpty ? _greeting(date) : '${_greeting(date)} $cashierName',
                         style: T.h1.copyWith(color: p.t1)),
                     const SizedBox(height: 2),
                     Text(ArabicDate.longDate(date),
@@ -336,6 +339,22 @@ class MainView extends StatelessWidget {
           Expanded(
             child: state.loading && state.items.isEmpty
                 ? const Center(child: CircularProgressIndicator())
+                : state.items.isEmpty && state.error != null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            EmptyState(message: state.error!),
+                            const SizedBox(height: 10),
+                            SoftButton(
+                              label: 'إعادة تحميل المنيو',
+                              icon: Icons.refresh,
+                              height: 40,
+                              onTap: onRefresh,
+                            ),
+                          ],
+                        ),
+                      )
                 : state.visibleItems.isEmpty
                     ? const EmptyState(message: 'لا توجد أصناف مطابقة.')
                     : GridView.builder(
@@ -364,6 +383,16 @@ class MainView extends StatelessWidget {
       ),
     );
   }
+}
+
+/// What a tap on the card will do, in the design's own words.
+String _hint(MenuItem item) {
+  final sizes = item.hasVariations;
+  final extras = item.hasModifiers;
+  if (sizes && extras) return 'أحجام وإضافات';
+  if (sizes) return 'أحجام متاحة';
+  if (extras) return 'إضافات متاحة';
+  return '';
 }
 
 class _ItemCard extends StatelessWidget {
@@ -425,13 +454,15 @@ class _ItemCard extends StatelessWidget {
               style: T.label.copyWith(color: p.t1, fontSize: 14),
             ),
             const SizedBox(height: 2),
-            Text(
-              item.description ?? (item.hasModifiers ? 'إضافات متاحة' : ''),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: T.tiny.copyWith(color: p.t4, fontSize: 11.5),
-            ),
+            // Tells the cashier what a tap will do: a plain add, or a sheet.
+            if (_hint(item).isNotEmpty)
+              Text(
+                _hint(item),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: T.tiny.copyWith(color: p.t4, fontSize: 11.5),
+              ),
             const SizedBox(height: 6),
             Row(
               children: [

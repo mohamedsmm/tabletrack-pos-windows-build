@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -22,22 +23,35 @@ final returnableProvider =
   return RefundRepository(services.api).returnableItems(orderId);
 });
 
-class RefundScreen extends ConsumerWidget {
+class RefundScreen extends ConsumerStatefulWidget {
   const RefundScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<RefundScreen> createState() => _RefundScreenState();
+}
+
+class _RefundScreenState extends ConsumerState<RefundScreen> {
+  int? _orderId;
+
+  @override
+  Widget build(BuildContext context) {
     final orders = ref.watch(ordersProvider);
     final reasons = ref.watch(refundReasonsProvider);
-    final list = orders.value ?? const <PosOrder>[];
-    final selected = list.isEmpty ? null : list.first;
+    final list = orders.value?.orders ?? const <PosOrder>[];
+    PosOrder? selected;
+    for (final order in list) {
+      if (order.id == _orderId) selected = order;
+    }
+    selected ??= list.isEmpty ? null : list.first;
     return Row(
       children: [
         Expanded(
           child: RefundListView(
             orders: list,
+            selectedId: selected?.id,
+            onSelect: (order) => setState(() => _orderId = order.id),
             loading: orders.isLoading,
-            error: orders.hasError ? '${orders.error}' : null,
+            error: orders.hasError ? cashierMessage(orders.error) : null,
             onRefresh: () => ref.invalidate(ordersProvider),
           ),
         ),

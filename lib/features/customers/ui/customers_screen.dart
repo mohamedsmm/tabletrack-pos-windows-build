@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -42,7 +43,7 @@ class CustomersScreen extends ConsumerWidget {
       customers: customers.value ?? const [],
       search: search,
       loading: customers.isLoading,
-      error: customers.hasError ? '${customers.error}' : null,
+      error: customers.hasError ? cashierMessage(customers.error) : null,
       onQuery: controller.setQuery,
       onSort: controller.setSort,
       onRefresh: () => ref.invalidate(customersProvider),

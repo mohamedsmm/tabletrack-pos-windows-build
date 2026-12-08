@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import '../db/database.dart';
+import '../json.dart';
 import '../session/session.dart';
 
 enum SyncStatus { pending, sent, failed }
@@ -65,6 +66,13 @@ class SyncService {
     )..where((t) => t.uploaded.equals(false))).get();
     return rows.length;
   }
+
+  /// Rows of one kind still waiting to go up, oldest first.
+  Future<List<OutboxEntry>> pendingOfKind(String kind) =>
+      (_db.select(_db.outboxEntries)
+            ..where((t) => t.kind.equals(kind) & t.status.equals('pending'))
+            ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
+          .get();
 
   /// One outbox row by its uuid, so a screen can read what happened to the
   /// write it just made without holding the object in memory.
@@ -157,7 +165,7 @@ class SyncService {
             kind: kind,
             payload: jsonEncode(payload),
             createdAt: DateTime.now(),
-            userId: Value(userId),
+            userId: Value(userId ?? _session().userId),
           ),
         );
     _controller.add(null);
@@ -188,9 +196,9 @@ class SyncService {
   /// the cashier signed in now. Null keeps the current token.
   Future<String?> _tokenOf(int? userId) async {
     if (userId == null || userId == _session().userId) return null;
-    final row = await (_db.select(_db.staffCredentials)
-          ..where((t) => t.userId.equals(userId)))
-        .getSingleOrNull();
+    final row = await (_db.select(
+      _db.staffCredentials,
+    )..where((t) => t.userId.equals(userId))).getSingleOrNull();
     return row?.token;
   }
 
@@ -210,6 +218,9 @@ class SyncService {
     // belongs to another branch) can be written onto the rows it covers.
     var pending = <OfflineOrder>[];
     try {
+      // A shift opened offline must exist before its sales are uploaded into it.
+      await _flushOutbox(shiftOpens: true);
+
       pending =
           await (_db.select(_db.offlineOrders)
                 ..where((t) => t.status.equals('pending'))
@@ -264,7 +275,9 @@ class SyncService {
             );
             for (final item in _asList(response)) {
               if (item is Map && item['uuid'] != null) {
-                byUuid[item['uuid'].toString()] = Map<String, dynamic>.from(item);
+                byUuid[item['uuid'].toString()] = Map<String, dynamic>.from(
+                  item,
+                );
               }
             }
           }
@@ -340,47 +353,8 @@ class SyncService {
             .write(const AuditEventsCompanion(uploaded: Value(true)));
       }
 
-      // Simple outbox entries (payments, cash movements) go one by one.
-      final queued =
-          await (_db.select(_db.outboxEntries)
-                ..where((t) => t.status.equals('pending'))
-                ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
-                ..limit(50))
-              .get();
-      for (final entry in queued) {
-        try {
-          final payload = Map<String, dynamic>.from(
-            jsonDecode(entry.payload) as Map,
-          );
-          final reply = await _api.post(
-            _pathFor(entry.kind, payload),
-            body: payload,
-          );
-          await (_db.update(
-            _db.outboxEntries,
-          )..where((t) => t.id.equals(entry.id))).write(
-            OutboxEntriesCompanion(
-              status: const Value('sent'),
-              // The screen reads what the server decided from here, so it never
-              // recomputes money or guesses the next allowed statuses.
-              responseJson: Value(
-                reply is Map || reply is List ? jsonEncode(reply) : null,
-              ),
-            ),
-          );
-        } on ApiException catch (error) {
-          if (error.isOffline) rethrow;
-          await (_db.update(
-            _db.outboxEntries,
-          )..where((t) => t.id.equals(entry.id))).write(
-            OutboxEntriesCompanion(
-              status: const Value('failed'),
-              attempts: Value(entry.attempts + 1),
-              lastError: Value(error.message),
-            ),
-          );
-        }
-      }
+      // Shift closes and drawer movements come after the sales they follow.
+      await _flushOutbox(shiftOpens: false);
 
       online = true;
       lastSyncedAt = DateTime.now();
@@ -416,12 +390,98 @@ class SyncService {
     }
   }
 
+  Future<void> _flushOutbox({required bool shiftOpens}) async {
+    final queued =
+        await (_db.select(_db.outboxEntries)
+              ..where(
+                (t) =>
+                    t.status.equals('pending') &
+                    (shiftOpens
+                        ? t.kind.equals('shift_open')
+                        : t.kind.equals('shift_open').not()),
+              )
+              ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
+              ..limit(50))
+            .get();
+    for (final entry in queued) {
+      try {
+        final payload = Map<String, dynamic>.from(
+          jsonDecode(entry.payload) as Map,
+        );
+        if (entry.kind == 'shift_close' && payload['session_id'] == null) {
+          final sessionId = await _openedSessionId(entry, payload['open_uuid']);
+          if (sessionId == null) continue;
+          payload['session_id'] = sessionId;
+        }
+        final reply = await _api.post(
+          _pathFor(entry.kind, payload),
+          body: payload,
+          withMachine: _cashRegisterKinds.contains(entry.kind),
+          asUser: await _tokenOf(entry.userId),
+        );
+        await (_db.update(
+          _db.outboxEntries,
+        )..where((t) => t.id.equals(entry.id))).write(
+          OutboxEntriesCompanion(
+            status: const Value('sent'),
+            // The screen reads what the server decided from here, so it never
+            // recomputes money or guesses the next allowed statuses.
+            responseJson: Value(
+              reply is Map || reply is List ? jsonEncode(reply) : null,
+            ),
+          ),
+        );
+      } on ApiException catch (error) {
+        if (error.isOffline) rethrow;
+        await _markFailed(entry, error.message);
+      }
+    }
+  }
+
+  static const _cashRegisterKinds = {
+    'shift_open',
+    'shift_close',
+    'cash_in',
+    'cash_out',
+    'safe_drop',
+  };
+
+  // The server id of a shift that was opened offline, once its open went up.
+  Future<int?> _openedSessionId(OutboxEntry close, Object? openUuid) async {
+    final open = await outboxRow('$openUuid');
+    if (open == null || open.status == 'failed') {
+      await _markFailed(close, 'رفض السيرفر فتح الوردية، فلم يتم إغلاقها.');
+      return null;
+    }
+    final raw = open.responseJson;
+    if (raw == null) return null;
+    final reply = asMap(jsonDecode(raw));
+    return asInt(reply['id']) ?? asInt(asMap(reply['session'])['id']);
+  }
+
+  Future<void> _markFailed(OutboxEntry entry, String reason) =>
+      (_db.update(
+        _db.outboxEntries,
+      )..where((t) => t.id.equals(entry.id))).write(
+        OutboxEntriesCompanion(
+          status: const Value('failed'),
+          attempts: Value(entry.attempts + 1),
+          lastError: Value(reason),
+        ),
+      );
+
   /// The route an outbox row belongs to. A payment carries the order it settles
   /// in its own payload, so it never lands on a placeholder order.
   String _pathFor(String kind, Map<String, dynamic> payload) => switch (kind) {
     'payment' => '/pos/orders/${payload['order_id'] ?? payload['id']}/pay',
     'audit' => '/pos/audit-logs',
     'kot' => '/pos/orders/${payload['order_id']}/kot',
+    'shift_open' => '/pos/cash-register/sessions/open',
+    'shift_close' =>
+      '/pos/cash-register/sessions/${payload['session_id']}/close',
+    'cash_in' => '/pos/cash-register/transactions/cash-in',
+    'cash_out' => '/pos/cash-register/transactions/cash-out',
+    'safe_drop' => '/pos/cash-register/transactions/safe-drop',
     _ => '/pos/orders',
   };
 

@@ -19,7 +19,7 @@ class KvCache {
   Future<dynamic> fetch(String key, Future<dynamic> Function() load) async {
     try {
       final fresh = await load();
-      await _write(key, fresh);
+      await write(key, fresh);
       return fresh;
     } on ApiException catch (error) {
       if (!error.isOffline) rethrow;
@@ -32,9 +32,10 @@ class KvCache {
   Future<dynamic> read(String key) async {
     if (kIsWeb) return null;
     try {
-      final row = await (_db.select(_db.kvEntries)..where((t) => t.key.equals(key)))
-          .getSingleOrNull()
-          .timeout(const Duration(seconds: 3));
+      final row =
+          await (_db.select(_db.kvEntries)..where((t) => t.key.equals(key)))
+              .getSingleOrNull()
+              .timeout(const Duration(seconds: 3));
       return row == null ? null : jsonDecode(row.value);
     } catch (error) {
       trace('kv read $key failed: $error');
@@ -42,7 +43,7 @@ class KvCache {
     }
   }
 
-  Future<void> _write(String key, Object? value) async {
+  Future<void> write(String key, Object? value) async {
     if (kIsWeb) return;
     try {
       await _db

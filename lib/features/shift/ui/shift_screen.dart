@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/money.dart';
 import '../data/shift_repository.dart';
 import '../domain/models.dart';
@@ -22,7 +23,11 @@ class ShiftData {
 
 final shiftProvider = FutureProvider.autoDispose<ShiftData>((ref) async {
   final services = ref.read(servicesProvider);
-  final repo = ShiftRepository(services.api);
+  final repo = ShiftRepository(
+    services.api,
+    services.sync,
+    KvCache(services.db),
+  );
   final session = await repo.activeSession();
   if (session == null) {
     return ShiftData(denominations: await repo.denominations());
@@ -61,7 +66,11 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       _error = null;
     });
     try {
-      await ShiftRepository(services.api).open(openingBalance: openingFloat);
+      await ShiftRepository(
+        services.api,
+        services.sync,
+        KvCache(services.db),
+      ).open(openingBalance: openingFloat);
       ref.invalidate(shiftProvider);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = cashierMessage(error));
@@ -98,7 +107,9 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     try {
       await ShiftRepository(
         services.api,
-      ).close(sessionId: session.id, countedCash: countedCash, counts: counts);
+        services.sync,
+        KvCache(services.db),
+      ).close(session: session, countedCash: countedCash, counts: counts);
       ref.invalidate(shiftProvider);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = _closeError(error));
@@ -119,7 +130,8 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
             movements: data.value?.movements ?? const [],
             denominations: data.value?.denominations ?? const [],
             loading: _busy || data.isLoading,
-            error: _error ?? (data.hasError ? cashierMessage(data.error) : null),
+            error:
+                _error ?? (data.hasError ? cashierMessage(data.error) : null),
             onRefresh: () => ref.invalidate(shiftProvider),
             onOpen: _open,
             onClose: _close,

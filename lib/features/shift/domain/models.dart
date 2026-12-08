@@ -51,7 +51,34 @@ class CashSession {
     this.totalSales = Money.zero,
     this.serverExpectedCash,
     this.serverDiscrepancy,
+    this.localUuid,
   });
+
+  /// A shift opened on this till while offline: no server id yet, only the
+  /// uuid its open was queued under.
+  CashSession.local({
+    required String uuid,
+    required this.openingBalance,
+    this.openedAt,
+  }) : id = 0,
+       localUuid = uuid,
+       cashSales = Money.zero,
+       cardSales = Money.zero,
+       walletSales = Money.zero,
+       deliveryAppSales = Money.zero,
+       creditSales = Money.zero,
+       refunds = Money.zero,
+       cashIn = Money.zero,
+       cashOut = Money.zero,
+       ordersCount = 0,
+       openedByName = null,
+       deviceName = null,
+       countedCash = null,
+       status = 'open',
+       runningTotal = openingBalance,
+       totalSales = Money.zero,
+       serverExpectedCash = null,
+       serverDiscrepancy = null;
 
   final int id;
   final Money openingBalance;
@@ -83,6 +110,7 @@ class CashSession {
   /// cashier must see.
   final Money? serverExpectedCash;
   final Money? serverDiscrepancy;
+  final String? localUuid;
 
   bool get isOpen => status.toLowerCase() == 'open';
 
@@ -206,10 +234,10 @@ class CashSession {
       ]),
       serverExpectedCash:
           first([
-            json['expected_cash'],
-            session['expected_cash'],
-            totals['expected_cash'],
-          ]) ==
+                json['expected_cash'],
+                session['expected_cash'],
+                totals['expected_cash'],
+              ]) ==
               null
           ? null
           : money([
@@ -219,10 +247,10 @@ class CashSession {
             ]),
       serverDiscrepancy:
           first([
-            json['discrepancy'],
-            session['discrepancy'],
-            totals['discrepancy'],
-          ]) ==
+                json['discrepancy'],
+                session['discrepancy'],
+                totals['discrepancy'],
+              ]) ==
               null
           ? null
           : money([

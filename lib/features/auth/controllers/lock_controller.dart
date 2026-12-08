@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/diag/trace.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/money.dart';
 import '../../shift/data/shift_repository.dart';
 import '../data/auth_repository.dart';
@@ -260,7 +261,7 @@ class LockController extends Notifier<LockScreenState> {
     // A shift must be open before the till can sell.
     try {
       trace('shift session start');
-      final active = await ShiftRepository(services.api)
+      final active = await ShiftRepository(services.api, services.sync, KvCache(services.db))
           .activeSession()
           .timeout(const Duration(seconds: 12));
       trace('shift session done active=${active?.id}');
@@ -316,7 +317,7 @@ class LockController extends Notifier<LockScreenState> {
     final services = ref.read(servicesProvider);
     state = state.copyWith(loading: true, clearError: true);
     try {
-      await ShiftRepository(services.api)
+      await ShiftRepository(services.api, services.sync, KvCache(services.db))
           .open(openingBalance: state.openingAmount);
       // The gate listens to this state; setting awaitingShift here is what
       // clears it. Reading shiftGateProvider from here would close a cycle

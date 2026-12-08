@@ -183,7 +183,9 @@ class LockView extends StatelessWidget {
     if (state.awaitingShift) return _shiftWelcome(p);
     final user = state.selected;
     if (user == null) {
-      return Column(
+      return SizedBox(
+        width: 340,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.lock_outline, size: 34, color: p.t5),
@@ -194,9 +196,11 @@ class LockView extends StatelessWidget {
           GhostButton(
             label: 'تحديث قائمة الموظفين',
             icon: Icons.refresh,
+            expand: true,
             onTap: onRefreshUsers,
           ),
         ],
+        ),
       );
     }
     return SizedBox(

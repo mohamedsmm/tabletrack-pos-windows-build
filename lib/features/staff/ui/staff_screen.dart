@@ -64,9 +64,8 @@ class StaffScreen extends ConsumerWidget {
                                         Text(member.name,
                                             style: T.small.copyWith(color: p.t1)),
                                         Text(
-                                          '${member.role ?? 'موظف'} · ${member.hasPin ? 'رقم سري ✓' : 'لم يضع رقمًا سريًا'}',
+                                          member.email ?? 'موظف',
                                           style: T.tiny.copyWith(
-                                              color: member.hasPin ? p.good : p.t4,
                                               fontSize: 10.5),
                                         ),
                                       ],

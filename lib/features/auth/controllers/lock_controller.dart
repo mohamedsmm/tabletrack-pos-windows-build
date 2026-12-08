@@ -78,7 +78,7 @@ class LockController extends Notifier<LockScreenState> {
           loading: false,
           needsActivation: notActivated,
           error: notActivated
-              ? 'الجهاز مش متفعّل. اكتب كود التفعيل من الإعدادات ← MultiPOS Settings.'
+              ? 'الجهاز غير مفعّل. اكتب كود التفعيل من لوحة التحكم ← إعدادات الأجهزة.'
               : error.displayMessage,
         );
       }
@@ -163,7 +163,7 @@ class LockController extends Notifier<LockScreenState> {
       state = state.copyWith(
         loading: false,
         pin: '',
-        error: 'تعذّر إكمال الدخول. جرّب تاني.',
+        error: 'تعذّر إكمال الدخول. حاول مرة أخرى.',
       );
       return false;
     }
@@ -180,7 +180,7 @@ class LockController extends Notifier<LockScreenState> {
         loading: false,
         offline: true,
         pin: '',
-        error: 'هذا الموظف لم يدخل على هذا الجهاز قبل كده. لازم إنترنت أول مرة.',
+        error: 'لم يدخل هذا الموظف على هذا الجهاز من قبل. يلزم اتصال بالإنترنت في المرة الأولى.',
       );
       return false;
     }
@@ -188,7 +188,7 @@ class LockController extends Notifier<LockScreenState> {
       state = state.copyWith(
         loading: false,
         pin: '',
-        error: 'الموظف مقفول بعد 5 محاولات غلط. وصّل الإنترنت.',
+        error: 'أُغلق دخول الموظف بعد 5 محاولات خاطئة. اتصل بالإنترنت للمتابعة.',
       );
       return false;
     }
@@ -206,7 +206,7 @@ class LockController extends Notifier<LockScreenState> {
         offline: true,
         error: attempts >= 5
             ? 'قفلنا هذا الموظف لحد ما يرجع الإنترنت.'
-            : 'الرقم السري غلط. باقي ${5 - attempts} محاولات.',
+            : 'الرقم السري غير صحيح. متبقٍ ${5 - attempts} محاولات.',
       );
       return false;
     }

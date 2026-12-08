@@ -103,7 +103,7 @@ final noticeProvider = NotifierProvider<NoticeController, Notice?>(
 /// Turns any exception into something the cashier can read.
 String readableError(Object error) {
   if (error is ApiException) return error.displayMessage;
-  return 'حصل خطأ غير متوقع. حاول تاني.';
+  return 'حدث خطأ غير متوقع. حاول مرة أخرى.';
 }
 
 Palette paletteFor(bool dark) => dark ? Palette.dark : Palette.light;

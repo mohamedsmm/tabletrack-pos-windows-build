@@ -51,16 +51,16 @@ class _CancelOrderDialogState extends State<_CancelOrderDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Text('إلغاء الأوردر', style: T.h2.copyWith(color: p.t1)),
+              Text('إلغاء الطلب', style: T.h2.copyWith(color: p.t1)),
               const SizedBox(height: 8),
               Text(
-                'هيتم إلغاء ${widget.order.displayNumber} نهائيًا.',
+                'سيُلغى الطلب ${widget.order.displayNumber} نهائيًا.',
                 style: T.body.copyWith(color: p.t2),
               ),
               if (paid > Money.zero) ...[
                 const SizedBox(height: 10),
                 Text(
-                  'الأوردر عليه مدفوع ${paid.format(withSymbol: true)}. الإلغاء مش بيرجّع الفلوس — الاسترجاع مسار تاني.',
+                  'على الطلب مبلغ مدفوع ${paid.format(withSymbol: true)}. الإلغاء لا يُرجع المبلغ، استخدم «مرتجع» لإرجاعه.',
                   style: T.small.copyWith(
                     color: const Color(0xFFC7401F),
                     height: 1.4,

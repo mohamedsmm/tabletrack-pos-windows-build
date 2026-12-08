@@ -123,7 +123,7 @@ class MainScreen extends ConsumerWidget {
     final state = ref.read(saleProvider);
     final controller = ref.read(saleProvider.notifier);
     if (state.cart.isEmpty) {
-      ref.read(noticeProvider.notifier).show('السلة فاضية.', isError: true);
+      ref.read(noticeProvider.notifier).show('السلة فارغة.', isError: true);
       return;
     }
     // An order must be saved, on the server or on this device, before it can

@@ -12,7 +12,7 @@ class UnsupportedPrinterTransport extends PrinterTransport {
   @override
   Future<void> send(PrinterTarget target, Uint8List bytes) async {
     throw const PrinterException(
-      'الطباعة المباشرة محتاجة جهاز كاشير (ويندوز/أندرويد). المتصفح مبيوصلش للطابعة.',
+      'الطباعة المباشرة تحتاج إلى جهاز كاشير (ويندوز أو أندرويد)، فالمتصفح لا يصل إلى الطابعة.',
     );
   }
 }

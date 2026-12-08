@@ -133,7 +133,7 @@ class LockView extends StatelessWidget {
                             children: [
                               EmptyState(
                                 message: state.error ??
-                                    'الجهاز مش متفعّل. اكتب كود التفعيل الأول.',
+                                    'الجهاز غير مفعّل. اكتب كود التفعيل أولًا.',
                               ),
                               const SizedBox(height: 12),
                               GhostButton(
@@ -146,9 +146,9 @@ class LockView extends StatelessWidget {
                         : EmptyState(
                         message: state.error ??
                             (state.offline
-                            ? 'مفيش موظف اتسجل على الجهاز ده قبل كده، فمش ممكن الدخول بدون اتصال.'
-                            : 'قائمة الموظفين جت فاضية من السيرفر. اضغط «تحديث قائمة الموظفين»، '
-                                'ولو فضلت فاضية فالجهاز محتاج يتفعّل تاني أو الموظفين مش مربوطين بالفرع.'),
+                            ? 'لم يسجّل أي موظف دخوله على هذا الجهاز من قبل، لذلك لا يمكن الدخول بدون اتصال.'
+                            : 'وصلت قائمة الموظفين فارغة من السيرفر. اضغط «تحديث قائمة الموظفين»، '
+                                'وإذا بقيت فارغة فالجهاز يحتاج إلى إعادة تفعيل، أو الموظفون غير مرتبطين بالفرع.'),
                       ))
                     : GridView.count(
                     crossAxisCount: 3,
@@ -362,7 +362,7 @@ class LockView extends StatelessWidget {
                 Container(height: 1, color: p.w08),
                 const SizedBox(height: 12),
                 Text(
-                  'سجل الوردية السابقة يظهر هنا بعد ما السيرفر يبعته.',
+                  'يظهر سجل الوردية السابقة هنا بعد وصوله من السيرفر.',
                   style: T.small.copyWith(color: p.t4, height: 1.7),
                 ),
               ],

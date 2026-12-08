@@ -110,7 +110,7 @@ class SyncStateBar extends StatelessWidget {
     if (!snapshot.online) {
       return ('بدون اتصال، الشغل محفوظ على الجهاز', p.t3, Icons.cloud_off);
     }
-    return ('كل حاجة مرفوعة', p.t3, Icons.cloud_done_outlined);
+    return ('كل البيانات مرفوعة', p.t3, Icons.cloud_done_outlined);
   }
 }
 

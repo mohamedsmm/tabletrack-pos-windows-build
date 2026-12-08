@@ -173,7 +173,7 @@ class KotConfirmationView extends StatelessWidget {
           else
             Text(
               queued
-                  ? 'التذكرة محفوظة على الجهاز وهتتبعت أول ما النت يرجع، ورقمها هييجي من السيرفر.'
+                  ? 'التذكرة محفوظة على الجهاز وستُرسل عند عودة الاتصال، ويصل رقمها من السيرفر.'
                   : 'التذكرة لم تُرسل بعد.',
               style: T.tiny.copyWith(color: p.t3, fontSize: 11, height: 1.5),
             ),

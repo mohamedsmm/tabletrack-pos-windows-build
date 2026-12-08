@@ -144,7 +144,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _note = 'تم إلغاء الأوردر.';
+        _note = 'تم إلغاء الطلب.';
         _noteIsError = false;
       });
     } catch (error) {
@@ -170,7 +170,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     setState(() {
       _busy = false;
       _note = result.state == WriteState.queued
-          ? 'التذكرة محفوظة على الجهاز وهتتبعت أول ما النت يرجع.'
+          ? 'التذكرة محفوظة على الجهاز وستُرسل عند عودة الاتصال.'
           : 'تم إرسال التذكرة للمطبخ.';
       _noteIsError = result.state == WriteState.failed;
       if (result.state == WriteState.failed) _note = result.reason;

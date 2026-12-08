@@ -59,7 +59,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       ref.invalidate(ordersProvider);
       await _select(order);
       if (mounted) {
-        ref.read(noticeProvider.notifier).show('تم إلغاء الأوردر.');
+        ref.read(noticeProvider.notifier).show('تم إلغاء الطلب.');
       }
     } catch (error) {
       if (mounted) {

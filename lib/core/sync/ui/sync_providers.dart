@@ -60,7 +60,7 @@ class SyncSnapshotNotifier extends Notifier<SyncSnapshot> {
       for (final row in rows)
         (
           label: row.realNumber ?? row.tempNumber,
-          reason: row.lastError ?? 'رفض السيرفر الأوردر من غير رسالة.',
+          reason: row.lastError ?? 'رفض السيرفر الطلب دون توضيح السبب.',
         ),
     ];
   }

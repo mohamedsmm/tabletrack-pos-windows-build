@@ -200,7 +200,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
             ),
             const SizedBox(height: 8),
             Text(
-              'الباقي بيتحسب على السيرفر وبيظهر بعد التحصيل.',
+              'يُحسب الباقي على السيرفر ويظهر بعد التحصيل.',
               style: T.tiny.copyWith(color: p.t4, fontSize: 10.5),
             ),
           ] else
@@ -224,7 +224,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'الدفعة محفوظة على الجهاز وهتترفع أول ما النت يرجع.',
+                    'الدفعة محفوظة على الجهاز وستُرفع عند عودة الاتصال.',
                     style: T.tiny.copyWith(color: p.t3, fontSize: 11),
                   ),
                 ),

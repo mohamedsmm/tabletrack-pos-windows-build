@@ -155,7 +155,7 @@ class LicenseService {
         now.isBefore(lastSeenServerTime.subtract(const Duration(minutes: 5)))) {
       return const LicenseCheck(
         LicenseVerdict.clockRollback,
-        message: 'ساعة الجهاز رجعت لورا. وصّل الإنترنت لتصحيح الترخيص.',
+        message: 'ساعة الجهاز رجعت إلى الخلف. اتصل بالإنترنت لتصحيح الترخيص.',
       );
     }
     if (payload.state == 'locked') {

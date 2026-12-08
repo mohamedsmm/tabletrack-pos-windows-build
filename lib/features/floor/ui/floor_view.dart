@@ -86,7 +86,7 @@ class FloorView extends StatelessWidget {
                           ? 'مشغولة'
                           : table.isLocked
                               ? 'ويتر آخر'
-                              : 'فاضية',
+                              : 'فارغة',
                       tone: table.isRunning
                           ? PillTone.accent
                           : table.isLocked
@@ -202,7 +202,7 @@ class FloorView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(R.card),
                       border: Border.all(color: p.w06),
                     ),
-                    child: Text('الطاولة فاضية وجاهزة للاستخدام.',
+                    child: Text('الطاولة فارغة وجاهزة للاستخدام.',
                         style: T.small.copyWith(color: p.t5)),
                   ),
                 const SizedBox(height: 10),
@@ -382,7 +382,7 @@ class _CanvasState extends State<_Canvas> {
                 const SizedBox(width: 6),
               ],
               const Spacer(),
-              _countChip(p, 'فاضية', free, p.w25),
+              _countChip(p, 'فارغة', free, p.w25),
               const SizedBox(width: 6),
               _countChip(p, 'مشغولة', running, const Color(0xFFF4B183)),
               const SizedBox(width: 6),

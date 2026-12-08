@@ -41,27 +41,27 @@ class ApiException implements Exception {
   String? _knownArabic() {
     final text = message.toLowerCase();
     if (text.contains('needs a table')) {
-      return 'أوردر الصالة محتاج طاولة. اختر طاولة الأول.';
+      return 'طلب الصالة يحتاج إلى طاولة. اختر طاولة أولًا.';
     }
     if (text.contains('view reports')) {
-      return 'مش مسموح بعرض التقارير.';
+      return 'لا تملك صلاحية عرض التقارير.';
     }
     if (text.contains('order type')) {
-      return 'اختر نوع الأوردر الأول (صالة / توصيل / استلام).';
+      return 'اختر نوع الطلب أولًا (صالة / توصيل / استلام).';
     }
     if (text.contains('locked')) {
-      return 'الطاولة مشغولة. اختر طاولة تانية أو حرّرها الأول.';
+      return 'الطاولة مشغولة. اختر طاولة أخرى أو حرّرها أولًا.';
     }
     if (text.contains('already paid') || text.contains('fully paid')) {
-      return 'الأوردر مدفوع بالكامل.';
+      return 'الطلب مدفوع بالكامل.';
     }
     if (text.contains('cash register') ||
         text.contains('session') ||
         text.contains('shift')) {
-      return 'مفيش وردية مفتوحة. افتح وردية الأول.';
+      return 'لا توجد وردية مفتوحة. افتح وردية أولًا.';
     }
     if (text.contains('amount') || text.contains('insufficient')) {
-      return 'المبلغ مش مظبوط. راجع المبلغ المدفوع.';
+      return 'المبلغ غير صحيح. راجع المبلغ المدفوع.';
     }
     return null;
   }
@@ -82,8 +82,8 @@ class ApiException implements Exception {
     ApiFailure.tableLocked => _withServerText('الطاولة مشغولة.'),
     ApiFailure.conflict => _withServerText('السيرفر رفض العملية.'),
     ApiFailure.validation => _withServerText('السيرفر رفض العملية.'),
-    ApiFailure.forbidden => _withServerText('مش مسموح بالعملية دي.'),
-    ApiFailure.server => 'خطأ في السيرفر. حاول تاني.',
+    ApiFailure.forbidden => _withServerText('لا تملك صلاحية هذه العملية.'),
+    ApiFailure.server => 'خطأ في السيرفر. حاول مرة أخرى.',
     ApiFailure.unknown => _withServerText('حصل خطأ غير متوقع.'),
   };
 

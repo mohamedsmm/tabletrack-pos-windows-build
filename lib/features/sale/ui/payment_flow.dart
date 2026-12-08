@@ -133,7 +133,7 @@ class PaymentDoneDialog extends StatelessWidget {
               Text('تم التحصيل', style: T.h2.copyWith(color: p.t1)),
               const SizedBox(height: 10),
               row(
-                'رقم الأوردر',
+                'رقم الطلب',
                 Text(orderNumber, style: T.money.copyWith(color: p.t1)),
               ),
               if (paymentId != null)

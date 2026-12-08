@@ -497,7 +497,7 @@ class OrderDetailView extends StatelessWidget {
             const SizedBox(height: 6),
             SoftButton(
               expand: true,
-              label: 'إلغاء الأوردر',
+              label: 'إلغاء الطلب',
               height: 42,
               fontSize: 12.5,
               onTap: busy ? null : onCancel,
@@ -522,7 +522,7 @@ class OrderDetailView extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'محفوظ على الجهاز، هيترفع أول ما النت يرجع.',
+                    'محفوظ على الجهاز، وسيُرفع عند عودة الاتصال.',
                     style: T.tiny.copyWith(color: p.t4, fontSize: 10.5),
                   ),
                 ),

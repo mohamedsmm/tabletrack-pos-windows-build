@@ -351,7 +351,7 @@ class SaleController extends Notifier<SaleState> {
     if (state.submitting) return null;
     needsManager = false;
     if (state.cart.isEmpty) {
-      state = state.copyWith(error: 'السلة فاضية.');
+      state = state.copyWith(error: 'السلة فارغة.');
       return null;
     }
     final target = state.appendTo;
@@ -360,7 +360,7 @@ class SaleController extends Notifier<SaleState> {
       // Refused here, not at the server: an order without a type comes back
       // 422 and, on the sync route, takes its whole batch row down with it.
       state = state.copyWith(
-        error: 'اختر نوع الأوردر الأول (صالة / توصيل / استلام).',
+        error: 'اختر نوع الطلب أولًا (صالة / توصيل / استلام).',
       );
       return null;
     }
@@ -399,7 +399,7 @@ class SaleController extends Notifier<SaleState> {
           submitting: false,
           offline: true,
           lastOrder: order,
-          info: 'الطلب اتحفظ على الجهاز وهيرتفع للسيرفر أول ما النت يرجع.',
+          info: 'حُفظ الطلب على الجهاز وسيُرفع إلى السيرفر عند عودة الاتصال.',
         );
         return order;
       }
@@ -567,7 +567,7 @@ class SaleController extends Notifier<SaleState> {
         state = state.copyWith(
           submitting: false,
           offline: true,
-          info: 'الدفعة محفوظة على الجهاز وهتترفع أول ما النت يرجع.',
+          info: 'الدفعة محفوظة على الجهاز وستُرفع عند عودة الاتصال.',
         );
         return true;
       case WriteState.failed:

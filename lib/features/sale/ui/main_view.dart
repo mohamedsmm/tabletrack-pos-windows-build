@@ -167,7 +167,7 @@ class MainView extends StatelessWidget {
           const SizedBox(height: 12),
           Expanded(
             child: state.cart.isEmpty
-                ? const EmptyState(message: 'السلة فاضية. اختر صنفًا من القائمة.')
+                ? const EmptyState(message: 'السلة فارغة. اختر صنفًا من القائمة.')
                 : ListView.separated(
                     padding: EdgeInsets.zero,
                     itemCount: state.cart.length,
@@ -851,7 +851,7 @@ class _TablePickerState extends State<TablePicker> {
                   Text('اختر الطاولة', style: T.h2.copyWith(color: p.t1)),
                   const Spacer(),
                   Text(
-                    '$free فاضية من ${widget.tables.length}',
+                    '$free فارغة من ${widget.tables.length}',
                     style: T.tiny.copyWith(color: p.t4, fontSize: 11),
                   ),
                 ],
@@ -897,7 +897,7 @@ class _TablePickerState extends State<TablePicker> {
               Expanded(
                 child: widget.tables.isEmpty
                     ? const EmptyState(
-                        message: 'الترابيزات هتظهر بعد تحميل بيانات الفرع.',
+                        message: 'تظهر الطاولات بعد تحميل بيانات الفرع.',
                       )
                     : GridView.count(
                         crossAxisCount: 5,
@@ -913,7 +913,7 @@ class _TablePickerState extends State<TablePicker> {
                                     () => _blocked =
                                         'الطاولة ${table.label} مشغولة'
                                         '${table.lockedByName == null ? '' : ' (${table.lockedByName})'}'
-                                        ' — اختر طاولة فاضية.',
+                                        ' — اختر طاولة فارغة.',
                                   );
                                   return;
                                 }
@@ -989,7 +989,7 @@ class _TableCell extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              table.isRunning ? 'عليها أوردر' : 'مشغولة',
+              table.isRunning ? 'عليها طلب' : 'مشغولة',
               style: T.tiny.copyWith(color: p.t4, fontSize: 10),
             ),
           ],

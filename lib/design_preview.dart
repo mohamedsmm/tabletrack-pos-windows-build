@@ -132,6 +132,7 @@ class _PreviewApp extends StatelessWidget {
             onOpenShift: () async => true,
             onPasswordLogin: ({required String email, required String password}) async => true,
             onRefreshUsers: () {},
+                onActivate: () {},
           ),
         'activate' => ActivateView(
             state: const ActivationState(

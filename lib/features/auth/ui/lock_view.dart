@@ -22,6 +22,7 @@ class LockView extends StatelessWidget {
     required this.onOpenShift,
     required this.onPasswordLogin,
     required this.onRefreshUsers,
+    required this.onActivate,
     this.onToggleTheme,
     this.dark = false,
   });
@@ -38,6 +39,7 @@ class LockView extends StatelessWidget {
   final Future<bool> Function() onOpenShift;
   final Future<bool> Function({required String email, required String password}) onPasswordLogin;
   final VoidCallback onRefreshUsers;
+  final VoidCallback onActivate;
   final VoidCallback? onToggleTheme;
 
   @override
@@ -50,9 +52,9 @@ class LockView extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            SizedBox(width: 560, child: _staffPanel(p, now)),
+            Expanded(flex: 4, child: _staffPanel(p, now)),
             const SizedBox(width: 12),
-            Expanded(child: Panel(child: Center(child: _rightSide(context, p)))),
+            Expanded(flex: 5, child: Panel(child: Center(child: _rightSide(context, p)))),
           ],
         ),
       ),
@@ -125,12 +127,29 @@ class LockView extends StatelessWidget {
             child: state.loading && state.users.isEmpty
                 ? const Center(child: CircularProgressIndicator())
                 : state.users.isEmpty
-                    ? EmptyState(
-                        message: state.offline
+                    ? (state.needsActivation
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              EmptyState(
+                                message: state.error ??
+                                    'الجهاز مش متفعّل. اكتب كود التفعيل الأول.',
+                              ),
+                              const SizedBox(height: 12),
+                              GhostButton(
+                                label: 'تفعيل الجهاز',
+                                icon: Icons.key_outlined,
+                                onTap: onActivate,
+                              ),
+                            ],
+                          )
+                        : EmptyState(
+                        message: state.error ??
+                            (state.offline
                             ? 'مفيش موظف اتسجل على الجهاز ده قبل كده، فمش ممكن الدخول بدون اتصال.'
                             : 'قائمة الموظفين جت فاضية من السيرفر. اضغط «تحديث قائمة الموظفين»، '
-                                'ولو فضلت فاضية فالجهاز محتاج يتفعّل تاني أو الموظفين مش مربوطين بالفرع.',
-                      )
+                                'ولو فضلت فاضية فالجهاز محتاج يتفعّل تاني أو الموظفين مش مربوطين بالفرع.'),
+                      ))
                     : GridView.count(
                     crossAxisCount: 3,
                     mainAxisSpacing: 10,
@@ -146,7 +165,7 @@ class LockView extends StatelessWidget {
                     ],
                       ),
           ),
-          if (state.error != null)
+          if (state.error != null && state.users.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(state.error!,
@@ -183,7 +202,9 @@ class LockView extends StatelessWidget {
     if (state.awaitingShift) return _shiftWelcome(p);
     final user = state.selected;
     if (user == null) {
-      return Column(
+      return SizedBox(
+        width: 340,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.lock_outline, size: 34, color: p.t5),
@@ -194,9 +215,11 @@ class LockView extends StatelessWidget {
           GhostButton(
             label: 'تحديث قائمة الموظفين',
             icon: Icons.refresh,
+            expand: true,
             onTap: onRefreshUsers,
           ),
         ],
+        ),
       );
     }
     return SizedBox(

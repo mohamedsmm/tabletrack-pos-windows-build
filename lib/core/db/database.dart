@@ -157,6 +157,13 @@ class PosDatabase extends _$PosDatabase {
 
   PosDatabase.memory() : super(platform.openMemoryDatabase());
 
+  /// The browser keeps no local database at all. Anything that reaches for one
+  /// there is a bug, and it fails loudly instead of quietly opening
+  /// sqlite-on-wasm behind the screens.
+  PosDatabase.unavailable()
+      : super(LazyDatabase(
+            () async => throw StateError('no local database in the browser')));
+
   @override
   int get schemaVersion => 1;
 

@@ -34,6 +34,8 @@ DateTime? asDate(Object? value) {
 }
 
 List<Map<String, dynamic>> asMapList(Object? value) {
+  // Some endpoints answer {success, message, data:[...]}. Read the list inside.
+  if (value is Map && value['data'] != null) return asMapList(value['data']);
   if (value is List) {
     return value.whereType<Map>().map((e) => Map<String, dynamic>.from(e)).toList();
   }

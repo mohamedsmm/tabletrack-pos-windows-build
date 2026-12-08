@@ -193,7 +193,7 @@ class OrdersView extends StatelessWidget {
                       .map((chip) {
                         final count = counters.forType(chip.$1);
                         return (
-                          count == null ? chip.$2 : '${chip.$2}  $count',
+                          count == null ? chip.$2 : '${chip.$2} · $count طلب',
                           filter.status == chip.$1,
                           () => onStatus(chip.$1),
                         );

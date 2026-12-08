@@ -178,7 +178,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text('السيرفر', style: T.small.copyWith(color: p.t1)),
-                                    Text(session.baseUrl ?? 'dashboard.tabletrack.app',
+                                    Text(session.baseUrl ?? 'غير مضبوط',
                                         style: T.tiny.copyWith(color: p.t4, fontSize: 10.5)),
                                   ],
                                 ),

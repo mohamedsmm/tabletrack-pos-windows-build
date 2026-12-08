@@ -4,33 +4,42 @@ import 'dart:io';
 import 'dart:math';
 
 import 'lan_models.dart';
+import '../config/app_config.dart';
 import '../db/kv_cache.dart';
 import '../json.dart';
+import 'hub_gateway.dart';
+import 'hub_store.dart';
 
-const hubHttpPort = 8787;
-const hubDiscoveryPort = 8788;
-const hubDiscoveryQuestion = 'TABLETRACK_POS_HUB?';
 
 /// The main till's side of the local network: answers discovery broadcasts and
 /// lets other tills join, then keeps track of who is approved and online.
 class HubServer {
-  HubServer(this._cache);
+  HubServer(this._cache, String Function() upstream) : _store = HubStore(_cache) {
+    _gateway = HubGateway(_store, upstream);
+  }
 
   final KvCache _cache;
+  final HubStore _store;
+  late final HubGateway _gateway;
   HttpServer? _http;
   RawDatagramSocket? _udp;
+  Timer? _uploads;
   String _name = '';
   final _changes = StreamController<void>.broadcast();
 
   static const _devicesKey = 'lan.devices';
 
   bool get isRunning => _http != null;
+  int get pendingUploads => _store.outbox.length;
+  List<Map<String, dynamic>> get refusedUploads => _store.failed;
   Stream<void> get changes => _changes.stream;
 
   Future<void> start(String name) async {
     _name = name;
     if (_http != null) return;
+    await _store.load();
     _http = await HttpServer.bind(InternetAddress.anyIPv4, hubHttpPort);
+    _uploads = Timer.periodic(const Duration(seconds: 20), (_) => _gateway.flush());
     _http!.listen(_handle);
     _udp = await RawDatagramSocket.bind(InternetAddress.anyIPv4, hubDiscoveryPort);
     _udp!.listen((event) {
@@ -47,6 +56,7 @@ class HubServer {
   }
 
   Future<void> stop() async {
+    _uploads?.cancel();
     await _http?.close(force: true);
     _udp?.close();
     _http = null;
@@ -62,6 +72,17 @@ class HubServer {
   }
 
   Future<void> _handle(HttpRequest request) async {
+    final path = request.uri.path;
+    if (path.startsWith(AppConfig.apiSuffix)) {
+      if (await _isTill(request)) {
+        return _gateway.handle(request, path.substring(AppConfig.apiSuffix.length));
+      }
+      // 403, not 401: a 401 would sign the cashier out instead of saying the till is not approved.
+      request.response.statusCode = 403;
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode({'success': false, 'message': 'هذا الجهاز غير معتمد من الجهاز الرئيسي.'}));
+      return request.response.close();
+    }
     final response = request.response;
     response.headers.contentType = ContentType.json;
     try {
@@ -138,6 +159,14 @@ class HubServer {
     return (status: 200, body: {'success': true, 'status': list[index].status, 'name': _name});
   }
 
+  // The main till itself, or a till it approved.
+  Future<bool> _isTill(HttpRequest request) async {
+    if (request.connectionInfo?.remoteAddress.isLoopback ?? false) return true;
+    final token = request.headers.value('x-hub-token');
+    if (token == null) return false;
+    return (await devices()).any((device) => device.token == token && device.isApproved);
+  }
+
   String _newToken() {
     final random = Random.secure();
     return base64Url.encode(List<int>.generate(32, (_) => random.nextInt(256)));
@@ -147,4 +176,5 @@ class HubServer {
 // SUMMARY
 // Local network server run by the main till: answers discovery broadcasts with its name,
 // registers tills that join (pending until approved), reports each till's status on its
-// heartbeat, and keeps the device list with address and last contact on this device.
+// heartbeat, keeps the device list, and serves the API gateway to itself and approved tills,
+// uploading the writes taken offline every 20 seconds.

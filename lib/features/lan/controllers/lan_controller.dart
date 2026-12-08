@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/api/api_client.dart';
 import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
 import '../../../core/lan/hub_client.dart';
@@ -15,6 +16,8 @@ class LanState {
   const LanState({
     this.config = const LanConfig(),
     this.devices = const [],
+    this.pendingUploads = 0,
+    this.refusedUploads = const [],
     this.found = const [],
     this.hubStatus,
     this.searching = false,
@@ -24,6 +27,10 @@ class LanState {
 
   final LanConfig config;
   final List<LanDevice> devices;
+
+  // On the main till: writes taken offline still waiting for TableTrack, and the ones it refused.
+  final int pendingUploads;
+  final List<Map<String, dynamic>> refusedUploads;
   final List<FoundHub> found;
 
   // On a branch till: pending, approved, removed or unreachable.
@@ -35,6 +42,8 @@ class LanState {
   LanState copyWith({
     LanConfig? config,
     List<LanDevice>? devices,
+    int? pendingUploads,
+    List<Map<String, dynamic>>? refusedUploads,
     List<FoundHub>? found,
     String? hubStatus,
     bool? searching,
@@ -45,6 +54,8 @@ class LanState {
       LanState(
         config: config ?? this.config,
         devices: devices ?? this.devices,
+        pendingUploads: pendingUploads ?? this.pendingUploads,
+        refusedUploads: refusedUploads ?? this.refusedUploads,
         found: found ?? this.found,
         hubStatus: hubStatus ?? this.hubStatus,
         searching: searching ?? this.searching,
@@ -59,7 +70,7 @@ class LanController extends Notifier<LanState> {
   static const _configKey = 'lan.config';
 
   late final KvCache _cache = KvCache(ref.read(servicesProvider).db);
-  late final HubServer _server = HubServer(_cache);
+  late final HubServer _server = HubServer(_cache, () => _api.baseUrl);
   final _client = HubClient();
   Timer? _heartbeat;
   StreamSubscription<void>? _deviceChanges;
@@ -74,6 +85,8 @@ class LanController extends Notifier<LanState> {
     if (!kIsWeb) Future.microtask(_restore);
     return const LanState();
   }
+
+  ApiClient get _api => ref.read(servicesProvider).api;
 
   String get _tillName {
     final session = ref.read(sessionProvider);
@@ -99,6 +112,7 @@ class LanController extends Notifier<LanState> {
       await _startHub();
       await _save(const LanConfig(role: LanRole.hub));
     } catch (error) {
+      _api.useGateway(null);
       state = state.copyWith(error: 'تعذر تشغيل الجهاز الرئيسي على الشبكة: $error');
     } finally {
       state = state.copyWith(busy: false);
@@ -107,12 +121,17 @@ class LanController extends Notifier<LanState> {
 
   Future<void> _startHub() async {
     await _server.start(_tillName);
+    // The main till sells through its own gateway too, so its orders share one order book.
+    _api.useGateway('http://127.0.0.1:$hubHttpPort');
     _deviceChanges ??= _server.changes.listen((_) => _loadDevices());
     await _loadDevices();
   }
 
-  Future<void> _loadDevices() async =>
-      state = state.copyWith(devices: await _server.devices());
+  Future<void> _loadDevices() async => state = state.copyWith(
+        devices: await _server.devices(),
+        pendingUploads: _server.pendingUploads,
+        refusedUploads: _server.refusedUploads,
+      );
 
   Future<void> search() async {
     state = state.copyWith(searching: true, found: const [], clearError: true);
@@ -138,6 +157,7 @@ class LanController extends Notifier<LanState> {
         alias: session.machineAlias ?? services.deviceId,
       );
       await _server.stop();
+      _api.useGateway(null);
       await _save(LanConfig(
         role: LanRole.client,
         hubAddress: hub.address,
@@ -162,12 +182,16 @@ class LanController extends Notifier<LanState> {
   Future<void> _checkHub() async {
     final config = state.config;
     if (config.hubAddress == null || config.token == null) return;
-    state = state.copyWith(hubStatus: await _client.status(config.hubAddress!, config.token!));
+    final status = await _client.status(config.hubAddress!, config.token!);
+    // Only an approved till goes through the main till; otherwise it talks to TableTrack itself.
+    _api.useGateway(status == 'approved' ? config.hubAddress : null, token: config.token);
+    state = state.copyWith(hubStatus: status);
   }
 
   Future<void> leave() async {
     _heartbeat?.cancel();
     await _server.stop();
+    _api.useGateway(null);
     await _save(const LanConfig());
     state = state.copyWith(devices: const [], found: const [], hubStatus: '');
   }
@@ -197,5 +221,6 @@ class LanController extends Notifier<LanState> {
 
 // SUMMARY
 // Local network controller: restores this till's role on start, runs the main till's server
-// or a branch till's 15-second heartbeat, finds and joins a main till, and lets the main till
-// approve tills within the plan's device limit or remove them.
+// and gateway or a branch till's 15-second heartbeat, points the API at the main till while
+// approved, finds and joins a main till, lets the main till approve tills within the plan's
+// device limit or remove them, and reports the writes waiting for upload or refused.

@@ -6,7 +6,6 @@ import 'package:dio/dio.dart';
 
 import 'lan_models.dart';
 import '../json.dart';
-import 'hub_server.dart';
 
 /// A branch till's side of the local network: finds the main till and talks to it.
 class HubClient {

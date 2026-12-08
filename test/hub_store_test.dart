@@ -1,0 +1,185 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:tabletrack_pos/core/db/database.dart';
+import 'package:tabletrack_pos/core/db/kv_cache.dart';
+import 'package:tabletrack_pos/core/lan/hub_gateway.dart';
+import 'package:tabletrack_pos/core/lan/hub_store.dart';
+
+void main() {
+  late PosDatabase db;
+  late KvCache cache;
+  late HubStore store;
+
+  Future<HubReply?> call(String method, String path, [Map<String, dynamic> body = const {}, Map<String, String> query = const {}]) =>
+      store.handle(method, path, query, body, 'Bearer staff');
+
+  Map<String, dynamic> data(HubReply? reply) => Map<String, dynamic>.from(reply!.body['data'] as Map);
+
+  Future<Map<String, dynamic>> table(int id) async {
+    final rows = data(await call('GET', '/pos/tables', const {}, const {'include_running': '1'})) as dynamic;
+    return Map<String, dynamic>.from((rows as List).firstWhere((row) => row['id'] == id) as Map);
+  }
+
+  setUp(() async {
+    db = PosDatabase.memory();
+    cache = KvCache(db);
+    store = HubStore(cache);
+    await store.load();
+    await cache.write(HubStore.cacheKey('/pos/items', const {}), {
+      'success': true,
+      'data': [
+        {'id': 1, 'item_name': 'Burger', 'price': '100.00', 'is_available': true},
+      ],
+    });
+    await cache.write(HubStore.cacheKey('/pos/tax-settings', const {}), {
+      'success': true,
+      'data': {'service_charge_percent': 10, 'tax_percent': 14},
+    });
+    await cache.write(HubStore.cacheKey('/pos/tables', const {'include_running': '1'}), {
+      'success': true,
+      'data': [
+        {'id': 5, 'table_code': 'T5', 'available_status': 'available'},
+        {'id': 6, 'table_code': 'T6', 'available_status': 'available'},
+      ],
+    });
+  });
+
+  tearDown(() => db.close());
+
+  Map<String, dynamic> dineIn(int table, {String action = 'kot', String uuid = 'u1'}) => {
+        'uuid': uuid,
+        'order_type': 'dine_in',
+        'order_type_id': 1,
+        'table_id': table,
+        'pax': 2,
+        'items': [
+          {'id': 1, 'quantity': 2},
+        ],
+        'actions': [action],
+      };
+
+  test('a dine-in order follows the backend rules from table to payment', () async {
+    final created = await call('POST', '/pos/orders', dineIn(5));
+    expect(created!.status, 200);
+    final order = data(created);
+    final id = order['id'];
+    expect(order['money_status'], 'kot');
+    expect(order['service_status'], 'confirmed');
+    // 200 + 10% service = 220, + 14% tax = 250.80
+    expect(order['total'], '250.80');
+    expect((await table(5))['is_running'], true);
+
+    final again = await call('POST', '/pos/orders', dineIn(5, uuid: 'u2'));
+    expect(again!.status, 422);
+    expect(again.body['message'], contains('already has open order'));
+
+    final duplicate = await call('POST', '/pos/orders', dineIn(5));
+    expect(duplicate!.body['duplicate'], true);
+
+    final added = await call('PUT', '/pos/orders/$id/items', {
+      'items': [
+        {'id': 1, 'quantity': 1},
+      ],
+    });
+    expect(data(added)['total'], '376.20');
+
+    expect((await call('POST', '/pos/orders/$id/status', {'service_status': 'served'}))!.status, 200);
+    final back = await call('POST', '/pos/orders/$id/status', {'service_status': 'preparing'});
+    expect(back!.status, 422);
+    final cancelByStatus = await call('POST', '/pos/orders/$id/status', {'service_status': 'cancelled'});
+    expect(cancelByStatus!.status, 422);
+
+    final part = data(await call('POST', '/pos/orders/$id/pay', {'amount': '100.00', 'method': 'cash', 'uuid': 'p1'}));
+    expect(part['money_status'], 'partially_paid');
+    expect(part['table_freed'], false);
+
+    final rest = data(await call('POST', '/pos/orders/$id/pay', {'amount': '300.00', 'method': 'cash', 'uuid': 'p2'}));
+    expect(rest['money_status'], 'paid');
+    expect(rest['service_status'], 'completed');
+    expect(rest['change_due'], '23.80');
+    expect(rest['table_freed'], true);
+    expect((await table(5))['is_running'], false);
+
+    final payAgain = await call('POST', '/pos/orders/$id/pay', {'amount': '1.00', 'method': 'cash', 'uuid': 'p3'});
+    expect(payAgain!.status, 422);
+
+    final next = data(await call('POST', '/pos/orders', dineIn(5, uuid: 'u3')));
+    final canceled = data(await call('POST', '/pos/orders/${next['id']}/cancel', {'cancel_reason_text': 'test'}));
+    expect(canceled['money_status'], 'canceled');
+    expect(canceled['table_freed'], true);
+
+    final open = data(await call('GET', '/pos/orders', const {}, const {'billing_status': 'open'})) as dynamic;
+    expect(open, isEmpty);
+    // create, items, two statuses, two payments, second create, cancel
+    expect(store.outbox.length, 8);
+  });
+
+  test('a move onto a table with an open order is refused', () async {
+    final first = data(await call('POST', '/pos/orders', dineIn(5)));
+    await call('POST', '/pos/orders', dineIn(6, uuid: 'u2'));
+    final move = await call('PUT', '/pos/orders/${first['id']}', {'table_id': 6});
+    expect(move!.status, 422);
+    expect(move.body['message'], contains('Merge the orders instead'));
+  });
+
+  test('uploads replay in order with the server ids', () async {
+    final received = <String>[];
+    final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
+    server.listen((request) async {
+      received.add('${request.method} ${request.uri.path}');
+      await utf8.decoder.bind(request).join();
+      final path = request.uri.path;
+      final Object reply;
+      if (request.method == 'POST' && path.endsWith('/pos/orders')) {
+        reply = {'success': true, 'order': {'id': 900}};
+      } else if (request.method == 'GET') {
+        reply = {
+          'success': true,
+          'data': {
+            'id': 900,
+            'items': [
+              {'id': 41},
+            ],
+          },
+        };
+      } else if (path.endsWith('/items')) {
+        reply = {
+          'success': true,
+          'data': {
+            'added_items': [42],
+          },
+        };
+      } else {
+        reply = {'success': true, 'data': {}};
+      }
+      request.response.headers.contentType = ContentType.json;
+      request.response.write(jsonEncode(reply));
+      await request.response.close();
+    });
+    final gateway = HubGateway(store, () => 'http://127.0.0.1:${server.port}/api');
+
+    final order = data(await call('POST', '/pos/orders', dineIn(5, action: '')));
+    final id = order['id'];
+    final added = data(await call('PUT', '/pos/orders/$id/items', {
+      'items': [
+        {'id': 1, 'quantity': 1},
+      ],
+    }));
+    await call('POST', '/pos/orders/$id/kot', {'order_id': id, 'order_item_ids': added['added_items'], 'uuid': 'k1'});
+    await gateway.flush();
+    await server.close(force: true);
+
+    expect(store.failed, isEmpty);
+    expect(store.outbox, isEmpty);
+    expect(received, [
+      'POST /api/pos/orders',
+      'GET /api/pos/orders/900',
+      'PUT /api/pos/orders/900/items',
+      'POST /api/pos/orders/900/kot',
+    ]);
+    expect(store.serverIds['$id'], 900);
+    expect(store.serverItemIds['${added['added_items'][0]}'], 42);
+  });
+}

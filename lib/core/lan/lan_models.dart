@@ -1,5 +1,12 @@
 import '../json.dart';
 
+const hubHttpPort = 8787;
+const hubDiscoveryPort = 8788;
+const hubDiscoveryQuestion = 'TABLETRACK_POS_HUB?';
+
+// Set by the main till when it answers for TableTrack while TableTrack cannot be reached.
+const hubOfflineHeader = 'x-hub-offline';
+
 enum LanRole { none, hub, client }
 
 class LanConfig {

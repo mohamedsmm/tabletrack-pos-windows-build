@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
+import '../lan/lan_models.dart';
 import 'api_exception.dart';
 
 /// One HTTP entry point for the whole app. Screens never touch it: controllers
@@ -34,6 +35,20 @@ class ApiClient {
 
   String get baseUrl => _baseUrl;
 
+  String? _gateway;
+
+  /// Sends every call through the main till at [hubUrl] instead of straight
+  /// to TableTrack; null goes direct again.
+  void useGateway(String? hubUrl, {String? token}) {
+    _gateway = hubUrl == null ? null : '$hubUrl${AppConfig.apiSuffix}';
+    _dio.options.baseUrl = _gateway ?? _baseUrl;
+    if (token == null) {
+      _dio.options.headers.remove('x-hub-token');
+    } else {
+      _dio.options.headers['x-hub-token'] = token;
+    }
+  }
+
   /// Accepts `https://host`, `https://host/`, or the full API prefix.
   set baseUrl(String value) {
     var url = AppConfig.normalizeServerUrl(value).url;
@@ -45,7 +60,7 @@ class ApiClient {
       url = '$url${AppConfig.apiSuffix}';
     }
     _baseUrl = url;
-    _dio.options.baseUrl = url;
+    _dio.options.baseUrl = _gateway ?? url;
   }
 
   /// The host the merchant typed, without the API prefix. Shown in Settings.
@@ -193,7 +208,8 @@ class ApiClient {
 
   ApiException _mapError(DioException error, {bool signOutOn401 = true}) {
     final response = error.response;
-    if (response == null) {
+    // The main till answered, but it cannot reach TableTrack either.
+    if (response == null || response.headers.value(hubOfflineHeader) != null) {
       return ApiException(
         failure: ApiFailure.offline,
         message: 'لا يوجد اتصال بالسيرفر.',

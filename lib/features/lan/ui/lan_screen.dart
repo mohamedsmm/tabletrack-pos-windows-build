@@ -95,6 +95,22 @@ class LanScreen extends ConsumerWidget {
             style: T.small.copyWith(color: p.t3, height: 1.6),
           ),
         ),
+        if (state.pendingUploads > 0)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              '${state.pendingUploads} عملية محفوظة على الجهاز وستُرفع إلى السيرفر عند عودة الاتصال.',
+              style: T.small.copyWith(color: p.t3),
+            ),
+          ),
+        for (final refused in state.refusedUploads)
+          Padding(
+            padding: const EdgeInsets.only(top: 6),
+            child: Text(
+              'رفض السيرفر: ${refused['method']} ${refused['path']} — ${refused['message']}',
+              style: T.tiny.copyWith(color: p.bad),
+            ),
+          ),
         const SizedBox(height: 12),
         if (state.devices.isEmpty)
           Text('لا توجد أجهزة متصلة بعد.', style: T.small.copyWith(color: p.t5)),

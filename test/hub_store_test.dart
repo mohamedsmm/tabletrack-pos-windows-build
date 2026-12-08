@@ -18,8 +18,9 @@ void main() {
   Map<String, dynamic> data(HubReply? reply) => Map<String, dynamic>.from(reply!.body['data'] as Map);
 
   Future<Map<String, dynamic>> table(int id) async {
-    final rows = data(await call('GET', '/pos/tables', const {}, const {'include_running': '1'})) as dynamic;
-    return Map<String, dynamic>.from((rows as List).firstWhere((row) => row['id'] == id) as Map);
+    final reply = await call('GET', '/pos/tables', const {}, const {'include_running': '1'});
+    final rows = reply!.body['data'] as List;
+    return Map<String, dynamic>.from(rows.firstWhere((row) => row['id'] == id) as Map);
   }
 
   setUp(() async {

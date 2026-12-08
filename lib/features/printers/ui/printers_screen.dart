@@ -23,14 +23,17 @@ final printersSetupProvider = FutureProvider.autoDispose<PrintersSetup>((ref) as
   final repository = _repository(ref.read(servicesProvider));
   final printers = await repository.printers();
   final secure = ref.read(servicesProvider).secure;
-  return (
-    printers: printers,
-    kitchens: await repository.kitchens(),
-    linked: {
-      for (final printer in printers)
-        if (printer.id != null && await PrinterSettingsStore(secure, printer.id).exists()) printer.id!,
-    },
-  );
+  final linked = <int>{};
+  for (final printer in printers) {
+    final id = printer.id;
+    if (id == null) continue;
+    try {
+      if (await PrinterSettingsStore(secure, id).exists()) linked.add(id);
+    } catch (_) {
+      // Unreadable local link: shown as not linked rather than failing the whole list.
+    }
+  }
+  return (printers: printers, kitchens: await repository.kitchens(), linked: linked);
 });
 
 class PrintersScreen extends ConsumerStatefulWidget {
@@ -84,7 +87,7 @@ class _PrintersScreenState extends ConsumerState<PrintersScreen> {
                 Expanded(
                   child: setup.when(
                     loading: () => const Center(child: CircularProgressIndicator()),
-                    error: (error, _) => EmptyState(message: 'تعذّر تحميل الطابعات: $error'),
+                    error: (error, _) => EmptyState(message: 'تعذّر تحميل الطابعات: ${cashierMessage(error)}'),
                     data: (data) => ListView(
                       children: [
                         for (final printer in data.printers)

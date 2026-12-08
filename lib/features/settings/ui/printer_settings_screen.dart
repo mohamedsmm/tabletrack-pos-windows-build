@@ -54,16 +54,21 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
   Future<void> _load() async {
     final services = ref.read(servicesProvider);
     final store = PrinterSettingsStore(services.secure, widget.dashboardPrinterId);
-    final settings = await store.exists() ? await store.load() : widget.initial;
-    final printers = await listWindowsPrinters();
+    var settings = widget.initial;
+    try {
+      if (await store.exists()) settings = await store.load();
+    } catch (_) {
+      // An unreadable saved setting must not leave the screen spinning; the cashier sets it again.
+    }
     if (!mounted) return;
     setState(() {
       _settings = settings;
-      _printers = printers;
       _host.text = settings.host;
       _port.text = settings.port.toString();
       _file.text = settings.filePath;
     });
+    // Listing Windows printers takes seconds, so the form is shown before it.
+    await _refreshPrinters();
   }
 
   Future<void> _refreshPrinters() async {

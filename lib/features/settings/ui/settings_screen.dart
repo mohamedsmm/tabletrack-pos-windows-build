@@ -49,8 +49,7 @@ const settingsSections = [
   SettingsSection('menu', 'المنيو', 'الأقسام والأصناف والأسعار', Icons.restaurant_menu, 'Update Menu Item'),
   SettingsSection('taxes', 'الضرائب والرسوم', 'الضريبة والخدمة والتوصيل', Icons.percent, 'Manage Settings'),
   SettingsSection('payments', 'طرق الدفع', 'المتاح في شاشة الدفع', Icons.credit_card),
-  SettingsSection('lan', 'الأجهزة على الشبكة', 'الجهاز الرئيسي والأجهزة المتصلة به', Icons.lan_outlined, 'Manage Settings'),
-  SettingsSection('devices', 'أجهزة الفرع', 'الأجهزة المتصلة', Icons.devices_other_outlined, 'Manage MultiPOS Machines'),
+  SettingsSection('lan', 'أجهزة الفرع', 'الجهاز الرئيسي والأجهزة المتصلة به وإضافة جهاز جديد', Icons.lan_outlined, 'Manage Settings'),
   SettingsSection('staff', 'الموظفين والصلاحيات', 'الإضافة والتعديل والرقم السري', Icons.badge_outlined, 'Show Staff Member'),
   SettingsSection('license', 'الاشتراك', 'الترخيص والتجديد', Icons.verified_outlined, 'Manage Settings'),
 ];

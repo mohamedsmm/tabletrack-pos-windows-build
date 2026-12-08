@@ -94,6 +94,20 @@ class LanDevice {
       };
 }
 
+class BranchMachine {
+  const BranchMachine({required this.deviceId, required this.alias, this.lastSeen});
+
+  final String deviceId;
+  final String alias;
+  final DateTime? lastSeen;
+
+  factory BranchMachine.fromJson(Map<String, dynamic> json) => BranchMachine(
+        deviceId: asString(json['device_id']) ?? '',
+        alias: asString(json['alias']) ?? '',
+        lastSeen: DateTime.tryParse('${json['last_seen_at']}')?.toLocal(),
+      );
+}
+
 class FoundHub {
   const FoundHub({required this.name, required this.address});
 
@@ -103,5 +117,5 @@ class FoundHub {
 
 // SUMMARY
 // Local network models: this till's role (main, branch till or standalone) with the main till
-// it joined, the devices the main till knows with their approval and last contact, and a main
-// till found on the network.
+// it joined, the devices the main till knows with their approval and last contact, the branch's
+// activated tills as TableTrack lists them, and a main till found on the network.

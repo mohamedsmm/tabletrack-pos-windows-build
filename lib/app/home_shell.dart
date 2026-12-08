@@ -15,7 +15,6 @@ import '../features/delivery/ui/delivery_screen.dart';
 import '../features/devices/ui/devices_screen.dart';
 import '../features/floor/ui/floor_screen.dart';
 import '../features/kitchen/ui/kitchen_screen.dart';
-import '../features/lan/ui/lan_screen.dart';
 import '../features/license/ui/license_screen.dart';
 import '../features/menu/ui/menu_editor_screen.dart';
 import '../features/orders/controllers/providers.dart';
@@ -41,7 +40,6 @@ enum PosPage {
   shift,
   settings,
   receipt,
-  devices,
   staff,
   license,
   menu,
@@ -185,8 +183,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         return const ShiftScreen();
       case PosPage.receipt:
         return const ReceiptScreen();
-      case PosPage.devices:
-        return const DevicesScreen();
       case PosPage.staff:
         return const StaffScreen();
       case PosPage.license:
@@ -198,13 +194,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       case PosPage.payments:
         return const PaymentMethodsScreen();
       case PosPage.lan:
-        return const LanScreen();
+        return const DevicesScreen();
       case PosPage.settings:
         return SettingsScreen(
           onOpen: (id) => setState(() {
             _page = switch (id) {
               'receipt' || 'receiptSettings' => PosPage.receipt,
-              'devices' => PosPage.devices,
               'staff' => PosPage.staff,
               'license' => PosPage.license,
               'menu' => PosPage.menu,

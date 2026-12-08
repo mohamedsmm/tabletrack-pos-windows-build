@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/api/api_client.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
 import '../../../core/lan/hub_client.dart';
@@ -16,6 +17,7 @@ class LanState {
   const LanState({
     this.config = const LanConfig(),
     this.devices = const [],
+    this.machines = const [],
     this.pendingUploads = 0,
     this.refusedUploads = const [],
     this.found = const [],
@@ -23,10 +25,14 @@ class LanState {
     this.searching = false,
     this.busy = false,
     this.error,
+    this.pairCode,
+    this.issuingCode = false,
+    this.codeError,
   });
 
   final LanConfig config;
   final List<LanDevice> devices;
+  final List<BranchMachine> machines;
 
   // On the main till: writes taken offline still waiting for TableTrack, and the ones it refused.
   final int pendingUploads;
@@ -38,10 +44,14 @@ class LanState {
   final bool searching;
   final bool busy;
   final String? error;
+  final String? pairCode;
+  final bool issuingCode;
+  final String? codeError;
 
   LanState copyWith({
     LanConfig? config,
     List<LanDevice>? devices,
+    List<BranchMachine>? machines,
     int? pendingUploads,
     List<Map<String, dynamic>>? refusedUploads,
     List<FoundHub>? found,
@@ -50,10 +60,14 @@ class LanState {
     bool? busy,
     String? error,
     bool clearError = false,
+    String? pairCode,
+    bool? issuingCode,
+    String? codeError,
   }) =>
       LanState(
         config: config ?? this.config,
         devices: devices ?? this.devices,
+        machines: machines ?? this.machines,
         pendingUploads: pendingUploads ?? this.pendingUploads,
         refusedUploads: refusedUploads ?? this.refusedUploads,
         found: found ?? this.found,
@@ -61,6 +75,9 @@ class LanState {
         searching: searching ?? this.searching,
         busy: busy ?? this.busy,
         error: clearError ? null : (error ?? this.error),
+        pairCode: pairCode ?? this.pairCode,
+        issuingCode: issuingCode ?? this.issuingCode,
+        codeError: codeError,
       );
 }
 
@@ -132,6 +149,35 @@ class LanController extends Notifier<LanState> {
         pendingUploads: _server.pendingUploads,
         refusedUploads: _server.refusedUploads,
       );
+
+  Future<void> loadMachines() async {
+    try {
+      final data = await _api.get('/pos/multi-pos/machines');
+      state = state.copyWith(machines: [
+        for (final row in data is List ? data : const []) BranchMachine.fromJson(asMap(row)),
+      ]);
+    } on ApiException {
+      // An older server or no internet leaves the map to the local network alone.
+    }
+  }
+
+  Future<void> issueCode() async {
+    state = state.copyWith(issuingCode: true);
+    try {
+      final code = asString(asMap(await _api.post('/pos/multi-pos/activation-codes'))['code']) ?? '';
+      state = state.copyWith(
+        pairCode: code.length == 8 ? '${code.substring(0, 4)}-${code.substring(4)}' : code,
+        issuingCode: false,
+      );
+    } on ApiException catch (error) {
+      state = state.copyWith(
+        issuingCode: false,
+        codeError: error.statusCode == 403
+            ? 'حسابك لا يملك صلاحية إضافة الأجهزة. سجّل الدخول بحساب المدير أو أنشئ الكود من لوحة التحكم.'
+            : cashierMessage(error),
+      );
+    }
+  }
 
   Future<void> search() async {
     state = state.copyWith(searching: true, found: const [], clearError: true);
@@ -223,4 +269,5 @@ class LanController extends Notifier<LanState> {
 // Local network controller: restores this till's role on start, runs the main till's server
 // and gateway or a branch till's 15-second heartbeat, points the API at the main till while
 // approved, finds and joins a main till, lets the main till approve tills within the plan's
-// device limit or remove them, and reports the writes waiting for upload or refused.
+// device limit or remove them, reports the writes waiting for upload or refused, lists the
+// branch's activated tills and issues activation codes for new ones.

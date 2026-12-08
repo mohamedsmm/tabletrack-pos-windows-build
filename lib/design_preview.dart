@@ -17,7 +17,6 @@ import 'features/auth/domain/lock_state.dart';
 import 'features/auth/domain/models.dart';
 import 'features/auth/ui/lock_view.dart';
 import 'features/customers/domain/models.dart';
-import 'features/einvoice/ui/einvoice_screen.dart';
 import 'features/customers/ui/customers_view.dart';
 import 'features/delivery/ui/delivery_view.dart';
 import 'features/delivery/domain/models.dart';
@@ -108,7 +107,6 @@ class _PreviewApp extends StatelessWidget {
       };
 
   Widget _screen(String name) => switch (name) {
-        'einvoice' => const EInvoiceScreen(),
         'receipt' => const ReceiptScreen(),
         'lock' => LockView(
             state: const LockScreenState(

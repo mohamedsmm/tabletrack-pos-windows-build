@@ -2,8 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/api/api_exception.dart';
+import '../../../core/lan/lan_models.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import '../../lan/controllers/lan_controller.dart';
 
 class DevicesScreen extends ConsumerStatefulWidget {
   const DevicesScreen({super.key});
@@ -14,17 +17,24 @@ class DevicesScreen extends ConsumerStatefulWidget {
 
 class _DevicesScreenState extends ConsumerState<DevicesScreen> {
   String? _code;
+  String? _error;
   bool _loading = false;
 
   Future<void> _generate() async {
     final services = ref.read(servicesProvider);
-    setState(() => _loading = true);
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       final data = await services.api.post('/pos/multi-pos/activation-codes');
       final map = data is Map ? data : const {};
       setState(() => _code = map['code']?.toString());
-    } catch (_) {
-      setState(() => _code = null);
+    } on ApiException catch (error) {
+      setState(() {
+        _code = null;
+        _error = cashierMessage(error);
+      });
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -35,6 +45,12 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
     final p = Palette.of(context);
     final session = ref.watch(sessionProvider);
     final online = ref.watch(connectivityProvider);
+    final lan = ref.watch(lanProvider);
+    final role = switch (lan.config.role) {
+      LanRole.hub => 'الجهاز الرئيسي',
+      LanRole.client => 'جهاز فرعي',
+      LanRole.none => 'غير مربوط بأجهزة أخرى',
+    };
     return Row(
       children: [
         SizedBox(
@@ -46,9 +62,12 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
               children: [
                 Row(
                   children: [
-                    Text(session.machineAlias ?? 'جهاز الكاشير 1',
-                        style: T.h2.copyWith(color: p.t1)),
-                    const Spacer(),
+                    Expanded(
+                      child: Text(session.machineAlias ?? 'هذا الجهاز',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: T.h2.copyWith(color: p.t1)),
+                    ),
                     StatusPill(
                       label: online ? 'متصل' : 'بدون اتصال',
                       tone: online ? PillTone.good : PillTone.bad,
@@ -56,22 +75,18 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                     ),
                   ],
                 ),
-                Text('كاشير · الجهاز الرئيسي · هذا الجهاز',
-                    style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
+                Text('هذا الجهاز', style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
                 const SizedBox(height: 14),
                 Row(
                   children: [
-                    Expanded(child: _Tile(label: 'عنوان الشبكة', value: '192.168.1.20')),
+                    Expanded(child: _Tile(label: 'دوره على الشبكة', value: role)),
                     const SizedBox(width: 8),
-                    Expanded(child: _Tile(label: 'حرف أرقام الطلبات', value: 'A')),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    Expanded(child: _Tile(label: 'آخر اتصال', value: 'الآن')),
-                    const SizedBox(width: 8),
-                    Expanded(child: _Tile(label: 'بانتظار الرفع', value: '0')),
+                    Expanded(
+                      child: _Tile(
+                        label: 'بانتظار الرفع',
+                        value: lan.config.role == LanRole.hub ? '${lan.pendingUploads}' : '—',
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 14),
@@ -104,15 +119,15 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
                       ),
                       const SizedBox(height: 4),
                       Center(
-                        child: Text(_code == null ? 'اضغط «كود جديد» لجلب كود من السيرفر' : 'كود من السيرفر',
-                            style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                        child: Text(_error ?? (_code == null ? 'اضغط «كود جديد» لجلب كود من السيرفر' : 'كود من السيرفر'),
+                            style: T.tiny.copyWith(color: _error == null ? p.t4 : p.bad, fontSize: 11)),
                       ),
                       const SizedBox(height: 10),
                       GhostButton(
                         label: _loading ? 'جارٍ التوليد…' : 'كود جديد',
                         height: 44,
                         expand: true,
-                        onTap: _generate,
+                        onTap: _loading ? null : _generate,
                       ),
                     ],
                   ),
@@ -128,172 +143,53 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Row(
-                  children: [
-                    Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text('أجهزة الفرع', style: T.h1.copyWith(color: p.t1)),
-                        Text('متصلة ببعض عبر شبكة المطعم المحلية، حتى بدون إنترنت.',
-                            style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
-                      ],
-                    ),
-                    const Spacer(),
-                    SoftButton(label: 'قطع الإنترنت', height: 40, onTap: () {}),
-                    const SizedBox(width: 6),
-                    SoftButton(label: 'إيقاف الجهاز الرئيسي', height: 40, onTap: () {}),
-                  ],
-                ),
+                Text('أجهزة الفرع', style: T.h1.copyWith(color: p.t1)),
+                Text('متصلة ببعض عبر شبكة المطعم المحلية، حتى بدون إنترنت.',
+                    style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
                 const SizedBox(height: 14),
                 Expanded(
-                  child: Container(
-                    decoration: BoxDecoration(
-                      color: p.card,
-                      borderRadius: BorderRadius.circular(R.tile),
-                      border: Border.all(color: p.w06),
-                    ),
-                    child: Stack(
-                      children: [
-                        Center(
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                            decoration: BoxDecoration(
-                              color: p.panel,
-                              borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: p.w08),
-                            ),
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Container(
-                                  width: 34,
-                                  height: 34,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0xFFDBEAFE),
-                                    borderRadius: BorderRadius.circular(10),
-                                  ),
-                                ),
-                                const SizedBox(width: 10),
-                                Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text('السيرفر', style: T.small.copyWith(color: p.t1)),
-                                    Text(session.baseUrl ?? 'غير مضبوط',
-                                        style: T.tiny.copyWith(color: p.t4, fontSize: 10.5)),
-                                  ],
-                                ),
-                              ],
-                            ),
+                  child: lan.devices.isEmpty
+                      ? Center(
+                          child: Text(
+                            lan.config.role == LanRole.hub
+                                ? 'لم ينضم أي جهاز بعد.'
+                                : 'قائمة الأجهزة تظهر على الجهاز الرئيسي فقط.',
+                            style: T.small.copyWith(color: p.t4),
                           ),
-                        ),
-                        Align(
-                          alignment: Alignment.center,
-                          child: FractionallySizedBox(
-                            widthFactor: 0.5,
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-                                  decoration: BoxDecoration(
-                                    color: p.panel,
-                                    borderRadius: BorderRadius.circular(16),
-                                    border: Border.all(color: Palette.accent, width: 1.5),
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Column(
-                                        crossAxisAlignment: CrossAxisAlignment.start,
-                                        children: [
-                                          Text(session.machineAlias ?? 'جهاز الكاشير 1',
-                                              style: T.small.copyWith(color: p.t1)),
-                                          Text('الجهاز الرئيسي · متصل',
-                                              style: T.tiny.copyWith(
-                                                  color: p.good, fontSize: 10.5)),
-                                        ],
-                                      ),
-                                      const SizedBox(width: 10),
-                                      Container(
-                                        width: 34,
-                                        height: 34,
-                                        decoration: BoxDecoration(
-                                          color: Palette.accent,
-                                          borderRadius: BorderRadius.circular(10),
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: Padding(
-                            padding: const EdgeInsets.all(14),
-                            child: Row(
-                              children: [
-                                for (final device in const [
-                                  ('جهاز الكاشير 2', true),
-                                  ('شاشة المطبخ', true),
-                                  ('شاشة البار', false),
-                                  ('تابلت كريم', true),
-                                ])
+                        )
+                      : ListView.separated(
+                          itemCount: lan.devices.length,
+                          separatorBuilder: (context, index) => const SizedBox(height: 8),
+                          itemBuilder: (context, index) {
+                            final device = lan.devices[index];
+                            final status = !device.isApproved
+                                ? 'بانتظار الموافقة'
+                                : device.isOnline
+                                    ? 'متصل'
+                                    : 'غير متصل';
+                            return Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                              decoration: BoxDecoration(
+                                color: p.card,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: p.w06),
+                              ),
+                              child: Row(
+                                children: [
                                   Expanded(
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                            horizontal: 10, vertical: 10),
-                                        decoration: BoxDecoration(
-                                          color: p.panel,
-                                          borderRadius: BorderRadius.circular(14),
-                                          border: Border.all(color: p.w06),
-                                        ),
-                                        child: Row(
-                                          children: [
-                                            Container(
-                                              width: 26,
-                                              height: 26,
-                                              decoration: BoxDecoration(
-                                                color: p.w05,
-                                                borderRadius: BorderRadius.circular(8),
-                                              ),
-                                            ),
-                                            const SizedBox(width: 8),
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(device.$1,
-                                                      maxLines: 1,
-                                                      overflow: TextOverflow.ellipsis,
-                                                      style: T.tiny.copyWith(
-                                                          color: p.t1, fontSize: 11)),
-                                                  Text(
-                                                    device.$2 ? 'متصل' : 'غير متصل',
-                                                    style: T.tiny.copyWith(
-                                                      color: device.$2 ? p.good : p.t5,
-                                                      fontSize: 10,
-                                                    ),
-                                                  ),
-                                                ],
-                                              ),
-                                            ),
-                                          ],
-                                        ),
-                                      ),
-                                    ),
+                                    child: Text(device.alias,
+                                        style: T.small.copyWith(color: p.t1)),
                                   ),
-                              ],
-                            ),
-                          ),
+                                  Text(status,
+                                      style: T.tiny.copyWith(
+                                        color: device.isApproved && device.isOnline ? p.good : p.t4,
+                                        fontSize: 11,
+                                      )),
+                                ],
+                              ),
+                            );
+                          },
                         ),
-                      ],
-                    ),
-                  ),
                 ),
               ],
             ),

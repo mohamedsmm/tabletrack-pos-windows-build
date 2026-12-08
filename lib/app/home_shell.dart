@@ -13,7 +13,6 @@ import '../core/ui/widgets.dart';
 import '../features/customers/ui/customers_screen.dart';
 import '../features/delivery/ui/delivery_screen.dart';
 import '../features/devices/ui/devices_screen.dart';
-import '../features/einvoice/ui/einvoice_screen.dart';
 import '../features/floor/ui/floor_screen.dart';
 import '../features/kitchen/ui/kitchen_screen.dart';
 import '../features/lan/ui/lan_screen.dart';
@@ -44,7 +43,6 @@ enum PosPage {
   receipt,
   devices,
   staff,
-  einvoice,
   license,
   menu,
   taxes,
@@ -191,8 +189,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         return const DevicesScreen();
       case PosPage.staff:
         return const StaffScreen();
-      case PosPage.einvoice:
-        return const EInvoiceScreen();
       case PosPage.license:
         return const LicenseScreen();
       case PosPage.menu:
@@ -210,7 +206,6 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               'receipt' || 'receiptSettings' => PosPage.receipt,
               'devices' => PosPage.devices,
               'staff' => PosPage.staff,
-              'einvoice' => PosPage.einvoice,
               'license' => PosPage.license,
               'menu' => PosPage.menu,
               'taxes' => PosPage.taxes,

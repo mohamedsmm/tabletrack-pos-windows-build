@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/arabic_date.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/feedback/app_sound.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import 'printer_settings_screen.dart';
@@ -174,6 +175,26 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       value: session.themeDark,
                       onChanged: (value) =>
                           ref.read(sessionProvider.notifier).setTheme(value),
+                    ),
+                  ],
+                ),
+                Row(
+                  children: [
+                    PosSwitch(
+                      value: ref.watch(soundEnabledProvider),
+                      onChanged: (value) =>
+                          ref.read(soundEnabledProvider.notifier).set(value),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('أصوات البرنامج', style: T.small.copyWith(color: p.t2)),
+                          Text('نغمة قصيرة عند الإضافة والنجاح والرفض والطباعة.',
+                              style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                        ],
+                      ),
                     ),
                   ],
                 ),

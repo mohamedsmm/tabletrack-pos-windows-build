@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/feedback/app_sound.dart';
 import '../../../core/ui/widgets.dart';
 import '../../catalog/domain/models.dart';
 import '../../orders/data/orders_repository.dart';
@@ -32,7 +33,10 @@ class MainScreen extends ConsumerWidget {
       onSearch: controller.setSearch,
       onCategory: controller.selectCategory,
       onAddItem: (item) => _openItem(context, ref, item),
-      onIncrement: controller.increment,
+      onIncrement: (line) {
+        AppSound.play(AppCue.tap);
+        controller.increment(line);
+      },
       onDecrement: controller.decrement,
       onRemove: controller.removeLine,
       onOrderType: controller.setOrderType,
@@ -48,6 +52,7 @@ class MainScreen extends ConsumerWidget {
 
   Future<void> _openItem(BuildContext context, WidgetRef ref, MenuItem item) async {
     if (!item.hasVariations && !item.hasModifiers) {
+      AppSound.play(AppCue.tap);
       ref.read(saleProvider.notifier).addSelection(ItemSelection(item: item));
       return;
     }
@@ -56,6 +61,7 @@ class MainScreen extends ConsumerWidget {
       builder: (_) => ItemDialog(item: item),
     );
     if (selection != null) {
+      AppSound.play(AppCue.tap);
       ref.read(saleProvider.notifier).addSelection(selection);
     }
   }
@@ -75,6 +81,7 @@ class MainScreen extends ConsumerWidget {
     final order = await controller.submit(action: action);
     if (!context.mounted) return;
     if (order != null) {
+      AppSound.play(AppCue.success);
       ref.read(noticeProvider.notifier).show(
             'تم حفظ الطلب ${order.displayNumber}',
             isSuccess: true,
@@ -83,6 +90,7 @@ class MainScreen extends ConsumerWidget {
     } else {
       final error = ref.read(saleProvider).error;
       if (error != null) {
+        AppSound.play(AppCue.warn);
         ref.read(noticeProvider.notifier).show(error, isError: true);
       }
     }

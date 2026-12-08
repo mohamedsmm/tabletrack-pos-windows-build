@@ -6,7 +6,9 @@ import '../../../core/printing/printer_settings.dart';
 import '../../../core/printing/receipt.dart';
 import '../../../core/printing/transports.dart';
 import '../../catalog/data/catalog_repository.dart';
+import '../../../core/money.dart';
 import '../../orders/domain/models.dart';
+import '../../shift/domain/models.dart';
 import '../../printers/data/printers_repository.dart';
 import '../../printers/domain/models.dart';
 import '../domain/receipt_builder.dart';
@@ -25,17 +27,30 @@ class PrintController {
     return PrintersRepository(services.api, KvCache(services.db));
   }
 
+  // A printer set up on this device for its own receipts wins over the branch default.
+  Future<List<PrinterSettings>> _receiptPrinters() async {
+    final local = await PrinterSettingsStore(_ref.read(servicesProvider).secure).load();
+    if (local.enabled && local.isConfigured) return [local];
+    return [
+      for (final printer in await _branchPrinters())
+        if (printer.isDefault) ?await _linked(printer),
+    ];
+  }
+
+  static const _noReceiptPrinter = 'لم تُضبط طابعة الإيصال بعد: الإعدادات ← الطابعات.';
+
+  Future<String?> shiftReport(CashSession session, Money counted) async {
+    final targets = await _receiptPrinters();
+    if (targets.isEmpty) return _noReceiptPrinter;
+    final builder = _builder();
+    return _sendAll([
+      for (final settings in targets) (settings, builder.shiftReport(session, counted, settings)),
+    ]);
+  }
+
   Future<String?> customerReceipt(PosOrder order) async {
-    final services = _ref.read(servicesProvider);
-    final local = await PrinterSettingsStore(services.secure).load();
-    // A printer set up on this device for its own receipts wins over the branch default.
-    final targets = local.enabled && local.isConfigured
-        ? [local]
-        : [
-            for (final printer in await _branchPrinters())
-              if (printer.isDefault) ?await _linked(printer),
-          ];
-    if (targets.isEmpty) return 'لم تُضبط طابعة الإيصال بعد: الإعدادات ← الطابعات.';
+    final targets = await _receiptPrinters();
+    if (targets.isEmpty) return _noReceiptPrinter;
     final options = await _printers.receiptOptions(cached: true);
     final builder = _builder(
       showCustomer: options.showCustomer,

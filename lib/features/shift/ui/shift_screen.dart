@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/kv_cache.dart';
 import '../../../core/money.dart';
+import '../../receipt/controllers/print_controller.dart';
 import '../data/shift_repository.dart';
 import '../domain/models.dart';
 import 'cash_movement_dialog.dart';
@@ -136,6 +137,8 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
         KvCache(services.db),
       ).close(session: session, countedCash: countedCash, counts: counts);
       ref.invalidate(shiftProvider);
+      final failure = await ref.read(printControllerProvider).shiftReport(session, countedCash);
+      if (failure != null && mounted) ref.read(noticeProvider.notifier).show(failure, isError: true);
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = _closeError(error));
     } finally {

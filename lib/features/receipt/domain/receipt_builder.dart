@@ -2,6 +2,7 @@ import '../../../core/money.dart';
 import '../../../core/printing/printer_settings.dart';
 import '../../../core/printing/receipt.dart';
 import '../../orders/domain/models.dart';
+import '../../shift/domain/models.dart';
 
 /// Turns a real order into the papers the printer receives.
 ///
@@ -167,6 +168,44 @@ class ReceiptBuilder {
     final limit = width - 16;
     if (name.length <= limit) return name;
     return '${name.substring(0, limit)}…';
+  }
+
+  ReceiptDocument shiftReport(CashSession session, Money counted, PrinterSettings settings) {
+    String row(String label, Money amount) =>
+        ReceiptDocument.padRow(label, _amount(amount), width: settings.paper.columns);
+    final lines = <ReceiptLine>[
+      if (branchName != null && branchName!.isNotEmpty)
+        ReceiptLine(branchName!, align: ReceiptAlign.center),
+      const ReceiptLine('تقرير إغلاق الوردية', bold: true, align: ReceiptAlign.center),
+      const ReceiptLine(''),
+      if (session.openedAt != null) ReceiptLine(ReceiptDocument.padRow('فُتحت', _stamp(session.openedAt!), width: settings.paper.columns)),
+      ReceiptLine(ReceiptDocument.padRow('أُغلقت', _stamp(DateTime.now()), width: settings.paper.columns)),
+      if ((session.openedByName ?? '').isNotEmpty)
+        ReceiptLine(ReceiptDocument.padRow('الكاشير', session.openedByName!, width: settings.paper.columns)),
+      const ReceiptLine(''),
+      ReceiptLine(row('رصيد الافتتاح', session.openingBalance)),
+      ReceiptLine(row('مبيعات نقدية', session.cashSales)),
+      ReceiptLine(row('مبيعات بطاقة', session.cardSales)),
+      if (session.walletSales > Money.zero) ReceiptLine(row('محافظ إلكترونية', session.walletSales)),
+      if (session.deliveryAppSales > Money.zero) ReceiptLine(row('تطبيقات التوصيل', session.deliveryAppSales)),
+      if (session.creditSales > Money.zero) ReceiptLine(row('آجل', session.creditSales)),
+      ReceiptLine(row('إجمالي المبيعات', session.salesTotal), bold: true),
+      ReceiptLine(row('مرتجعات', session.refunds)),
+      ReceiptLine(row('إيداعات', session.cashIn)),
+      ReceiptLine(row('مسحوبات', session.cashOut)),
+      const ReceiptLine(''),
+      ReceiptLine(row('النقدية المتوقعة', session.expectedCash), bold: true),
+      ReceiptLine(row('النقدية المعدودة', counted), bold: true),
+      ReceiptLine(row('الفرق', counted - session.expectedCash), bold: true),
+      const ReceiptLine(''),
+      if ((deviceName ?? '').isNotEmpty) ReceiptLine(deviceName!, align: ReceiptAlign.center),
+    ];
+    return ReceiptDocument(
+      title: (restaurantName ?? '').isEmpty ? 'تقرير الوردية' : restaurantName!,
+      lines: lines,
+      paper: settings.paper,
+      codePage: settings.codePage,
+    );
   }
 
   static String _amount(Money value) => value.format(grouping: false);

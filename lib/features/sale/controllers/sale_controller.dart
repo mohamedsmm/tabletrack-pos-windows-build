@@ -406,6 +406,11 @@ class SaleController extends Notifier<SaleState> {
       needsManager = error.needsManager;
       state = state.copyWith(submitting: false, error: error.displayMessage);
       return null;
+    } catch (error) {
+      // Any other failure must still end the save, or every later tap is ignored as a double tap.
+      trace('order submit failed: $error');
+      state = state.copyWith(submitting: false, error: 'تعذّر حفظ الطلب: ${cashierMessage(error)}');
+      return null;
     }
   }
 
@@ -435,6 +440,10 @@ class SaleController extends Notifier<SaleState> {
             ? 'الإضافة على طلب مفتوح تحتاج اتصالًا بالسيرفر.'
             : error.displayMessage,
       );
+      return null;
+    } catch (error) {
+      trace('add to order failed: $error');
+      state = state.copyWith(submitting: false, error: 'تعذّرت إضافة الأصناف: ${cashierMessage(error)}');
       return null;
     }
   }
@@ -545,8 +554,15 @@ class SaleController extends Notifier<SaleState> {
     state = state.copyWith(submitting: true, clearMessages: true);
     // One uuid per payment, written to the outbox first: a dropped connection
     // leaves it queued instead of losing the payment or doubling it on retry.
-    final result = await OrderActions(services.sync)
-        .pay(orderId: orderId, amount: amount, method: method);
+    final WriteResult result;
+    try {
+      result = await OrderActions(services.sync)
+          .pay(orderId: orderId, amount: amount, method: method);
+    } catch (error) {
+      trace('payment failed: $error');
+      state = state.copyWith(submitting: false, error: 'تعذّر تسجيل الدفعة: ${cashierMessage(error)}');
+      return false;
+    }
     switch (result.state) {
       case WriteState.sent:
         final reply = result.response ?? const <String, dynamic>{};

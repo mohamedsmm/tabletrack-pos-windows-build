@@ -177,6 +177,7 @@ class CatalogRepository {
     'sortOrder': item.sortOrder,
     'taxPercent': item.taxPercent,
     'isAvailable': item.isAvailable,
+    'kitchenId': item.kitchenId,
     'prices': {
       for (final e in item.prices.entries) e.key.toString(): e.value.minor,
     },
@@ -211,6 +212,7 @@ class CatalogRepository {
     sortOrder: asInt(json['sortOrder']) ?? 0,
     taxPercent: asInt(json['taxPercent']) ?? 0,
     isAvailable: asBool(json['isAvailable'], fallback: true),
+    kitchenId: asInt(json['kitchenId']),
     prices: {
       for (final entry in asMap(json['prices']).entries)
         int.tryParse(entry.key) ?? 0: Money(asInt(entry.value) ?? 0),

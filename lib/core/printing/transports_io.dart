@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'printer_settings.dart';
 import 'receipt.dart';
 import 'transports.dart';
+import 'windows_raw_printer.dart';
 
 class NetworkPrinterTransport extends PrinterTransport {
   const NetworkPrinterTransport({this.timeout = const Duration(seconds: 6)});
@@ -45,92 +46,8 @@ class WindowsSpoolerTransport extends PrinterTransport {
         'لم يتم اختيار طابعة USB من قائمة الطابعات المثبتة.',
       );
     }
-    final temp = File(
-      '${Directory.systemTemp.path}${Platform.pathSeparator}'
-      'pos-print-${DateTime.now().microsecondsSinceEpoch}.bin',
-    );
-    await temp.writeAsBytes(bytes, flush: true);
-    try {
-      final result = await Process.run('powershell.exe', <String>[
-        '-NoProfile',
-        '-NonInteractive',
-        '-ExecutionPolicy',
-        'Bypass',
-        '-Command',
-        rawPrintScript(queue, temp.path),
-      ]).timeout(const Duration(seconds: 20));
-      if (result.exitCode != 0) {
-        throw PrinterException(_describeFailure(result));
-      }
-    } finally {
-      if (await temp.exists()) await temp.delete();
-    }
-  }
-
-  static String _describeFailure(ProcessResult result) {
-    final text = '${result.stderr}\n${result.stdout}'.trim();
-    if (text.isEmpty) return 'فشلت الطباعة عبر Windows spooler.';
-    final firstLine = text
-        .split('\n')
-        .map((line) => line.trim())
-        .firstWhere((line) => line.isNotEmpty, orElse: () => text);
-    return 'فشلت الطباعة عبر Windows spooler: $firstLine';
-  }
-
-  /// `WritePrinter` with the RAW datatype is what sends ESC/POS bytes straight
-  /// to the device instead of asking the driver to render a document.
-  static String rawPrintScript(String queue, String filePath) {
-    final safeQueue = queue.replaceAll("'", "''");
-    final safePath = filePath.replaceAll("'", "''");
-    return r'''
-$ErrorActionPreference = 'Stop'
-$source = @"
-using System;
-using System.Runtime.InteropServices;
-public static class PosRawPrinter {
-  [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-  public struct DOCINFOW { public string pDocName; public string pOutputFile; public string pDatatype; }
-  [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
-  public static extern bool OpenPrinter(string name, out IntPtr handle, IntPtr defaults);
-  [DllImport("winspool.drv", SetLastError = true)]
-  public static extern bool ClosePrinter(IntPtr handle);
-  [DllImport("winspool.drv", CharSet = CharSet.Unicode, SetLastError = true)]
-  public static extern int StartDocPrinter(IntPtr handle, int level, ref DOCINFOW info);
-  [DllImport("winspool.drv", SetLastError = true)]
-  public static extern bool EndDocPrinter(IntPtr handle);
-  [DllImport("winspool.drv", SetLastError = true)]
-  public static extern bool StartPagePrinter(IntPtr handle);
-  [DllImport("winspool.drv", SetLastError = true)]
-  public static extern bool EndPagePrinter(IntPtr handle);
-  [DllImport("winspool.drv", SetLastError = true)]
-  public static extern bool WritePrinter(IntPtr handle, byte[] data, int length, out int written);
-  public static void Send(string printer, byte[] data) {
-    IntPtr handle;
-    if (!OpenPrinter(printer, out handle, IntPtr.Zero))
-      throw new Exception("open printer failed " + Marshal.GetLastWin32Error());
-    try {
-      var info = new DOCINFOW();
-      info.pDocName = "POS Receipt";
-      info.pDatatype = "RAW";
-      if (StartDocPrinter(handle, 1, ref info) == 0)
-        throw new Exception("start document failed " + Marshal.GetLastWin32Error());
-      try {
-        if (!StartPagePrinter(handle)) throw new Exception("start page failed");
-        int written;
-        if (!WritePrinter(handle, data, data.Length, out written))
-          throw new Exception("write failed " + Marshal.GetLastWin32Error());
-        EndPagePrinter(handle);
-      } finally { EndDocPrinter(handle); }
-    } finally { ClosePrinter(handle); }
-  }
-}
-"@
-Add-Type -TypeDefinition $source -Language CSharp
-$bytes = [System.IO.File]::ReadAllBytes('PATH_PLACEHOLDER')
-[PosRawPrinter]::Send('QUEUE_PLACEHOLDER', $bytes)
-'''
-        .replaceAll('PATH_PLACEHOLDER', safePath)
-        .replaceAll('QUEUE_PLACEHOLDER', safeQueue);
+    final failure = await sendRawToWindowsPrinter(queue, bytes);
+    if (failure != null) throw PrinterException(failure);
   }
 }
 

@@ -6,7 +6,7 @@ import '../../../core/arabic_date.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
-import 'printer_settings_screen.dart';
+import '../../printers/ui/printers_screen.dart';
 
 class SyncCounts {
   const SyncCounts({this.orders = 0, this.audit = 0, this.outbox = 0, this.lastSync});
@@ -42,7 +42,7 @@ class SettingsSection {
 
 const settingsSections = [
   SettingsSection('sync', 'الجهاز والمزامنة', 'الاتصال والبيانات المحلية', Icons.sync),
-  SettingsSection('printer', 'الطابعة', 'عرض الورق والاتصال وطباعة تجريبية', Icons.print_outlined),
+  SettingsSection('printer', 'الطابعات', 'المطابخ والاتصال وطباعة تجريبية', Icons.print_outlined),
   SettingsSection('receipt', 'المطبوعات', 'الإيصالات وتذاكر المطبخ', Icons.print_outlined),
   SettingsSection('receiptSettings', 'الإيصال', 'ما يظهر على الفاتورة', Icons.receipt_long_outlined, 'Manage Settings'),
   SettingsSection('menu', 'المنيو', 'الأقسام والأصناف والأسعار', Icons.restaurant_menu, 'Update Menu Item'),
@@ -81,7 +81,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       children: [
         Expanded(
           child: _selected == 'printer'
-              ? const PrinterSettingsPanel()
+              ? const PrintersScreen()
               : Panel(
             padding: const EdgeInsets.all(20),
             child: Column(

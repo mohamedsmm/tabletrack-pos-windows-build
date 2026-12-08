@@ -32,6 +32,7 @@ class PrinterSettings {
     this.codePage = EscPosCodePage.cp1256,
     this.mode = PrintMode.raster,
     this.enabled = true,
+    this.copies = 1,
   });
 
   final String name;
@@ -44,6 +45,7 @@ class PrinterSettings {
   final EscPosCodePage codePage;
   final PrintMode mode;
   final bool enabled;
+  final int copies;
 
   bool get isConfigured => switch (connection) {
     PrinterConnection.network => host.isNotEmpty,
@@ -75,6 +77,7 @@ class PrinterSettings {
     EscPosCodePage? codePage,
     PrintMode? mode,
     bool? enabled,
+    int? copies,
   }) => PrinterSettings(
     name: name ?? this.name,
     connection: connection ?? this.connection,
@@ -86,6 +89,7 @@ class PrinterSettings {
     codePage: codePage ?? this.codePage,
     mode: mode ?? this.mode,
     enabled: enabled ?? this.enabled,
+    copies: copies ?? this.copies,
   );
 
   PrinterTarget toTarget() => PrinterTarget(
@@ -108,6 +112,7 @@ class PrinterSettings {
     'codePage': codePage.name,
     'mode': mode.name,
     'enabled': enabled,
+    'copies': copies,
   };
 
   factory PrinterSettings.fromJson(Map<String, dynamic> json) =>
@@ -134,17 +139,19 @@ class PrinterSettings {
           orElse: () => PrintMode.raster,
         ),
         enabled: json['enabled'] as bool? ?? true,
+        copies: (json['copies'] as num?)?.toInt() ?? 1,
       );
 }
 
 /// Persists the printer setup on the device, so a restart keeps the same paper
 /// width, connection and queue.
 class PrinterSettingsStore {
-  PrinterSettingsStore(this._store);
+  // The cashier's own receipt printer keeps the original key; a dashboard printer is linked under its id.
+  PrinterSettingsStore(this._store, [int? dashboardPrinterId])
+    : _key = dashboardPrinterId == null ? 'pos.printer' : 'pos.printer.$dashboardPrinterId';
 
   final SecureStore _store;
-
-  static const _key = 'pos.printer';
+  final String _key;
 
   Future<PrinterSettings> load() async {
     final raw = await _store.read(_key);
@@ -155,6 +162,8 @@ class PrinterSettingsStore {
       return const PrinterSettings();
     }
   }
+
+  Future<bool> exists() async => ((await _store.read(_key)) ?? '').isNotEmpty;
 
   Future<void> save(PrinterSettings settings) =>
       _store.write(_key, jsonEncode(settings.toJson()));

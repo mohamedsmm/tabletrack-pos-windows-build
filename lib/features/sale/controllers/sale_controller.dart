@@ -349,6 +349,20 @@ class SaleController extends Notifier<SaleState> {
     }
   }
 
+  List<OrderLine> cartLines() => [
+        for (final line in state.cart)
+          OrderLine(
+            id: 0,
+            name: line.name,
+            quantity: line.quantity,
+            price: line.unitPrice + line.modifiersTotal,
+            note: line.note,
+            variationName: line.variationName,
+            modifiers: [for (final m in line.modifiers) m.name],
+            menuItemId: line.itemId,
+          ),
+      ];
+
   Future<PosOrder> _queueOffline({
     required String uuid,
     required Map<String, dynamic> payload,
@@ -381,18 +395,7 @@ class SaleController extends Notifier<SaleState> {
       createdAt: DateTime.now(),
       itemsCount: state.itemCount,
       // Kept so the receipt can be printed while the order is still only here.
-      items: [
-        for (final line in state.cart)
-          OrderLine(
-            id: 0,
-            name: line.name,
-            quantity: line.quantity,
-            price: line.unitPrice + line.modifiersTotal,
-            note: line.note,
-            variationName: line.variationName,
-            modifiers: [for (final m in line.modifiers) m.name],
-          ),
-      ],
+      items: cartLines(),
       tempNumber: tempNumber,
       isOffline: true,
     );

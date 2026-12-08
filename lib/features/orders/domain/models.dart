@@ -52,11 +52,13 @@ class OrderLine {
     this.note,
     this.variationName,
     this.modifiers = const [],
+    this.menuItemId,
   });
 
   final int id;
   final String name;
   final int quantity;
+  final int? menuItemId;
   final Money price;
   final String? note;
   final String? variationName;
@@ -75,6 +77,7 @@ class OrderLine {
         .map((m) => asString(pick(m, ['name', 'modifier_name'])) ?? '')
         .where((e) => e.isNotEmpty)
         .toList(),
+    menuItemId: asInt(pick(json, ['menu_item_id', 'item_id'])),
   );
 }
 

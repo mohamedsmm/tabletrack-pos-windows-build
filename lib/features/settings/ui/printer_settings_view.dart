@@ -29,6 +29,8 @@ class PrinterSettingsView extends StatelessWidget {
     this.result,
     this.printers = const <String>[],
     this.onRefreshPrinters,
+    this.title = 'الطابعة',
+    this.showPaper = true,
   });
 
   final PrinterSettings settings;
@@ -41,6 +43,10 @@ class PrinterSettingsView extends StatelessWidget {
   final PrintResult? result;
   final List<String> printers;
   final VoidCallback? onRefreshPrinters;
+  final String title;
+
+  // A dashboard printer's paper is set with the printer itself, so its device link hides this choice.
+  final bool showPaper;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +60,7 @@ class PrinterSettingsView extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('الطابعة', style: T.h1.copyWith(color: p.t1)),
+                  Text(title, style: T.h1.copyWith(color: p.t1)),
                   const SizedBox(height: 2),
                   Text(
                     'الورق والاتصال محفوظان على الجهاز، والطباعة تمر على نفس المسار الذي يطبعه الفاتورة.',
@@ -76,19 +82,38 @@ class PrinterSettingsView extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const SectionLabel('عرض الورق'),
+              if (showPaper) ...[
+                const SectionLabel('عرض الورق'),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final paper in PaperWidth.values) ...[
+                      Expanded(
+                        child: SoftButton(
+                          label: paper == PaperWidth.mm58 ? '58 مم · 32 حرف' : '80 مم · 48 حرف',
+                          active: settings.paper == paper,
+                          onTap: () => onChanged(settings.copyWith(paper: paper)),
+                        ),
+                      ),
+                      if (paper != PaperWidth.values.last) const SizedBox(width: 8),
+                    ],
+                  ],
+                ),
+                const SizedBox(height: 14),
+              ],
+              const SectionLabel('عدد النسخ'),
               const SizedBox(height: 8),
               Row(
                 children: [
-                  for (final paper in PaperWidth.values) ...[
+                  for (final copies in const [1, 2, 3]) ...[
                     Expanded(
                       child: SoftButton(
-                        label: paper == PaperWidth.mm58 ? '58 مم · 32 حرف' : '80 مم · 48 حرف',
-                        active: settings.paper == paper,
-                        onTap: () => onChanged(settings.copyWith(paper: paper)),
+                        label: '$copies',
+                        active: settings.copies == copies,
+                        onTap: () => onChanged(settings.copyWith(copies: copies)),
                       ),
                     ),
-                    if (paper != PaperWidth.values.last) const SizedBox(width: 8),
+                    if (copies != 3) const SizedBox(width: 8),
                   ],
                 ],
               ),

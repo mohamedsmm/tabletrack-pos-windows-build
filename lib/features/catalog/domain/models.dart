@@ -119,6 +119,7 @@ class MenuItem {
     this.sortOrder = 0,
     this.taxPercent = 0,
     this.isAvailable = true,
+    this.kitchenId,
   });
 
   final int id;
@@ -126,6 +127,7 @@ class MenuItem {
   final String? description;
   final int? categoryId;
   final int? menuId;
+  final int? kitchenId;
   final String? imageUrl;
 
   /// The server's ready-to-use photo link (`item_photo_url`). Always prefer it
@@ -197,6 +199,7 @@ class MenuItem {
         pick(json, ['is_available', 'available']),
         fallback: true,
       ),
+      kitchenId: asInt(pick(json, ['kot_place_id'])),
     );
   }
 }

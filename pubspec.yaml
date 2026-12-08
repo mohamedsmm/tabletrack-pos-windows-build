@@ -50,6 +50,7 @@ dependencies:
   window_manager: ^0.7.2
   esc_pos_utils_plus: ^2.0.4
   collection: ^1.19.1
+  ffi: ^2.2.0
 
 dev_dependencies:
   flutter_test:

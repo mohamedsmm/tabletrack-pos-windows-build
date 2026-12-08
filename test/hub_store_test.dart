@@ -111,8 +111,8 @@ void main() {
     expect(canceled['money_status'], 'canceled');
     expect(canceled['table_freed'], true);
 
-    final open = data(await call('GET', '/pos/orders', const {}, const {'billing_status': 'open'})) as dynamic;
-    expect(open, isEmpty);
+    final open = await call('GET', '/pos/orders', const {}, const {'billing_status': 'open'});
+    expect(open!.body['data'] as List, isEmpty);
     // create, items, two statuses, two payments, second create, cancel
     expect(store.outbox.length, 8);
   });

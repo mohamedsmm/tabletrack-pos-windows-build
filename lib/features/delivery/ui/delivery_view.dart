@@ -336,7 +336,7 @@ class _DeliveryCardState extends State<_DeliveryCard> {
               ],
             ),
             const SizedBox(height: 6),
-            GestureDetector(
+            Tappable(
               onTap: widget.stage == 1 ? widget.onAssign : widget.onDispatch,
               child: Container(
                 height: 34,
@@ -500,7 +500,7 @@ class _CouriersPanelState extends State<CouriersPanel> {
   }
 
   Widget _courierRow(Palette p, DeliveryExecutive row, {required bool selected}) {
-    return GestureDetector(
+    return Tappable(
       onTap: () => setState(() => _selectedId = row.id),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 9),

@@ -66,7 +66,7 @@ class _RefundPanelState extends State<RefundPanel> {
       });
 
   Widget _chip(Palette p, String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -250,7 +250,7 @@ class _StepButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         width: 26,

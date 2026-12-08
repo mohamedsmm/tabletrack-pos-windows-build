@@ -464,7 +464,7 @@ class _CanvasState extends State<_Canvas> {
 
   Widget _areaPill(
       Palette p, String label, String count, bool active, VoidCallback onTap) {
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -622,7 +622,7 @@ class _TableCircleState extends State<_TableCircle> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: Tappable(
         onTap: widget.onTap,
         child: SizedBox(
           width: _size + 24,
@@ -814,7 +814,7 @@ class _DarkButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         height: 44,

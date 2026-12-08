@@ -447,7 +447,7 @@ class _StaffTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
@@ -483,7 +483,7 @@ class _SquareIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         width: 48,

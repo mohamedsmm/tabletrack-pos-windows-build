@@ -166,7 +166,7 @@ class _ShiftViewState extends State<ShiftView> {
                     style: T.label.copyWith(color: p.t1, fontSize: 12),
                   ),
                   const Spacer(),
-                  GestureDetector(
+                  Tappable(
                     onTap: widget.onShowOrders,
                     child: Row(
                       children: [
@@ -758,7 +758,7 @@ class _ShiftViewState extends State<ShiftView> {
   }
 
   Widget _chip(Palette p, String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
@@ -854,7 +854,7 @@ class _ShiftViewState extends State<ShiftView> {
   }
 
   Widget _step(Palette p, IconData icon, VoidCallback onTap) {
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         width: 26,

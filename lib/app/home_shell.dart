@@ -268,7 +268,27 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                           // it can span the whole window at the very bottom.
                           clipBehavior: Clip.none,
                           children: [
-                            Positioned.fill(child: _pageWidget(_page)),
+                            Positioned.fill(
+                              child: AnimatedSwitcher(
+                                duration: const Duration(milliseconds: 220),
+                                switchInCurve: Curves.easeOutCubic,
+                                switchOutCurve: Curves.easeInCubic,
+                                // Pages fill the slot, as they did before the switcher wrapped them.
+                                layoutBuilder: (current, previous) => Stack(
+                                  fit: StackFit.expand,
+                                  children: [...previous, ?current],
+                                ),
+                                transitionBuilder: (child, animation) => FadeTransition(
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: Tween(begin: const Offset(0, 0.015), end: Offset.zero)
+                                        .animate(animation),
+                                    child: child,
+                                  ),
+                                ),
+                                child: KeyedSubtree(key: ValueKey(_page), child: _pageWidget(_page)),
+                              ),
+                            ),
                             // The sync line reports as a toast: it stays only while
                             // something is waiting or was refused.
                             const SyncToast(),

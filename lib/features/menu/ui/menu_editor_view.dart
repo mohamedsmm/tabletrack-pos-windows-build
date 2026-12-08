@@ -169,7 +169,7 @@ class MenuEditorView extends StatelessWidget {
     return Padding(
       key: key,
       padding: const EdgeInsets.only(bottom: 4),
-      child: GestureDetector(
+      child: Tappable(
         onTap: () => onSelectCategory?.call(id),
         child: Container(
           padding: const EdgeInsetsDirectional.fromSTEB(10, 5, 6, 5),
@@ -239,9 +239,8 @@ class MenuEditorView extends StatelessWidget {
   ) {
     return Tooltip(
       message: tooltip,
-      child: GestureDetector(
+      child: Tappable(
         onTap: onTap,
-        behavior: HitTestBehavior.opaque,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 5),
           child: Icon(icon, size: 15, color: p.t3),
@@ -355,7 +354,7 @@ class MenuEditorView extends StatelessWidget {
   Widget _itemCard(Palette p, MenuItem item) {
     final active = selectedItem?.id == item.id;
     final photo = item.photoUrl;
-    return GestureDetector(
+    return Tappable(
       onTap: () => onSelectItem?.call(item),
       child: Container(
         padding: const EdgeInsets.all(10),

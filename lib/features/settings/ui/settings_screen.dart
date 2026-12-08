@@ -283,7 +283,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     itemBuilder: (context, index) {
                       final section = sections[index];
                       final active = section.id == _selected;
-                      return GestureDetector(
+                      return Tappable(
                         onTap: () {
                           // Both sections draw inside this screen, so switching between them is local.
                           if (section.id == 'printer' || section.id == 'sync') {

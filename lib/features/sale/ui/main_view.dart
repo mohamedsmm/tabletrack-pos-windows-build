@@ -410,7 +410,7 @@ class _ItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final tint = Avatar.tintFor(item.name);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(10),
@@ -592,7 +592,7 @@ class _QtyButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         width: 28,
@@ -618,7 +618,7 @@ class _InfoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         height: 62,
@@ -663,7 +663,7 @@ class _CategoryChip extends StatelessWidget {
     final p = Palette.of(context);
     return Padding(
       padding: const EdgeInsets.only(left: 8),
-      child: GestureDetector(
+      child: Tappable(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -944,7 +944,7 @@ class _TableCell extends StatelessWidget {
     final p = Palette.of(context);
     if (table.isFree) {
       // A free table reads as a choice: white card, real edge, dark number.
-      return GestureDetector(
+      return Tappable(
         onTap: onTap,
         child: Container(
           height: 64,
@@ -964,7 +964,7 @@ class _TableCell extends StatelessWidget {
         ),
       );
     }
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Opacity(
         opacity: 0.55,

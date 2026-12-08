@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/ui/widgets.dart';
 
 /// The payment screen from the merchant's design: a centred card with the three
 /// method tabs on one side and the quick amounts plus keypad on the other.
@@ -238,7 +239,7 @@ class _PayScreenState extends State<PayScreen> {
   Widget _methodTab(Palette p, String id, String label, IconData icon) {
     final active = _method == id;
     return Expanded(
-      child: GestureDetector(
+      child: Tappable(
         onTap: () => setState(() => _method = id),
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
@@ -332,7 +333,7 @@ class _QuickAmount extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -386,7 +387,7 @@ class _Keypad extends StatelessWidget {
                   Expanded(
                     child: Padding(
                       padding: EdgeInsets.only(left: col == 2 ? 0 : 8),
-                      child: GestureDetector(
+                      child: Tappable(
                         onTap: () => onPress(_keys[row * 3 + col].$2),
                         child: MouseRegion(
                           cursor: SystemMouseCursors.click,
@@ -425,7 +426,7 @@ class _ConfirmButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: enabled ? onTap : null,
       child: MouseRegion(
         cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
@@ -462,7 +463,7 @@ class _CloseButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,

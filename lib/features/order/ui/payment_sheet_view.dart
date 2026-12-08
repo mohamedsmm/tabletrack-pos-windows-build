@@ -330,7 +330,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
 
   Widget _methodTile(Palette p, String value, String label, IconData icon) {
     final active = _method == value;
-    return GestureDetector(
+    return Tappable(
       onTap: () => setState(() => _method = value),
       child: Container(
         height: 52,
@@ -371,7 +371,7 @@ class DirectionTapIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         width: 40,

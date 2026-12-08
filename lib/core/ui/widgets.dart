@@ -79,43 +79,7 @@ class CardBox extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return content;
-    return _HoverTap(onTap: onTap!, radius: radius, child: content);
-  }
-}
-
-class _HoverTap extends StatefulWidget {
-  const _HoverTap({
-    required this.child,
-    required this.onTap,
-    required this.radius,
-  });
-
-  final Widget child;
-  final VoidCallback onTap;
-  final double radius;
-
-  @override
-  State<_HoverTap> createState() => _HoverTapState();
-}
-
-class _HoverTapState extends State<_HoverTap> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          duration: const Duration(milliseconds: 120),
-          scale: _hover ? 1.0 : 1.0,
-          child: widget.child,
-        ),
-      ),
-    );
+    return Tappable(onTap: onTap, pressedScale: 0.985, child: content);
   }
 }
 
@@ -151,7 +115,8 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = enabled && onTap != null;
-    final button = _Pressable(
+    final button = Tappable(
+      dimWhenDisabled: true,
       onTap: active ? onTap : null,
       child: Container(
         height: height,
@@ -230,7 +195,8 @@ class SoftButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return _Pressable(
+    return Tappable(
+      dimWhenDisabled: true,
       onTap: onTap,
       child: Container(
         height: height,
@@ -294,7 +260,8 @@ class GhostButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return _Pressable(
+    return Tappable(
+      dimWhenDisabled: true,
       onTap: onTap,
       child: Container(
         height: height,
@@ -330,28 +297,40 @@ class GhostButton extends StatelessWidget {
   }
 }
 
-class _Pressable extends StatefulWidget {
-  const _Pressable({required this.child, this.onTap});
+class Tappable extends StatefulWidget {
+  const Tappable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.dimWhenDisabled = false,
+    this.pressedScale = 0.97,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
+  final bool dimWhenDisabled;
+  final double pressedScale;
 
   @override
-  State<_Pressable> createState() => _PressableState();
+  State<Tappable> createState() => _TappableState();
 }
 
-class _PressableState extends State<_Pressable> {
+class _TappableState extends State<Tappable> {
   bool _down = false;
   bool _hover = false;
 
   @override
   Widget build(BuildContext context) {
     final clickable = widget.onTap != null;
+    final opacity = !clickable
+        ? (widget.dimWhenDisabled ? 0.55 : 1.0)
+        : (_down ? 0.85 : (_hover ? 0.92 : 1.0));
     return MouseRegion(
       cursor: clickable ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
         onTapDown: clickable ? (_) => setState(() => _down = true) : null,
         onTapCancel: clickable ? () => setState(() => _down = false) : null,
         onTapUp: clickable
@@ -361,10 +340,12 @@ class _PressableState extends State<_Pressable> {
               }
             : null,
         child: AnimatedScale(
-          scale: _down ? 0.97 : 1,
-          duration: const Duration(milliseconds: 120),
-          child: Opacity(
-            opacity: clickable ? (_hover ? 0.92 : 1) : 0.55,
+          scale: _down ? widget.pressedScale : 1,
+          duration: const Duration(milliseconds: 140),
+          curve: Curves.easeOutCubic,
+          child: AnimatedOpacity(
+            opacity: opacity,
+            duration: const Duration(milliseconds: 140),
             child: widget.child,
           ),
         ),
@@ -886,7 +867,8 @@ class PosSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return _Pressable(
+    return Tappable(
+      dimWhenDisabled: true,
       onTap: onChanged == null ? null : () => onChanged!(!value),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
@@ -992,7 +974,8 @@ class SideRail extends StatelessWidget {
             _RailButton(icon: Icons.lock_outline, label: 'قفل', onTap: onLock!),
           const SizedBox(height: 8),
           if (userInitial != null)
-            _Pressable(
+            Tappable(
+              dimWhenDisabled: true,
               onTap: onUserTap,
               child: Container(
                 width: 44,
@@ -1164,7 +1147,8 @@ class KeyPad extends StatelessWidget {
       return Semantics(
         label: aria ?? label,
         button: true,
-        child: _Pressable(
+        child: Tappable(
+          dimWhenDisabled: true,
           onTap: onTap,
           child: Container(
             height: keyHeight,

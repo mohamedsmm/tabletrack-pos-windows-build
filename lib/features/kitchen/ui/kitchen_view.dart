@@ -436,7 +436,7 @@ class _TicketCardState extends State<_TicketCard> {
         : widget.stage == 1
             ? const Color(0xFF2FA36B)
             : p.t1;
-    return GestureDetector(
+    return Tappable(
       onTap: widget.onAdvance,
       child: Container(
         height: 38,

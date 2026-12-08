@@ -442,7 +442,7 @@ class _ShiftInstrumentViewState extends State<ShiftInstrumentView>
   }
 
   Widget _openOrdersBanner(Palette p) {
-    return GestureDetector(
+    return Tappable(
       onTap: widget.onShowOrders,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),

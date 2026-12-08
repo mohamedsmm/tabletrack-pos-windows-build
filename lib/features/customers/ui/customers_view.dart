@@ -199,7 +199,7 @@ class _CustomersViewState extends State<CustomersView> {
 
   Widget _sortChip(Palette p, String label, String value) {
     final active = widget.search.sort == value;
-    return GestureDetector(
+    return Tappable(
       onTap: () => widget.onSort(value),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
@@ -446,7 +446,7 @@ class _CustomerRowState extends State<_CustomerRow> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: Tappable(
         onTap: widget.onTap,
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 120),
@@ -544,7 +544,7 @@ class _DarkButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final enabled = onTap != null;
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         height: 40,

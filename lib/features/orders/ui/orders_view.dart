@@ -238,7 +238,7 @@ class OrdersView extends StatelessWidget {
           for (final chip in chips)
             Padding(
               padding: const EdgeInsetsDirectional.only(end: 6),
-              child: GestureDetector(
+              child: Tappable(
                 onTap: chip.$3,
                 child: Container(
                   padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -570,7 +570,7 @@ class _OrderCard extends StatelessWidget {
         .map((line) => '${line.name} ${line.quantity}×')
         .take(3)
         .join('، ');
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(12),

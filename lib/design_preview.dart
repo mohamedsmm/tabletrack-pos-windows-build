@@ -194,19 +194,28 @@ class _PreviewApp extends StatelessWidget {
             onPeriod: (_) {},
             onRefresh: () {},
           ),
-        'refund' => Row(
-            children: [
-              Expanded(
-                  child: RefundListView(orders: _orders, onRefresh: () {})),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 380,
-                child: RefundPanel(
-                  order: _orders.isEmpty ? null : _orders.first,
-                  reasons: _refundReasons,
-                ),
+        'refund' => Center(
+            child: SizedBox(
+              width: 440,
+              height: 640,
+              child: RefundPanel(
+                order: _orders.first,
+                items: [
+                  for (final line in _orders.first.items)
+                    ReturnableItem(
+                      orderItemId: line.id,
+                      name: line.name,
+                      quantity: line.quantity,
+                      returned: 0,
+                      returnable: line.quantity,
+                      unitRefund: line.price,
+                    ),
+                ],
+                reasons: _refundReasons,
+                onSubmit: (_) {},
+                onClose: () {},
               ),
-            ],
+            ),
           ),
         'shift' => ShiftView(movements: _movements, session: _session, onRefresh: () {}),
         _ => MainView(

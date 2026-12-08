@@ -32,6 +32,8 @@ class OrdersView extends StatelessWidget {
     this.onMarkReady,
     this.onPrint,
     this.onCancel,
+    this.onAddItems,
+    this.onRefund,
   });
 
   /// The server's count for the current filter, not the page size.
@@ -61,6 +63,8 @@ class OrdersView extends StatelessWidget {
 
   /// Cancels through the cancel route; shown only while the server allows it.
   final ValueChanged<PosOrder>? onCancel;
+  final ValueChanged<PosOrder>? onAddItems;
+  final ValueChanged<PosOrder>? onRefund;
 
   /// Each chip names the server values it accepts. The list route sends the
   /// service axis in `status` (placed, confirmed, food_ready, ...), and the
@@ -463,15 +467,28 @@ class OrdersView extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              Expanded(
-                child: SoftButton(
-                  label: 'تعديل',
-                  icon: Icons.edit_outlined,
-                  height: 44,
-                  onTap: () {},
+              if (onAddItems != null && !order.isClosed) ...[
+                Expanded(
+                  child: SoftButton(
+                    label: 'إضافة أصناف',
+                    icon: Icons.add_shopping_cart_outlined,
+                    height: 44,
+                    onTap: () => onAddItems!(order),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 6),
+                const SizedBox(width: 6),
+              ],
+              if (onRefund != null && order.amountPaid > Money.zero) ...[
+                Expanded(
+                  child: SoftButton(
+                    label: 'مرتجع',
+                    icon: Icons.undo,
+                    height: 44,
+                    onTap: () => onRefund!(order),
+                  ),
+                ),
+                const SizedBox(width: 6),
+              ],
               Expanded(
                 child: SoftButton(
                   label: 'طباعة',
@@ -506,16 +523,14 @@ class OrdersView extends StatelessWidget {
     final ready = status == 'ready' || status == 'billed' || status == 'paid';
     final served = status == 'billed' || status == 'paid';
     final done = status == 'paid';
-    String? at(bool flag, int minutes) => flag && created != null
-        ? _clock(created.add(Duration(minutes: minutes)))
-        : null;
+    // TableTrack only sends when the order was placed, so later steps show no time.
     return [
-      ('جديد', at(true, 0), true, status == 'placed' || status == 'draft'),
-      ('مؤكد', at(confirmed, 2), confirmed, false),
-      ('قيد التحضير', at(preparing, 4), preparing, status == 'kot'),
-      ('جاهز', at(ready, 14), ready, status == 'ready'),
-      ('تم التقديم', at(served, 18), served, false),
-      ('مكتمل', at(done, 26), done, false),
+      ('جديد', created == null ? null : _clock(created), true, status == 'placed' || status == 'draft'),
+      ('مؤكد', null, confirmed, false),
+      ('قيد التحضير', null, preparing, status == 'kot'),
+      ('جاهز', null, ready, status == 'ready'),
+      ('تم التقديم', null, served, false),
+      ('مكتمل', null, done, false),
     ];
   }
 

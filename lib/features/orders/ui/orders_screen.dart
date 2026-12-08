@@ -8,11 +8,15 @@ import '../controllers/providers.dart';
 import '../data/orders_repository.dart';
 import '../../receipt/controllers/print_controller.dart';
 import '../domain/models.dart';
+import '../../refund/ui/refund_screen.dart';
+import '../../sale/controllers/sale_controller.dart';
 import 'cancel_order_dialog.dart';
 import 'orders_view.dart';
 
 class OrdersScreen extends ConsumerStatefulWidget {
-  const OrdersScreen({super.key});
+  const OrdersScreen({super.key, required this.onOpenSale});
+
+  final VoidCallback onOpenSale;
 
   @override
   ConsumerState<OrdersScreen> createState() => _OrdersScreenState();
@@ -67,6 +71,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     }
   }
 
+  Future<void> _refund(PosOrder order) async {
+    final done = await showRefundDialog(context, order);
+    if (!done || !mounted) return;
+    ref.invalidate(ordersProvider);
+    await _select(order);
+    if (mounted) ref.read(noticeProvider.notifier).show('تم تسجيل المرتجع.', isSuccess: true);
+  }
+
   Future<void> _setStatus(PosOrder order, String status) async {
     try {
       await _repo.updateServiceStatus(order.id, status);
@@ -112,6 +124,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       onReject: _cancel,
       onMarkReady: (order) => _setStatus(order, 'food_ready'),
       onCancel: _cancel,
+      onAddItems: (order) {
+        ref.read(saleProvider.notifier).startOnOrder(order);
+        widget.onOpenSale();
+      },
+      onRefund: _refund,
       onPrint: (order) async {
         final message = await ref.read(printControllerProvider).customerReceipt(order);
         if (message != null) {

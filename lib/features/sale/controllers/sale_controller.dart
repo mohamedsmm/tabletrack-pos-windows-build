@@ -242,6 +242,17 @@ class SaleController extends Notifier<SaleState> {
     );
   }
 
+  // Opens the sale on an order picked from the orders screen, adding to it instead of starting a new one.
+  void startOnOrder(PosOrder order) {
+    state = state.copyWith(
+      cart: const [],
+      discount: Money.zero,
+      appendTo: order,
+      clearLastOrder: true,
+      clearMessages: true,
+    );
+  }
+
   void setPax(int pax) => state = state.copyWith(pax: pax < 1 ? 1 : pax);
 
   void setCustomer(Customer? customer) => customer == null

@@ -197,6 +197,9 @@ class PosOrder {
   final Money? deliveryFee;
   final Money? grandTotal;
 
+  // TableTrack refuses item changes on these.
+  bool get isClosed => const {'paid', 'canceled', 'cancelled'}.contains(moneyStatus.toLowerCase());
+
   bool canMoney(String action) => moneyAllowedNext.contains(action);
   bool canService(String action) => serviceAllowedNext.contains(action);
 

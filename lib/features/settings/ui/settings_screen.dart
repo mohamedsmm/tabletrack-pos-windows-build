@@ -107,6 +107,78 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: p.w04,
+                    borderRadius: BorderRadius.circular(R.field),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('التنبيهات', style: T.small.copyWith(color: p.t1)),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          PosSwitch(
+                            value: ref.watch(soundOnlineProvider),
+                            onChanged: (value) =>
+                                ref.read(soundOnlineProvider.notifier).set(value),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text('صوت عند وصول طلب أونلاين',
+                                style: T.small.copyWith(color: p.t2)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          PosSwitch(
+                            value: ref.watch(soundReadyProvider),
+                            onChanged: (value) =>
+                                ref.read(soundReadyProvider.notifier).set(value),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text('صوت عند جاهزية طلب في المطبخ',
+                                style: T.small.copyWith(color: p.t2)),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: p.w04,
+                    borderRadius: BorderRadius.circular(R.field),
+                  ),
+                  child: Row(
+                    children: [
+                      PosSwitch(
+                        value: ref.watch(posSoundsProvider),
+                        onChanged: (value) =>
+                            ref.read(posSoundsProvider.notifier).set(value),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('صوت الـPOS', style: T.small.copyWith(color: p.t1)),
+                            Text('بيب عند إضافة صنف، ونغمة عند إتمام البيع، وصوت تحذير عند الرفض.',
+                                style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 const SizedBox(height: 12),
                 CardBox(
                   padding: EdgeInsets.zero,
@@ -175,26 +247,6 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       value: session.themeDark,
                       onChanged: (value) =>
                           ref.read(sessionProvider.notifier).setTheme(value),
-                    ),
-                  ],
-                ),
-                Row(
-                  children: [
-                    PosSwitch(
-                      value: ref.watch(soundEnabledProvider),
-                      onChanged: (value) =>
-                          ref.read(soundEnabledProvider.notifier).set(value),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('أصوات البرنامج', style: T.small.copyWith(color: p.t2)),
-                          Text('نغمة قصيرة عند الإضافة والنجاح والرفض والطباعة.',
-                              style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
-                        ],
-                      ),
                     ),
                   ],
                 ),

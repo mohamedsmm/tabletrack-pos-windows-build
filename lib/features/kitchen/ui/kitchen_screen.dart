@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/feedback/alerts_watcher.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/arabic_date.dart';
@@ -14,6 +15,7 @@ class KitchenScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    watchKitchenReady(ref);
     final kots = ref.watch(kitchenProvider);
     return KitchenView(
       tickets: kots.value ?? const [],

@@ -1,58 +1,102 @@
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// The four moments the cashier hears: a tap when a line goes into the cart, a
-/// success note when the order reaches the kitchen, a different warning note
-/// when the server refuses, and a blip when a receipt is printed.
+import '../../app/providers.dart';
+
+/// The cues the till plays, all short generated WAVs shipped in
+/// `assets/sounds` (nothing is fetched from the network).
 ///
-/// The files are generated WAVs shipped in `assets/sounds/` (under 300 ms,
-/// quiet), so nothing is fetched from the network and nothing plays when the
-/// cashier switches sound off.
-enum AppCue { tap, success, warn, print }
+/// Two separate switches, because a restaurant may want the alerts without a
+/// beep on every item:
+///
+///  * «التنبيهات» (Settings.dc.html): [online] when an online order arrives,
+///    [ready] when a kitchen ticket turns ready.
+///  * «صوت الـPOS»: [tap] on adding a line, [success] when a sale is paid,
+///    [warn] when the server refuses.
+enum AppCue { online, ready, tap, success, warn }
 
 class AppSound {
   AppSound._();
 
   static final Map<AppCue, AudioPlayer> _players = {};
 
-  /// Switched from the settings screen; off means no cue is played at all.
-  static bool enabled = true;
+  static bool online = true;
+  static bool ready = true;
+  static bool posSounds = true;
+
+  static bool isOn(AppCue cue) => switch (cue) {
+        AppCue.online => online,
+        AppCue.ready => ready,
+        AppCue.tap || AppCue.success || AppCue.warn => posSounds,
+      };
 
   static String _asset(AppCue cue) => switch (cue) {
+        AppCue.online => 'sounds/online.wav',
+        AppCue.ready => 'sounds/ready.wav',
         AppCue.tap => 'sounds/tap.wav',
         AppCue.success => 'sounds/success.wav',
         AppCue.warn => 'sounds/warn.wav',
-        AppCue.print => 'sounds/print.wav',
       };
 
   static Future<void> play(AppCue cue) async {
-    if (!enabled) return;
+    if (!isOn(cue)) return;
     try {
       final player = _players.putIfAbsent(
         cue,
         () => AudioPlayer()..setReleaseMode(ReleaseMode.stop),
       );
       await player.stop();
-      await player.play(AssetSource(_asset(cue)), volume: 0.35);
+      await player.play(AssetSource(_asset(cue)), volume: 0.4);
     } catch (error) {
-      // A device with no audio output must never break a sale.
+      // A till with no audio output must never fail a sale because of a cue.
       debugPrint('sound $cue failed: $error');
     }
   }
 }
 
-/// The settings switch. Kept next to the player so the screen and the player
-/// can never disagree about whether sound is on.
-class SoundEnabled extends Notifier<bool> {
+/// One switch per group, saved on this device only, as the design's general
+/// section says. The player reads the same flags, so they cannot disagree.
+class SoundSwitch extends Notifier<bool> {
+  SoundSwitch(this._cue, this._key);
+
+  final AppCue _cue;
+  final String _key;
+
   @override
-  bool build() => AppSound.enabled;
+  bool build() {
+    _load();
+    return true;
+  }
+
+  Future<void> _load() async {
+    final stored = await ref.read(servicesProvider).secure.read(_key);
+    if (stored == null) return;
+    _apply(stored == '1');
+  }
+
+  void _apply(bool value) {
+    switch (_cue) {
+      case AppCue.online:
+        AppSound.online = value;
+      case AppCue.ready:
+        AppSound.ready = value;
+      default:
+        AppSound.posSounds = value;
+    }
+    state = value;
+  }
 
   void set(bool value) {
-    AppSound.enabled = value;
-    state = value;
-    if (value) AppSound.play(AppCue.tap);
+    _apply(value);
+    if (value) AppSound.play(_cue);
+    ref.read(servicesProvider).secure.write(_key, value ? '1' : '0');
   }
 }
 
-final soundEnabledProvider = NotifierProvider<SoundEnabled, bool>(SoundEnabled.new);
+final soundOnlineProvider = NotifierProvider<SoundSwitch, bool>(
+    () => SoundSwitch(AppCue.online, 'pos.sound_online'));
+final soundReadyProvider = NotifierProvider<SoundSwitch, bool>(
+    () => SoundSwitch(AppCue.ready, 'pos.sound_ready'));
+final posSoundsProvider = NotifierProvider<SoundSwitch, bool>(
+    () => SoundSwitch(AppCue.tap, 'pos.sound_pos'));

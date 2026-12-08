@@ -138,6 +138,7 @@ class MainScreen extends ConsumerWidget {
       amount: result.amount,
       method: result.method,
     );
+    AppSound.play(ok ? AppCue.success : AppCue.warn);
     if (!context.mounted) return;
     if (ok) {
       final printer = await _printReceipt(ref, order!.id);

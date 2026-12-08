@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
 import '../core/diag/trace.dart';
+import '../core/feedback/alerts_watcher.dart';
 import '../core/theme/tokens.dart';
 import '../core/sync/ui/sync_toast.dart';
 import '../core/ui/widgets.dart';
@@ -160,6 +161,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    watchOnlineOrders(ref);
     final p = Palette.of(context);
     final session = ref.watch(sessionProvider);
     final online = ref.watch(connectivityProvider);

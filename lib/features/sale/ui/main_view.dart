@@ -338,7 +338,7 @@ class MainView extends StatelessWidget {
           const SizedBox(height: 12),
           Expanded(
             child: state.loading && state.items.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const MenuSkeleton()
                 : state.items.isEmpty && state.error != null
                     ? Center(
                         child: Column(
@@ -1018,4 +1018,56 @@ IconData _iconFor(String name) {
   }
   if (name.contains('الكل')) return Icons.grid_view_rounded;
   return Icons.fastfood;
+}
+
+
+/// Placeholder cards while the catalogue arrives, so the till never shows an
+/// empty white panel. It only breathes between two opacities; no motion the
+/// design does not define.
+class MenuSkeleton extends StatefulWidget {
+  const MenuSkeleton({super.key});
+
+  @override
+  State<MenuSkeleton> createState() => _MenuSkeletonState();
+}
+
+class _MenuSkeletonState extends State<MenuSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.45, end: 0.9).animate(
+        CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+      ),
+      child: GridView.count(
+        crossAxisCount: 4,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.86,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          for (var i = 0; i < 8; i++)
+            Container(
+              decoration: BoxDecoration(
+                color: p.w04,
+                borderRadius: BorderRadius.circular(R.tile),
+                border: Border.all(color: p.w08),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

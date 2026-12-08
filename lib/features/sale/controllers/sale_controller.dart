@@ -24,9 +24,12 @@ export '../domain/sale_state.dart';
 
 class SaleController extends Notifier<SaleState> {
   final _uuid = const Uuid();
+  int _offlineCounter = 0;
+  Timer? _searchTimer;
 
   @override
   SaleState build() {
+    ref.onDispose(() => _searchTimer?.cancel());
     Future.microtask(load);
     return const SaleState();
   }
@@ -196,7 +199,15 @@ class SaleController extends Notifier<SaleState> {
       ? state.copyWith(clearCategory: true)
       : state.copyWith(categoryId: id);
 
-  void setSearch(String value) => state = state.copyWith(search: value);
+  /// The search box filters after a short pause instead of on every keystroke,
+  /// so typing stays smooth on a big menu. The text field keeps its own text;
+  /// this only decides when the grid re-filters.
+  void setSearch(String value) {
+    _searchTimer?.cancel();
+    _searchTimer = Timer(const Duration(milliseconds: 220), () {
+      state = state.copyWith(search: value);
+    });
+  }
 
   void setOrderType(OrderType type) =>
       state = state.copyWith(orderType: type, clearTable: !type.isDineIn);

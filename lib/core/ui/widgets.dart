@@ -1053,7 +1053,10 @@ class _RailButtonState extends State<_RailButton> {
         onExit: (_) => setState(() => _hover = false),
         child: GestureDetector(
           onTap: widget.onTap,
-          child: Container(
+          // The design moves the rail highlight with `transition: background .15s ease`.
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 150),
+            curve: Curves.ease,
             width: 44,
             height: 44,
             margin: const EdgeInsets.symmetric(vertical: 2),

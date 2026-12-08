@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/arabic_date.dart';
 import '../../../core/config/app_config.dart';
+import '../../../core/feedback/app_sound.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../printers/ui/printers_screen.dart';
@@ -111,6 +112,85 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                   ),
                 ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    color: p.w04,
+                    borderRadius: BorderRadius.circular(R.tile),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 6),
+                        child: Text('التنبيهات', style: T.small.copyWith(color: p.t1)),
+                      ),
+                      SizedBox(
+                        height: 52,
+                        child: Row(
+                        children: [
+                          PosSwitch(
+                            value: ref.watch(soundOnlineProvider),
+                            onChanged: (value) =>
+                                ref.read(soundOnlineProvider.notifier).set(value),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text('صوت عند وصول طلب أونلاين',
+                                style: T.small.copyWith(color: p.t2)),
+                          ),
+                        ],
+                        ),
+                      ),
+                      SizedBox(
+                        height: 52,
+                        child: Row(
+                        children: [
+                          PosSwitch(
+                            value: ref.watch(soundReadyProvider),
+                            onChanged: (value) =>
+                                ref.read(soundReadyProvider.notifier).set(value),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text('صوت عند جاهزية طلب في المطبخ',
+                                style: T.small.copyWith(color: p.t2)),
+                          ),
+                        ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  decoration: BoxDecoration(
+                    color: p.w04,
+                    borderRadius: BorderRadius.circular(R.field),
+                  ),
+                  child: Row(
+                    children: [
+                      PosSwitch(
+                        value: ref.watch(posSoundsProvider),
+                        onChanged: (value) =>
+                            ref.read(posSoundsProvider.notifier).set(value),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('صوت الـPOS', style: T.small.copyWith(color: p.t1)),
+                            Text('بيب عند إضافة صنف، ونغمة عند إتمام البيع، وصوت تحذير عند الرفض.',
+                                style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
                 const SizedBox(height: 12),
                 CardBox(
                   padding: EdgeInsets.zero,

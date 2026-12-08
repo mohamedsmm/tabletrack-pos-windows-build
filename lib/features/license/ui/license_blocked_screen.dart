@@ -1,0 +1,48 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../core/theme/tokens.dart';
+import '../../../core/ui/widgets.dart';
+import '../controllers/license_gate.dart';
+
+/// Shown instead of the till when the plan or the device may not sell.
+class LicenseBlockedScreen extends ConsumerWidget {
+  const LicenseBlockedScreen({super.key, required this.reason});
+
+  final String reason;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = Palette.of(context);
+    final checking = ref.watch(licenseGateProvider).isLoading;
+    return Scaffold(
+      backgroundColor: p.bg,
+      body: Center(
+        child: Panel(
+          width: 460,
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.lock_clock_outlined, size: 40, color: p.bad),
+              const SizedBox(height: 14),
+              Text('لا يمكن البيع على هذا الجهاز', style: T.h1.copyWith(color: p.t1)),
+              const SizedBox(height: 8),
+              Text(
+                reason,
+                textAlign: TextAlign.center,
+                style: T.body.copyWith(color: p.t4, height: 1.7),
+              ),
+              const SizedBox(height: 20),
+              PrimaryButton(
+                label: checking ? 'جارٍ التحقق…' : 'إعادة التحقق',
+                expand: true,
+                onTap: checking ? null : () => ref.invalidate(licenseGateProvider),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}

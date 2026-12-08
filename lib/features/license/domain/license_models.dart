@@ -1,4 +1,5 @@
 import '../../../core/json.dart';
+import '../../../core/license/license.dart';
 
 /// The licence as the server states it. Pure data: no Flutter, no HTTP.
 ///
@@ -14,6 +15,8 @@ class LicenseSnapshot {
     this.packageName,
     this.token,
     this.serverTime,
+    this.machinesLimit,
+    this.machinesUsed,
     this.error,
   });
 
@@ -24,6 +27,10 @@ class LicenseSnapshot {
   final String? packageName;
   final String? token;
   final DateTime? serverTime;
+
+  /// The plan's device limit for the branch; null means no limit.
+  final int? machinesLimit;
+  final int? machinesUsed;
   final String? error;
 
   bool get isLocked => state == 'locked';
@@ -48,6 +55,8 @@ class LicenseSnapshot {
         packageName: asString(pick(json, ['package', 'package_name'])),
         token: asString(pick(json, ['token'])),
         serverTime: licenseDate(pick(json, ['server_time'])),
+        machinesLimit: asInt(pick(json, ['machines_limit'])),
+        machinesUsed: asInt(pick(json, ['machines_used'])),
       );
 
   static LicenseSnapshot unknown(String error) => LicenseSnapshot(
@@ -56,6 +65,32 @@ class LicenseSnapshot {
         posEnabled: false,
         error: error,
       );
+}
+
+class VerifiedLicense {
+  const VerifiedLicense({
+    required this.snapshot,
+    this.payload,
+    this.verdict,
+    this.message,
+  });
+
+  final LicenseSnapshot snapshot;
+  final LicensePayload? payload;
+  final LicenseVerdict? verdict;
+  final String? message;
+
+  bool get signatureValid => payload != null;
+
+  /// Why this till may not sell, or null when it may. Without a signed token
+  /// (signing keys not set on the server) the server's own state decides.
+  String? get blockReason {
+    if (verdict == null) {
+      return snapshot.isLocked ? 'الاشتراك موقوف. جدّد الباقة من لوحة التحكم.' : null;
+    }
+    if (verdict == LicenseVerdict.valid) return null;
+    return message ?? 'الترخيص غير صالح على هذا الجهاز.';
+  }
 }
 
 /// Reads a date that may arrive as ISO-8601 text or as epoch seconds.

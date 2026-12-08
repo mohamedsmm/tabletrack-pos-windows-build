@@ -54,7 +54,7 @@ class ActivationRepository {
     );
   }
 
-  /// Used by the Devices screen: does this device still have a valid machine?
+  /// False once the dashboard removed or declined this device.
   Future<bool> check(String machineToken) async {
     final data = await _api.get(
       '/multi-pos/check',

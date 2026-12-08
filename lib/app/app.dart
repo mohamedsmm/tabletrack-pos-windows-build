@@ -7,6 +7,8 @@ import '../core/theme/tokens.dart';
 import '../features/activation/ui/activate_screen.dart';
 import '../features/auth/controllers/lock_controller.dart';
 import '../features/auth/ui/lock_screen.dart';
+import '../features/license/controllers/license_gate.dart';
+import '../features/license/ui/license_blocked_screen.dart';
 import 'home_shell.dart';
 import 'providers.dart';
 
@@ -56,6 +58,8 @@ class RootGate extends ConsumerWidget {
     if (!session.isSignedIn || shiftPending) {
       return const LockScreen();
     }
+    final blocked = ref.watch(licenseGateProvider).value;
+    if (blocked != null) return LicenseBlockedScreen(reason: blocked);
     return const HomeShell();
   }
 }

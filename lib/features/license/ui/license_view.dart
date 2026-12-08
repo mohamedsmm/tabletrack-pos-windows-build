@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../core/arabic_date.dart';
-import '../../../core/license/license.dart';
-import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
-import '../data/license_repository.dart';
+import '../domain/license_models.dart';
+import '../domain/package_models.dart';
 
 class LicenseView extends StatelessWidget {
   const LicenseView({
@@ -13,13 +11,15 @@ class LicenseView extends StatelessWidget {
     required this.verified,
     required this.restaurantName,
     required this.onRefresh,
-    this.machines = 1,
+    this.planName,
+    this.offers = const [],
     this.loading = false,
   });
 
   final VerifiedLicense? verified;
   final String restaurantName;
-  final int machines;
+  final String? planName;
+  final List<PlanOffer> offers;
   final VoidCallback onRefresh;
   final bool loading;
 
@@ -47,6 +47,19 @@ class LicenseView extends StatelessWidget {
     );
   }
 
+  String _planLine() {
+    final snapshot = verified?.snapshot;
+    final limit = snapshot?.machinesLimit;
+    final used = snapshot?.machinesUsed;
+    final devices = limit == null
+        ? 'أجهزة غير محدودة'
+        : used == null
+            ? 'حتى $limit أجهزة'
+            : '$used من $limit أجهزة';
+    final plan = planName ?? snapshot?.packageName;
+    return plan == null || plan.isEmpty ? devices : 'الباقة الحالية: $plan · $devices';
+  }
+
   Widget _renewalPanel(Palette p) {
     return Panel(
       padding: const EdgeInsets.all(22),
@@ -55,23 +68,19 @@ class LicenseView extends StatelessWidget {
         children: [
           Text('تجديد الاشتراك', style: T.h1.copyWith(color: p.t1)),
           const SizedBox(height: 2),
-          Text('الباقة الحالية: الاحترافية · $machines أجهزة',
-              style: T.small.copyWith(color: p.t4)),
+          Text(_planLine(), style: T.small.copyWith(color: p.t4)),
           const SizedBox(height: 16),
-          for (final plan in const [
-            ('شهر واحد', '1,200', 'يتجدد يوم 8 يناير 2027', true),
-            ('سنة كاملة', '12,000', 'حتى 8 ديسمبر 2027 · وفر شهرين', false),
-          ])
+          for (final plan in offers)
             Padding(
               padding: const EdgeInsets.only(bottom: 10),
               child: Container(
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: plan.$4 ? Palette.accent.withValues(alpha: 0.07) : p.card,
+                  color: plan.recommended ? Palette.accent.withValues(alpha: 0.07) : p.card,
                   borderRadius: BorderRadius.circular(R.tile),
                   border: Border.all(
-                    color: plan.$4 ? Palette.accent : p.w06,
-                    width: plan.$4 ? 1.5 : 1,
+                    color: plan.recommended ? Palette.accent : p.w06,
+                    width: plan.recommended ? 1.5 : 1,
                   ),
                 ),
                 child: Row(
@@ -80,25 +89,13 @@ class LicenseView extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(plan.$1, style: T.label.copyWith(color: p.t1)),
-                          Text(plan.$3, style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                          Text(plan.name, style: T.label.copyWith(color: p.t1)),
+                          if (plan.note.isNotEmpty)
+                            Text(plan.note, style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
                         ],
                       ),
                     ),
-                    MoneyText(Money.parse(plan.$2),
-                        style: T.moneyBig.copyWith(fontSize: 20), symbol: true),
-                    const SizedBox(width: 10),
-                    Container(
-                      width: 18,
-                      height: 18,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(
-                          color: plan.$4 ? Palette.accent : p.w14,
-                          width: plan.$4 ? 5 : 1.5,
-                        ),
-                      ),
-                    ),
+                    Text(plan.priceLine, style: T.label.copyWith(color: p.t1)),
                   ],
                 ),
               ),
@@ -266,14 +263,4 @@ class LicenseView extends StatelessWidget {
       ),
     );
   }
-}
-
-class VerifiedLicense {
-  const VerifiedLicense({required this.snapshot, this.payload, this.verdict});
-
-  final LicenseSnapshot snapshot;
-  final LicensePayload? payload;
-  final LicenseVerdict? verdict;
-
-  bool get signatureValid => payload != null;
 }

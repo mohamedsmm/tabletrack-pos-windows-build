@@ -165,7 +165,9 @@ class LicenseService {
         message: 'الاشتراك موقوف.',
       );
     }
-    if (now.millisecondsSinceEpoch ~/ 1000 > payload.validUntil) {
+    // Zero: an offline plan with no end date, limited only by its renewal.
+    if (payload.validUntil > 0 &&
+        now.millisecondsSinceEpoch ~/ 1000 > payload.validUntil) {
       return LicenseCheck(
         LicenseVerdict.expired,
         payload: payload,

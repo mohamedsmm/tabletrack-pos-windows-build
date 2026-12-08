@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 
 import 'api/api_client.dart';
@@ -49,7 +50,7 @@ class Services {
     api.userToken = session.userToken;
     api.machineToken = session.machineToken;
 
-    final db = PosDatabase.open();
+    final db = kIsWeb ? PosDatabase.unavailable() : PosDatabase.open();
     final effectiveSession =
         session.deviceId == null ? session.copyWith(deviceId: deviceId) : session;
     if (session.deviceId == null) await sessionStore.save(effectiveSession);

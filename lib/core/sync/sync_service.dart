@@ -1,4 +1,6 @@
 import 'dart:async';
+
+import 'package:flutter/foundation.dart';
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
@@ -49,6 +51,7 @@ class SyncService {
   Stream<void> get changes => _controller.stream;
 
   Future<int> pendingOrders() async {
+    if (kIsWeb) return 0;
     final rows = await (_db.select(
       _db.offlineOrders,
     )..where((t) => t.status.equals('pending'))).get();
@@ -56,6 +59,7 @@ class SyncService {
   }
 
   Future<int> pendingAudit() async {
+    if (kIsWeb) return 0;
     final rows = await (_db.select(
       _db.auditEvents,
     )..where((t) => t.uploaded.equals(false))).get();
@@ -76,6 +80,7 @@ class SyncService {
           .get();
 
   Future<int> pendingOutbox() async {
+    if (kIsWeb) return 0;
     final rows = await (_db.select(
       _db.outboxEntries,
     )..where((t) => t.status.equals('pending'))).get();
@@ -92,6 +97,7 @@ class SyncService {
     required String? userName,
     required DateTime createdAt,
   }) async {
+    if (kIsWeb) return;
     await _db
         .into(_db.offlineOrders)
         .insertOnConflictUpdate(
@@ -118,6 +124,7 @@ class SyncService {
     Map<String, dynamic>? details,
     String? clientUuid,
   }) async {
+    if (kIsWeb) return;
     await _db
         .into(_db.auditEvents)
         .insertOnConflictUpdate(
@@ -141,6 +148,7 @@ class SyncService {
     required Map<String, dynamic> payload,
     int? userId,
   }) async {
+    if (kIsWeb) return;
     await _db
         .into(_db.outboxEntries)
         .insertOnConflictUpdate(
@@ -158,6 +166,7 @@ class SyncService {
   /// Drains everything that is waiting. Safe to call often; it is a no-op when
   /// the queue is empty or the device is offline.
   Future<SyncOutcome> flush() async {
+    if (kIsWeb) return const SyncOutcome(online: true);
     final session = _session();
     if (!session.isActivated) return const SyncOutcome(online: false);
 

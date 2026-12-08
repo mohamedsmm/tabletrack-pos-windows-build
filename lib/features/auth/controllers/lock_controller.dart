@@ -69,7 +69,17 @@ class LockController extends Notifier<LockScreenState> {
           offline: true,
         );
       } else {
-        state = state.copyWith(loading: false, error: error.displayMessage);
+        // A device that is not activated cannot list staff at all. Say that
+        // instead of showing an empty list the cashier cannot act on.
+        final notActivated = error.statusCode == 401 &&
+            error.message.toLowerCase().contains('not activated');
+        state = state.copyWith(
+          loading: false,
+          needsActivation: notActivated,
+          error: notActivated
+              ? 'الجهاز مش متفعّل. اكتب كود التفعيل من الإعدادات ← MultiPOS Settings.'
+              : error.displayMessage,
+        );
       }
     }
   }

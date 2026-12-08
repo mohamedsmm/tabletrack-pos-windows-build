@@ -11,6 +11,7 @@ class LockScreenState {
     this.attempts = 0,
     this.offline = false,
     this.awaitingShift = false,
+    this.needsActivation = false,
     this.openingAmount = Money.zero,
     this.branchName,
     this.restaurantName,
@@ -27,6 +28,7 @@ class LockScreenState {
   final int attempts;
   final bool offline;
   final bool awaitingShift;
+  final bool needsActivation;
   final Money openingAmount;
   final String? branchName;
   final String? restaurantName;
@@ -43,6 +45,7 @@ class LockScreenState {
     int? attempts,
     bool? offline,
     bool? awaitingShift,
+    bool? needsActivation,
     Money? openingAmount,
     String? branchName,
     String? restaurantName,
@@ -60,6 +63,7 @@ class LockScreenState {
         attempts: attempts ?? this.attempts,
         offline: offline ?? this.offline,
         awaitingShift: awaitingShift ?? this.awaitingShift,
+        needsActivation: needsActivation ?? this.needsActivation,
         openingAmount: openingAmount ?? this.openingAmount,
         branchName: branchName ?? this.branchName,
         restaurantName: restaurantName ?? this.restaurantName,

@@ -328,9 +328,7 @@ class MainView extends StatelessWidget {
                 for (final category in state.categories)
                   _CategoryChip(
                     label: category.name,
-                    count: state.items
-                        .where((item) => item.categoryId == category.id)
-                        .length,
+                    count: category.itemCount,
                     selected: state.categoryId == category.id,
                     onTap: () => onCategory(category.id),
                   ),

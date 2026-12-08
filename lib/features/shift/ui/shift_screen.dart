@@ -7,6 +7,7 @@ import '../../../core/db/kv_cache.dart';
 import '../../../core/money.dart';
 import '../data/shift_repository.dart';
 import '../domain/models.dart';
+import 'cash_movement_dialog.dart';
 import 'shift_instrument_view.dart';
 
 class ShiftData {
@@ -58,6 +59,30 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     Money.zero,
     (sum, entry) => sum + Money(entry.key) * entry.value,
   );
+
+  Future<void> _movement() async {
+    final request = await askCashMovement(context);
+    if (request == null || !mounted) return;
+    final services = ref.read(servicesProvider);
+    final repo = ShiftRepository(services.api, services.sync, KvCache(services.db));
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    try {
+      await switch (request.kind) {
+        CashMovementKind.cashIn => repo.cashIn(request.amount, request.reason),
+        CashMovementKind.cashOut => repo.cashOut(request.amount, request.reason),
+        CashMovementKind.safeDrop => repo.safeDrop(request.amount, request.reason),
+      };
+      ref.invalidate(shiftProvider);
+      if (mounted) ref.read(noticeProvider.notifier).show('تم تسجيل الحركة.', isSuccess: true);
+    } on ApiException catch (error) {
+      if (mounted) setState(() => _error = cashierMessage(error));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
 
   Future<void> _open(Money openingFloat) async {
     final services = ref.read(servicesProvider);
@@ -135,6 +160,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
             onRefresh: () => ref.invalidate(shiftProvider),
             onOpen: _open,
             onClose: _close,
+            onMovement: _movement,
           ),
         ),
       ],

@@ -250,11 +250,13 @@ class ShiftInstrumentView extends StatefulWidget {
     this.onShowOrders,
     this.onClose,
     this.onOpen,
+    this.onMovement,
   });
 
   final CashSession? session;
   final List<CashMovement> movements;
   final List<Denomination> denominations;
+  final VoidCallback? onMovement;
   final VoidCallback onRefresh;
   final bool loading;
   final String? error;
@@ -323,6 +325,14 @@ class _ShiftInstrumentViewState extends State<ShiftInstrumentView>
             const Spacer(),
             _statusChip(p, session),
             const SizedBox(width: 8),
+            if (widget.onMovement != null) ...[
+              SoftButton(
+                label: 'حركة نقدية',
+                height: 48,
+                onTap: widget.loading ? null : widget.onMovement,
+              ),
+              const SizedBox(width: 8),
+            ],
             DirectionTap(
               width: 48,
               height: 48,

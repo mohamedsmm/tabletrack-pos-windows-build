@@ -140,8 +140,6 @@ class _ShiftViewState extends State<ShiftView> {
                 ],
               ),
               const Spacer(),
-              SoftButton(label: 'حركة نقدية', height: 34, onTap: () {}),
-              const SizedBox(width: 6),
               SoftButton(
                 label: 'تحديث',
                 icon: Icons.refresh,

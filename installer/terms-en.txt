@@ -1,0 +1,9 @@
+﻿Terms of use
+
+1. The program is licensed for use only on the devices registered in the restaurant's subscription. It may not be copied or sold to anyone else.
+
+2. Sales data is kept on the device and uploaded to the restaurant's account on the server. The restaurant is responsible for the accuracy of the data it enters.
+
+3. When the subscription ends, the program keeps working during the grace period, then selling stops while the data stays saved.
+
+4. Technical support is available by WhatsApp and phone during the working hours stated in the subscription.

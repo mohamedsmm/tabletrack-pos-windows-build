@@ -56,8 +56,11 @@ class Session {
   bool get isActivated => machineToken != null && machineToken!.isNotEmpty;
   bool get isSignedIn => userToken != null && userToken!.isNotEmpty;
 
+  /// An empty list used to mean "everything": `/platform/permissions` failing
+  /// (it swallows its own error) handed a brand-new cashier the staff and the
+  /// settings screens. Nothing is granted until the server's list is known.
   bool can(String permission) {
-    if (permissions.isEmpty) return true;
+    if (permissions.isEmpty) return false;
     return permissions.any((p) => p.toLowerCase() == permission.toLowerCase());
   }
 

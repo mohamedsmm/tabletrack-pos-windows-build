@@ -44,12 +44,15 @@ class AuthRepository {
     }
   }
 
-  Future<({List<String> roles, List<String> permissions})> permissions() async {
+  /// Null when the list could not be read at all. An empty answer means the
+  /// server says this user has no permissions, which is a different thing and
+  /// must not be written over the last list this device knew.
+  Future<({List<String> roles, List<String> permissions})?> permissions() async {
     final Map<String, dynamic> data;
     try {
       data = asMap(await _api.get('/platform/permissions', signOutOn401: false));
     } on ApiException {
-      return (roles: <String>[], permissions: <String>[]);
+      return null;
     }
     return (
       roles: (data['roles'] as List?)?.map((e) => e.toString()).toList() ?? const [],

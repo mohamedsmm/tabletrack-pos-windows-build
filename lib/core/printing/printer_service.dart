@@ -13,10 +13,13 @@ import 'transports_platform.dart';
 /// designed, on any ESC/POS printer, with no dependence on its code pages or its
 /// Arabic firmware. Text mode stays available for speed.
 class PrinterService {
-  PrinterService({this.rasterizer = const ReceiptRasterizer()});
+  PrinterService({
+    this.rasterizer = const ReceiptRasterizer(),
+    PrintQueue? queue,
+  }) : queue = queue ?? PrintQueue();
 
   final ReceiptRasterizer rasterizer;
-  final queue = PrintQueue();
+  final PrintQueue queue;
 
   Future<Uint8List> bytesFor(
     PrinterSettings settings,

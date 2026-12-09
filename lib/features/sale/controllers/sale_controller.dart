@@ -581,11 +581,22 @@ class SaleController extends Notifier<SaleState> {
     required Money amount,
     required String method,
   }) async {
-    final uuid = _offlineUuid;
-    if (uuid == null) return null;
-    await ref.read(servicesProvider).sync.attachOfflinePayment(
+    final sync = ref.read(servicesProvider).sync;
+    // Found on the device by the order's own number: the uuid held in memory is
+    // gone after a restart, and returning null here dropped the payment without
+    // a word to the cashier.
+    final uuid = _offlineUuid ?? await sync.offlineUuidOf(tempNumber: order.tempNumber);
+    if (uuid == null) {
+      state = state.copyWith(
+        error: 'تعذّر ربط الدفعة بالطلب على الجهاز. راجع الطلبات المحفوظة قبل ما تقفل الوردية.',
+      );
+      return null;
+    }
+    await sync.attachOfflinePayment(
       uuid: uuid,
-      payment: {'amount': amount.toApi(), 'method': method},
+      // One uuid per payment, like the online path: the sync route replays this
+      // as a pay call and the server drops a repeat of the same uuid.
+      payment: {'amount': amount.toApi(), 'method': method, 'uuid': _uuid.v4()},
     );
     final applied = amount.minor > order.total.minor ? order.total : amount;
     lastReceipt = (paid: applied, change: amount - applied, tableFreed: false);

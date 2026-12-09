@@ -228,11 +228,41 @@ class SyncService {
 
   /// Payment taken on an order that only exists on this device yet; it goes up
   /// with the order in the same sync entry.
+  /// The uuid of an order this device saved, found by the number the cashier
+  /// sees. The copy kept in memory is gone after a restart; the row is not.
+  Future<String?> offlineUuidOf({required String? tempNumber}) async {
+    if (kIsWeb || tempNumber == null || tempNumber.isEmpty) return null;
+    final row =
+        await (_db.select(_db.offlineOrders)
+              ..where((t) => t.tempNumber.equals(tempNumber))
+              ..orderBy([
+                (t) => OrderingTerm(expression: t.createdAt, mode: OrderingMode.desc),
+              ])
+              ..limit(1))
+            .getSingleOrNull();
+    return row?.uuid;
+  }
+
   Future<void> attachOfflinePayment({
     required String uuid,
     required Map<String, dynamic> payment,
   }) async {
     if (kIsWeb) return;
+    final row =
+        await (_db.select(_db.offlineOrders)..where((t) => t.uuid.equals(uuid)))
+            .getSingleOrNull();
+    final orderId = row?.orderId;
+    // A row the sync already uploaded is never read again, so a payment parked
+    // on it would stay on the device forever. Send it as its own outbox entry.
+    if (row != null && row.status == 'synced' && orderId != null) {
+      await queueOutbox(
+        kind: 'payment',
+        uuid: payment['uuid']?.toString() ?? uuid,
+        payload: {...payment, 'order_id': orderId},
+        userId: row.userId,
+      );
+      return;
+    }
     await (_db.update(_db.offlineOrders)..where((t) => t.uuid.equals(uuid)))
         .write(OfflineOrdersCompanion(paymentJson: Value(jsonEncode(payment))));
     _controller.add(null);

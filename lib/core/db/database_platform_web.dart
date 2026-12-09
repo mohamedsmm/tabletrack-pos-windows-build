@@ -27,3 +27,12 @@ QueryExecutor openMemoryDatabase() => LazyDatabase(() async {
   );
   return result.resolvedExecutor;
 });
+
+Future<void> clearBackupTarget(String path) => throw UnsupportedError('no local database in the browser');
+
+Future<void> stageRestore(String path) => throw UnsupportedError('no local database in the browser');
+
+Future<void> restartApp() => throw UnsupportedError('no local database in the browser');
+
+// SUMMARY
+// Browser database: sqlite on wasm through the drift worker; backup and restore are desktop only.

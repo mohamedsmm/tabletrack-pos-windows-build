@@ -81,10 +81,8 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
         else
           table,
     ];
-    final orderNumber = selected?.orderNumber ?? '';
-    final order = orderNumber.isEmpty
-        ? null
-        : ref.watch(tableOrderProvider(orderNumber)).value;
+    final openId = selected == null ? null : byTableId[selected.id]?.id;
+    final order = openId == null ? null : ref.watch(tableOrderProvider(openId)).value;
     _order = order;
     _tables = enriched;
 
@@ -158,10 +156,8 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
     await collectPayment(context, ref, order);
   }
 
-  // The bill is closed only where the server allows it; a reprint never moves the money status.
   Future<void> _bill(PosOrder order) async {
-    if (order.canMoney('billed')) await _orders.bill(order.id);
-    final fresh = await _orders.get(order.id);
+    final fresh = await _orders.closeBill(order);
     final failure = await ref.read(printControllerProvider).customerReceipt(fresh);
     if (mounted) _notice(failure ?? 'تمت طباعة الحساب.', error: failure != null);
   }

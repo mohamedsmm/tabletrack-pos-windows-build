@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import '../db/database.dart';
+import '../diag/trace.dart';
 import '../json.dart';
 import '../session/session.dart';
 
@@ -264,6 +265,7 @@ class SyncService {
           // the array order: a batch that comes back shuffled must not mark the
           // wrong order as synced.
           final byUuid = <String, Map<String, dynamic>>{};
+          final unanswered = <String>{};
           for (final entry in readyByUser.entries) {
             final Object? response;
             try {
@@ -273,7 +275,12 @@ class SyncService {
                 asUser: await _tokenOf(entry.key),
               );
             } on ApiException catch (error) {
-              if (error.isOffline) rethrow;
+              trace('offline orders upload failed: ${error.message}');
+              // An order batch that times out stays queued; the payments and shift writes below still go.
+              if (error.isOffline) {
+                unanswered.addAll([for (final order in entry.value) order['uuid'] as String]);
+                continue;
+              }
               // One cashier's refused batch must not hold back everyone else's payments.
               for (final order in entry.value) {
                 byUuid[order['uuid'] as String] = {
@@ -292,6 +299,7 @@ class SyncService {
             }
           }
           for (final row in pending) {
+            if (unanswered.contains(row.uuid)) continue;
             final result = byUuid[row.uuid] ?? const <String, dynamic>{};
             final status = result['status']?.toString();
             final orderId = (result['order_id'] as num?)?.toInt();
@@ -364,7 +372,7 @@ class SyncService {
               .write(const AuditEventsCompanion(uploaded: Value(true)));
         } on ApiException catch (error) {
           // A refused audit upload is retried next time; it must not stop the payments below.
-          if (error.isOffline) rethrow;
+          trace('audit upload failed: ${error.message}');
         }
       }
 
@@ -429,6 +437,7 @@ class SyncService {
           ),
         );
       } on ApiException catch (error) {
+        trace('outbox ${entry.kind} ${entry.uuid} failed: ${error.message}');
         if (error.isOffline) rethrow;
         await _markFailed(entry, error.message);
       }

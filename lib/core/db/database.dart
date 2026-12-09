@@ -171,6 +171,17 @@ class PosDatabase extends _$PosDatabase {
   /// `NativeDatabase` on desktop and mobile, sqlite-on-wasm in the browser.
   static PosDatabase open() => PosDatabase(platform.openPlatformDatabase());
 
+  // VACUUM INTO writes a consistent copy while the till keeps selling.
+  Future<void> backupTo(String path) async {
+    await platform.clearBackupTarget(path);
+    await customStatement('VACUUM INTO ?', [path]);
+  }
+
+  // Takes effect on the next start; the screen restarts the app right after.
+  Future<void> stageRestore(String path) => platform.stageRestore(path);
+
+  Future<void> restartApp() => platform.restartApp();
+
   Future<void> clearBranchData() async {
     await delete(cachedItems).go();
     await delete(cachedCategories).go();
@@ -178,3 +189,7 @@ class PosDatabase extends _$PosDatabase {
     await delete(kvEntries).go();
   }
 }
+
+// SUMMARY
+// Local store of the till: cached menu and settings, offline orders, the outbox of writes,
+// audit events and staff sign-ins, with a consistent backup copy and a staged restore.

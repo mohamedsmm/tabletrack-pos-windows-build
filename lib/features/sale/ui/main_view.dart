@@ -23,6 +23,8 @@ class MainView extends StatelessWidget {
     required this.onIncrement,
     required this.onDecrement,
     required this.onClear,
+    required this.onChangeOrderLine,
+    required this.onBill,
     required this.onOrderType,
     required this.onPax,
     required this.onDiscount,
@@ -43,6 +45,8 @@ class MainView extends StatelessWidget {
   final ValueChanged<String> onIncrement;
   final ValueChanged<String> onDecrement;
   final VoidCallback onClear;
+  final void Function(OrderLine line, int quantity) onChangeOrderLine;
+  final VoidCallback onBill;
   final ValueChanged<OrderType> onOrderType;
   final ValueChanged<int> onPax;
   final VoidCallback onDiscount;
@@ -170,9 +174,17 @@ class MainView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 12),
+          if (state.appendTo case final open? when open.items.isNotEmpty) ...[
+            _OpenOrderLines(order: open, busy: state.submitting, onChange: onChangeOrderLine),
+            const SizedBox(height: 10),
+          ],
           Expanded(
             child: state.cart.isEmpty
-                ? const EmptyState(message: 'السلة فارغة. اختر صنفًا من القائمة.')
+                ? EmptyState(
+                    message: state.appendTo == null
+                        ? 'السلة فارغة. اختر صنفًا من القائمة.'
+                        : 'أضف أصنافًا جديدة للطلب من القائمة.',
+                  )
                 : _CartList(
                     cart: state.cart,
                     onIncrement: onIncrement,
@@ -236,12 +248,19 @@ class MainView extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: SoftButton(
-                  label: 'تعليق',
-                  icon: Icons.pause_circle_outline,
-                  height: 46,
-                  onTap: onHold,
-                ),
+                child: state.appendTo == null
+                    ? SoftButton(
+                        label: 'تعليق',
+                        icon: Icons.pause_circle_outline,
+                        height: 46,
+                        onTap: onHold,
+                      )
+                    : SoftButton(
+                        label: 'الحساب',
+                        icon: Icons.receipt_long_outlined,
+                        height: 46,
+                        onTap: state.submitting ? null : onBill,
+                      ),
               ),
               const SizedBox(width: 6),
               Expanded(
@@ -270,13 +289,15 @@ class MainView extends StatelessWidget {
             child: PrimaryButton(
               label: state.submitting
                   ? 'جارٍ الحفظ…'
-                  : state.cart.isEmpty
-                      ? 'الدفع'
-                      : 'الدفع · ${totals.total.format()} ج.م',
+                  : state.cart.isNotEmpty
+                      ? 'الدفع · ${totals.total.format()} ج.م'
+                      : state.appendTo != null
+                          ? 'الدفع · ${state.appendTo!.balance.format()} ج.م'
+                          : 'الدفع',
               iconTrailing: Icons.arrow_forward,
               height: 62,
               expand: true,
-              enabled: state.cart.isNotEmpty && !state.submitting,
+              enabled: (state.cart.isNotEmpty || state.appendTo != null) && !state.submitting,
               onTap: onPay,
             ),
           ),
@@ -603,6 +624,70 @@ class _ClearCartButtonState extends State<_ClearCartButton> {
   }
 }
 
+class _OpenOrderLines extends StatelessWidget {
+  const _OpenOrderLines({required this.order, required this.busy, required this.onChange});
+
+  final PosOrder order;
+  final bool busy;
+  final void Function(OrderLine line, int quantity) onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: p.w04,
+        borderRadius: BorderRadius.circular(R.tile),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text('على الطلب #${order.orderNumber}', style: T.label.copyWith(color: p.t1, fontSize: 13)),
+              const Spacer(),
+              MoneyText(order.total, style: T.money.copyWith(fontSize: 13)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 170),
+            child: ListView(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              children: [
+                for (final line in order.items)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(line.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: T.small.copyWith(color: p.t2, fontSize: 13)),
+                        ),
+                        _QtyButton(icon: Icons.add, onTap: busy ? null : () => onChange(line, line.quantity + 1)),
+                        SizedBox(
+                          width: 26,
+                          child: Center(child: Num('${line.quantity}', style: T.label.copyWith(color: p.t1, fontSize: 13))),
+                        ),
+                        _QtyButton(icon: Icons.remove, onTap: busy ? null : () => onChange(line, line.quantity - 1)),
+                        const SizedBox(width: 6),
+                        _QtyButton(icon: Icons.delete_outline, onTap: busy ? null : () => onChange(line, 0)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CartList extends StatefulWidget {
   const _CartList({
     required this.cart,
@@ -751,7 +836,7 @@ class _QtyButton extends StatelessWidget {
   const _QtyButton({required this.icon, required this.onTap});
 
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {

@@ -117,21 +117,11 @@ final orderDetailProvider =
 
 /// The running order of one table, fetched by its order number so the floor
 /// detail panel can show real item lines instead of a bare total.
+// By id: order numbers restart every day, so a number search could return yesterday's order.
 final tableOrderProvider =
-    FutureProvider.autoDispose.family<PosOrder?, String>((ref, number) async {
-  if (number.trim().isEmpty) return null;
+    FutureProvider.autoDispose.family<PosOrder, int>((ref, id) async {
   final services = ref.read(servicesProvider);
-  final repo = OrdersRepository(services.api);
-  final rows = (await repo.list(search: number, limit: 5)).orders;
-  PosOrder? match;
-  for (final order in rows) {
-    if (order.orderNumber == number) {
-      match = order;
-      break;
-    }
-  }
-  if (match == null) return null;
-  return repo.get(match.id);
+  return OrdersRepository(services.api).get(id);
 });
 
 /// An online order that is waiting for the cashier to accept it, used by the

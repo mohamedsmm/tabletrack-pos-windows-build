@@ -1,10 +1,13 @@
 import 'package:flutter/foundation.dart';
 
-final Stopwatch _sinceBoot = Stopwatch()..start();
+import 'trace_sink_io.dart' if (dart.library.js_interop) 'trace_sink_web.dart';
 
-/// Prints one line per step of a flow to the browser console, stamped with the
-/// milliseconds since the app started. Used to find the await that never
-/// returns on the web after a cashier signs in.
 void trace(String step) {
-  debugPrint('[pos-trace] +${_sinceBoot.elapsedMilliseconds}ms $step');
+  final line = '${DateTime.now().toIso8601String()} $step';
+  debugPrint('[pos-trace] $line');
+  writeTrace(line);
 }
+
+// SUMMARY
+// One line per step of a flow, stamped with the time, printed to the console and kept in
+// pos-trace.log on desktop so a failure on a till can be read after the fact.

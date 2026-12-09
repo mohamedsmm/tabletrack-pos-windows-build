@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
+import '../diag/trace.dart';
 import '../lan/lan_models.dart';
 import 'api_exception.dart';
 
@@ -176,6 +177,7 @@ class ApiClient {
       );
       return raw ? response.data : unwrap(response.data);
     } on DioException catch (error) {
+      trace('$method $path failed: ${error.type.name} ${error.response?.statusCode ?? ''} ${error.message ?? ''}');
       throw _mapError(error, signOutOn401: signOutOn401);
     }
   }

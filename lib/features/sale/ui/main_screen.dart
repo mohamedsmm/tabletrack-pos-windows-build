@@ -39,6 +39,8 @@ class MainScreen extends ConsumerWidget {
       },
       onDecrement: controller.decrement,
       onClear: controller.emptyCart,
+      onChangeOrderLine: (line, quantity) => _changeOrderLine(ref, line, quantity),
+      onBill: () => _printBill(ref),
       onOrderType: controller.setOrderType,
       onPax: controller.setPax,
       onDiscount: () => _openDiscount(context, ref),
@@ -93,7 +95,12 @@ class MainScreen extends ConsumerWidget {
             isSuccess: true,
           );
       if (action == 'kot') unawaited(_printKitchen(ref, order, lines));
-      controller.clearCart();
+      // An open table stays on screen with its new lines, ready for the bill or more items.
+      if (ref.read(saleProvider).appendTo != null) {
+        controller.emptyCart();
+      } else {
+        controller.clearCart();
+      }
     } else {
       final error = ref.read(saleProvider).error;
       if (error != null) {
@@ -122,14 +129,19 @@ class MainScreen extends ConsumerWidget {
   Future<void> _openPay(BuildContext context, WidgetRef ref) async {
     final state = ref.read(saleProvider);
     final controller = ref.read(saleProvider.notifier);
+    final open = state.appendTo;
     if (state.cart.isEmpty) {
-      ref.read(noticeProvider.notifier).show('السلة فارغة.', isError: true);
+      if (open == null) {
+        ref.read(noticeProvider.notifier).show('السلة فارغة.', isError: true);
+        return;
+      }
+      if (await collectPayment(context, ref, open)) controller.finishOrder();
       return;
     }
     // An order must be saved, on the server or on this device, before it can
-    // take a payment.
+    // take a payment. New lines for an open table always go onto it first.
     var order = state.lastOrder;
-    if (order == null || (order.id == 0 && !order.isOffline)) {
+    if (order == null || open != null || (order.id == 0 && !order.isOffline)) {
       final lines = controller.cartLines();
       order = await _submitApproved(context, ref, 'bill');
       if (order != null) unawaited(_printKitchen(ref, order, lines));
@@ -183,6 +195,27 @@ class MainScreen extends ConsumerWidget {
       );
     }
     controller.finishOrder();
+  }
+
+  Future<void> _changeOrderLine(WidgetRef ref, OrderLine line, int quantity) async {
+    await ref.read(saleProvider.notifier).changeOrderLine(line, quantity);
+    final error = ref.read(saleProvider).error;
+    if (error != null) ref.read(noticeProvider.notifier).show(error, isError: true);
+  }
+
+  Future<void> _printBill(WidgetRef ref) async {
+    final notice = ref.read(noticeProvider.notifier);
+    if (ref.read(saleProvider).cart.isNotEmpty) {
+      notice.show('أرسل الأصناف الجديدة إلى المطبخ أولًا، ثم اطبع الحساب.', isError: true);
+      return;
+    }
+    final order = await ref.read(saleProvider.notifier).closeBill();
+    if (order == null) {
+      notice.show(ref.read(saleProvider).error ?? 'تعذّر إغلاق الحساب.', isError: true);
+      return;
+    }
+    final failure = await ref.read(printControllerProvider).customerReceipt(order);
+    notice.show(failure ?? 'تمت طباعة الحساب.', isError: failure != null, isSuccess: failure == null);
   }
 
   Future<void> _openTablePicker(BuildContext context, WidgetRef ref) async {

@@ -155,6 +155,25 @@ class OrdersRepository {
     ];
   }
 
+  Future<void> changeItemQuantity(int id, int itemId, int quantity) => _api.put(
+        '/pos/orders/$id/items',
+        body: {
+          'items': [
+            {'action': 'update', 'order_item_id': itemId, 'quantity': quantity},
+          ],
+          'recalculate_totals': true,
+        },
+      );
+
+  // The server refuses the last line and any line after payment; its message says what to do instead.
+  Future<void> removeItem(int id, int itemId) => _api.delete('/pos/orders/$id/items/$itemId');
+
+  // A reprint of a bill already closed must not try to move the money status again.
+  Future<PosOrder> closeBill(PosOrder order) async {
+    if (order.canMoney('billed')) await bill(order.id);
+    return get(order.id);
+  }
+
   Future<void> bill(int id) => _api.put('/pos/orders/$id', body: {
         'actions': ['bill'],
       });

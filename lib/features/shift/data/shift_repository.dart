@@ -173,6 +173,7 @@ class ShiftRepository {
     String? note,
     Money? expectedCash,
   }) async {
+    if (session.id > 0) await _refuseWhileUnsent();
     final uuid = const Uuid().v4();
     final payload = {
       ...closeSessionPayload(
@@ -203,6 +204,18 @@ class ShiftRepository {
       payload,
     );
     return data == null ? null : CashSession.fromJson(asMap(data));
+  }
+
+  // The server counts only what reached it, so a close over payments still on this till looks unpaid.
+  Future<void> _refuseWhileUnsent() async {
+    final outcome = await _sync.flush();
+    final waiting = await _sync.pendingOrders() + (await _sync.pendingOfKind('payment')).length;
+    if (!outcome.online || waiting == 0) return;
+    throw ApiException(
+      failure: ApiFailure.validation,
+      message: 'يوجد $waiting من الطلبات والمدفوعات محفوظة على هذا الجهاز ولم تُرفع للسيرفر بعد. '
+          'افتح الإعدادات ← المزامنة واضغط «مزامنة الآن»، ثم أغلق الوردية.',
+    );
   }
 
   Future<dynamic> _sendOrQueue(

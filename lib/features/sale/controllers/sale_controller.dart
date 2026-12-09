@@ -240,6 +240,7 @@ class SaleController extends Notifier<SaleState> {
       clearCustomer: true,
       clearMessages: true,
     );
+    Future.microtask(_refreshOpenOrder);
   }
 
   // Opens the sale on an order picked from the orders screen, adding to it instead of starting a new one.
@@ -251,6 +252,62 @@ class SaleController extends Notifier<SaleState> {
       clearLastOrder: true,
       clearMessages: true,
     );
+    Future.microtask(_refreshOpenOrder);
+  }
+
+  // A list row carries no lines or allowed next statuses; the detail does.
+  Future<void> _refreshOpenOrder() async {
+    final order = state.appendTo;
+    if (order == null) return;
+    try {
+      final fresh = await OrdersRepository(ref.read(servicesProvider).api).get(order.id);
+      if (state.appendTo?.id == fresh.id) state = state.copyWith(appendTo: fresh);
+    } on ApiException catch (error) {
+      state = state.copyWith(error: error.displayMessage);
+    }
+  }
+
+  // Lines already on the order change on the server; the cart only ever holds new ones.
+  Future<void> changeOrderLine(OrderLine line, int quantity) async {
+    final order = state.appendTo;
+    if (order == null || state.submitting) return;
+    final orders = OrdersRepository(ref.read(servicesProvider).api);
+    state = state.copyWith(submitting: true, clearMessages: true);
+    try {
+      if (quantity < 1) {
+        await orders.removeItem(order.id, line.id);
+      } else {
+        await orders.changeItemQuantity(order.id, line.id, quantity);
+      }
+      state = state.copyWith(submitting: false, appendTo: await orders.get(order.id));
+    } on ApiException catch (error) {
+      state = state.copyWith(submitting: false, error: _lineRefusal(error));
+    }
+  }
+
+  String _lineRefusal(ApiException error) {
+    final message = error.message.toLowerCase();
+    if (message.contains('last item')) {
+      return 'هذا آخر صنف في الطلب. لإلغاء الطلب كله استخدم «إلغاء الطلب» من شاشة الطلبات.';
+    }
+    if (message.contains('after payment') || message.contains('paid or cancelled')) {
+      return 'لا يمكن تعديل أصناف طلب بعد الدفع. استخدم المرتجع أو إلغاء الطلب.';
+    }
+    return error.displayMessage;
+  }
+
+  Future<PosOrder?> closeBill() async {
+    final order = state.appendTo;
+    if (order == null || state.submitting) return null;
+    state = state.copyWith(submitting: true, clearMessages: true);
+    try {
+      final fresh = await OrdersRepository(ref.read(servicesProvider).api).closeBill(order);
+      state = state.copyWith(submitting: false, appendTo: fresh);
+      return fresh;
+    } on ApiException catch (error) {
+      state = state.copyWith(submitting: false, error: error.displayMessage);
+      return null;
+    }
   }
 
   void setPax(int pax) => state = state.copyWith(pax: pax < 1 ? 1 : pax);

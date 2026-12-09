@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -8,6 +9,7 @@ import '../../../core/feedback/app_sound.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../printers/ui/printers_screen.dart';
+import 'database_backup_card.dart';
 
 class SyncCounts {
   const SyncCounts({this.orders = 0, this.audit = 0, this.outbox = 0, this.lastSync});
@@ -209,7 +211,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       _Row(label: 'طلبات بانتظار الرفع', value: '${counts.value?.orders ?? 0}'),
                       _Row(label: 'أحداث بانتظار الرفع', value: '${counts.value?.audit ?? 0}'),
                       _Row(
-                        label: 'حركات درج بانتظار الرفع',
+                        label: 'مدفوعات وحركات درج بانتظار الرفع',
                         value: '${counts.value?.outbox ?? 0}',
                         last: true,
                       ),
@@ -233,6 +235,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         style: T.tiny.copyWith(color: p.t5)),
                   ],
                 ),
+                if (!kIsWeb) ...[
+                  const SizedBox(height: 12),
+                  const DatabaseBackupCard(),
+                ],
                 const Spacer(),
                 Row(
                   children: [

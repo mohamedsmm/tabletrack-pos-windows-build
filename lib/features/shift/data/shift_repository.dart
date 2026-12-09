@@ -251,9 +251,10 @@ class ShiftRepository {
     return asMapList(data).map(CashSession.fromJson).toList();
   }
 
-  Future<void> approve(int sessionId) => _api.post('/pos/cash-register/sessions/$sessionId/approve');
+  // An empty JSON body: the server reads a bodiless POST as a GET and answers 405.
+  Future<void> approve(int sessionId) => _api.post('/pos/cash-register/sessions/$sessionId/approve', body: const {});
 
-  Future<void> sendBack(int sessionId) => _api.post('/pos/cash-register/sessions/$sessionId/reject');
+  Future<void> sendBack(int sessionId) => _api.post('/pos/cash-register/sessions/$sessionId/reject', body: const {});
 
   Future<CashSession> summary(int sessionId) async {
     final data = await _api.get(

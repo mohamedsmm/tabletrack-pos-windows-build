@@ -177,7 +177,12 @@ class ApiClient {
       );
       return raw ? response.data : unwrap(response.data);
     } on DioException catch (error) {
-      trace('$method $path failed: ${error.type.name} ${error.response?.statusCode ?? ''} ${error.message ?? ''}');
+      final reply = error.response?.data;
+      // The server's own reason, not dio's generic paragraph, is what explains a refusal later.
+      final reason = reply is Map ? reply['message'] ?? reply['error'] : null;
+      trace('$method $path failed: ${error.type.name} ${error.response?.statusCode ?? ''} ${reason ?? ''}'
+          '${error.response?.realUri.path == null || error.response!.realUri.path.endsWith(path) ? '' : ' at ${error.response!.realUri.path}'}'
+          '${error.response?.redirects.isNotEmpty ?? false ? ' after redirect' : ''}');
       throw _mapError(error, signOutOn401: signOutOn401);
     }
   }

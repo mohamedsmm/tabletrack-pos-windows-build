@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/kv_cache.dart';
 import '../../../core/money.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../order/ui/order_detail_screen.dart';
 import '../../receipt/controllers/print_controller.dart';
@@ -68,7 +69,6 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
   /// two shifts or two closes.
   bool _busy = false;
   String? _error;
-  List<({int id, String number})> _openOrders = const [];
 
   Money get _counted => _counts.entries.fold(
     Money.zero,
@@ -138,7 +138,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
         ),
       ),
     );
-    if (mounted) setState(() => _openOrders = const []);
+    ref.invalidate(shiftProvider);
   }
 
   /// A close refusal names the orders still open, so the cashier can settle
@@ -165,7 +165,6 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     setState(() {
       _busy = true;
       _error = null;
-      _openOrders = const [];
     });
     try {
       final closed = await ShiftRepository(
@@ -179,19 +178,12 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
         ref.read(noticeProvider.notifier).show('أُغلقت الوردية وهي الآن بانتظار موافقة المدير.', isSuccess: true);
       }
       final failure = await ref.read(printControllerProvider).shiftReport(session, countedCash);
-      if (failure != null && mounted) ref.read(noticeProvider.notifier).show(failure, isError: true);
+      if (failure != null) ref.read(noticeProvider.notifier).show(failure, isError: true);
+      // A closed drawer ends the cashier's turn: the till goes back to the PIN screen for the next one.
+      await ref.read(sessionProvider.notifier).signOut();
     } on ApiException catch (error) {
-      final orders = error.details?['open_orders'];
-      if (mounted) {
-        setState(() {
-          _error = _closeError(error);
-          _openOrders = [
-            if (orders is List)
-              for (final order in orders)
-                if (order is Map && order['id'] is int) (id: order['id'] as int, number: '${order['number'] ?? order['id']}'),
-          ];
-        });
-      }
+      ref.invalidate(shiftProvider);
+      if (mounted) setState(() => _error = _closeError(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -214,14 +206,21 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PendingApprovalsBar(),
-        if (_openOrders.isNotEmpty)
+        if (session?.openOrders case final openOrders? when openOrders.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: Wrap(
               spacing: 8,
               runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                for (final order in _openOrders)
+                Text(
+                  openOrders.length == 1
+                      ? 'طلب غير محصّل يجب إنهاؤه قبل إغلاق الوردية:'
+                      : '${openOrders.length} طلبات غير محصّلة يجب إنهاؤها قبل إغلاق الوردية:',
+                  style: T.small.copyWith(color: Palette.accent, fontWeight: FontWeight.w600),
+                ),
+                for (final order in openOrders)
                   SoftButton(
                     label: 'افتح الطلب #${order.number}',
                     icon: Icons.receipt_long_outlined,

@@ -52,6 +52,7 @@ class CashSession {
     this.serverExpectedCash,
     this.serverDiscrepancy,
     this.localUuid,
+    this.openOrders = const [],
   });
 
   /// A shift opened on this till while offline: no server id yet, only the
@@ -78,7 +79,8 @@ class CashSession {
        runningTotal = openingBalance,
        totalSales = Money.zero,
        serverExpectedCash = null,
-       serverDiscrepancy = null;
+       serverDiscrepancy = null,
+       openOrders = const [];
 
   final int id;
   final Money openingBalance;
@@ -111,6 +113,9 @@ class CashSession {
   final Money? serverExpectedCash;
   final Money? serverDiscrepancy;
   final String? localUuid;
+
+  // Orders of this shift still owed money; the server refuses the close until they are settled.
+  final List<({int id, String number})> openOrders;
 
   bool get isOpen => status.toLowerCase() == 'open';
 
@@ -156,6 +161,10 @@ class CashSession {
     int number(List<Object?> values) => asInt(first(values)) ?? 0;
 
     return CashSession(
+      openOrders: [
+        for (final order in asMapList(json['open_orders']))
+          if (asInt(order['id']) case final id?) (id: id, number: '${order['number'] ?? id}'),
+      ],
       id: number([session['id'], json['id'], json['session_id']]),
       openingBalance: money([
         session['opening_float'],

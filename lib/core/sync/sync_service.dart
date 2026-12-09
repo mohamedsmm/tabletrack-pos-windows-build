@@ -456,7 +456,7 @@ class SyncService {
         }
         final reply = await _api.post(
           _pathFor(entry.kind, payload),
-          body: payload,
+          body: outboxBody(payload),
           withMachine: _cashRegisterKinds.contains(entry.kind),
           asUser: await _tokenOf(entry.userId),
         );
@@ -536,3 +536,9 @@ class SyncService {
     return const [];
   }
 }
+
+Map<String, dynamic> outboxBody(Map<String, dynamic> payload) =>
+    // The host firewall refuses any body with a field named session_id.
+    Map.of(payload)
+      ..remove('session_id')
+      ..remove('open_uuid');

@@ -225,7 +225,7 @@ class ShiftRepository {
     Map<String, dynamic> payload,
   ) async {
     try {
-      return await _api.post(path, body: payload, withMachine: true);
+      return await _api.post(path, body: outboxBody(payload), withMachine: true);
     } on ApiException catch (error) {
       if (!error.isOffline) rethrow;
       await _sync.queueOutbox(kind: kind, uuid: uuid, payload: payload);

@@ -2,8 +2,10 @@ import 'dart:convert';
 
 // Capture harness: renders one screen inside the shell frame with sample data
 // so it can be screenshotted and compared against the design.
-//   ?screen=sale|orders|floor|kitchen|delivery|customers|reports|refund|shift
+//   ?screen=dashboard|sale|orders|floor|kitchen|delivery|customers|reports|refund|shift
 //   ?theme=light|dark
+//   ?accent=%23D24400 (a restaurant's own brand colour, to check nothing is
+//   baked to the program default)
 import 'package:flutter/material.dart';
 
 import 'core/money.dart';
@@ -18,6 +20,8 @@ import 'features/auth/domain/models.dart';
 import 'features/auth/ui/lock_view.dart';
 import 'features/customers/domain/models.dart';
 import 'features/customers/ui/customers_view.dart';
+import 'features/dashboard/domain/models.dart';
+import 'features/dashboard/ui/dashboard_view.dart';
 import 'features/delivery/ui/delivery_view.dart';
 import 'features/delivery/domain/models.dart';
 import 'core/json.dart';
@@ -44,20 +48,27 @@ void main() {
   final params = Uri.base.queryParameters;
   final screen = params['screen'] ?? 'sale';
   final dark = params['theme'] == 'dark';
-  runApp(_PreviewApp(screen: screen, dark: dark));
+  final accent = accentFromHex(params['accent']);
+  runApp(_PreviewApp(screen: screen, dark: dark, accent: accent));
 }
 
 class _PreviewApp extends StatelessWidget {
-  const _PreviewApp({required this.screen, required this.dark});
+  const _PreviewApp({required this.screen, required this.dark, this.accent});
 
   final String screen;
   final bool dark;
+
+  /// The restaurant's own accent, when the harness is asked for one.
+  final Color? accent;
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.build(dark ? Palette.dark : Palette.light),
+      theme: AppTheme.build(
+        dark ? Palette.dark : Palette.light,
+        accent: accent ?? Palette.accent,
+      ),
       home: Directionality(
         textDirection: TextDirection.rtl,
         child: Scaffold(
@@ -67,6 +78,7 @@ class _PreviewApp extends StatelessWidget {
               children: [
                 SideRail(
                   items: const [
+                    (icon: Icons.space_dashboard_outlined, label: 'لوحة التحكم'),
                     (icon: Icons.point_of_sale_outlined, label: 'البيع'),
                     (icon: Icons.table_restaurant_outlined, label: 'الصالة'),
                     (icon: Icons.receipt_outlined, label: 'الطلبات'),
@@ -96,17 +108,24 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
-        'floor' => 1,
-        'orders' => 2,
-        'kitchen' => 3,
-        'delivery' => 4,
-        'customers' => 5,
-        'reports' => 6,
-        'shift' => 7,
+        'sale' => 1,
+        'floor' => 2,
+        'orders' => 3,
+        'kitchen' => 4,
+        'delivery' => 5,
+        'customers' => 6,
+        'reports' => 7,
+        'shift' => 8,
         _ => 0,
       };
 
   Widget _screen(String name) => switch (name) {
+        'dashboard' => DashboardView(
+            data: _dashboard,
+            search: '',
+            onSearch: (_) {},
+            onRefresh: () {},
+          ),
         'receipt' => const ReceiptScreen(),
         'lock' => LockView(
             state: const LockScreenState(
@@ -1072,4 +1091,95 @@ final _movements = [
     userName: 'منى',
     at: DateTime(2026, 12, 8, 12, 40),
   ),
+];
+
+// ---- The dashboard, with the numbers of the approved design -----------------
+
+const _dashboardTodayKpis = ReportKpis(
+  netSales: Money(559877),
+  grossSales: Money(559877),
+  refunds: Money.zero,
+  tax: Money(0),
+  orders: 8,
+  averageOrder: Money(69985),
+  canceledOrders: 0,
+  canceledValue: Money.zero,
+);
+
+const _dashboardYesterdayKpis = ReportKpis(
+  netSales: Money(412050),
+  grossSales: Money(412050),
+  refunds: Money.zero,
+  tax: Money(0),
+  orders: 6,
+  averageOrder: Money(68675),
+  canceledOrders: 0,
+  canceledValue: Money.zero,
+);
+
+final _dashboard = DashboardData(
+  today: const SalesReport(
+    kpis: _dashboardTodayKpis,
+    previous: _dashboardYesterdayKpis,
+    points: [],
+    paymentMethods: [
+      BreakdownRow(label: 'cash', amount: Money(559877), count: 8, share: 100),
+    ],
+    orderTypes: [],
+    topItems: [
+      TopItem(name: 'ريش ضاني', quantity: 6, sales: Money(192000), share: 34),
+      TopItem(name: 'نصف فرخة مشوية', quantity: 5, sales: Money(75000), share: 13),
+      TopItem(name: 'شيش طاووق', quantity: 3, sales: Money(60000), share: 11),
+      TopItem(name: 'عصير برتقال', quantity: 9, sales: Money(36000), share: 6),
+      TopItem(name: 'أم علي', quantity: 5, sales: Money(32500), share: 6),
+    ],
+    periodLabel: 'اليوم',
+  ),
+  month: SalesReport(
+    kpis: _dashboardTodayKpis,
+    previous: ReportKpis.empty,
+    points: [
+      for (var day = 1; day <= 9; day++)
+        ChartPoint(
+          label: '$day',
+          sales: day == 9 ? const Money(559877) : Money.zero,
+          orders: day == 9 ? 8 : 0,
+        ),
+    ],
+    paymentMethods: const [],
+    orderTypes: const [],
+    topItems: const [],
+  ),
+  orders: _dashboardOrders,
+  now: DateTime(2026, 12, 9, 23, 13),
+);
+
+final _dashboardOrders = [
+  for (final row in const [
+    ('8', 'KOT', 'delivered', 5, 15322, 9, 16, 'طاولة 6', ''),
+    ('7', 'صالة', 'completed', 3, 65755, 9, 1, 'طاولة 6', ''),
+    ('6', 'صالة', 'completed', 1, 40858, 9, 1, 'طاولة 3', ''),
+    ('5', 'صالة', 'completed', 5, 25536, 9, 17, 'طاولة 2', 'منى سعيد'),
+    ('4', 'صالة', 'completed', 4, 5107, 7, 30, 'طاولة 4', ''),
+    ('3', 'صالة', 'completed', 10, 187690, 7, 28, 'طاولة 1', ''),
+    ('2', 'صالة', 'completed', 21, 158323, 6, 42, 'طاولة 1', ''),
+    ('1', 'صالة', 'completed', 3, 76608, 3, 41, 'طاولة 1', ''),
+  ])
+    PosOrder(
+      id: int.parse(row.$1),
+      orderNumber: row.$1,
+      status: 'paid',
+      orderStatus: row.$3,
+      total: Money(row.$5),
+      amountPaid: Money(row.$5),
+      orderTypeName: row.$2,
+      orderTypeSlug: row.$2 == 'KOT' ? 'take_away' : 'dine_in',
+      serviceStatus: row.$3,
+      moneyStatus: 'paid',
+      tableName: row.$8,
+      customerName: row.$9.isEmpty ? null : row.$9,
+      customerPhone: row.$9.isEmpty ? null : '01001234567',
+      createdAt: DateTime(2026, 12, 9, row.$6, row.$7),
+      itemsCount: row.$4,
+    ),
 ];

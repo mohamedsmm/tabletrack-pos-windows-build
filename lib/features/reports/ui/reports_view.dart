@@ -139,7 +139,7 @@ class ReportsView extends StatelessWidget {
                         child: _BreakdownCard(
                           title: 'طرق الدفع',
                           rows: report.paymentMethods,
-                          labels: _paymentLabels,
+                          labels: paymentMethodLabels,
                           emptyLabel: 'غير محدد',
                           // These are the amounts the server recorded as paid,
                           // not the day's sales, so the title says so.
@@ -203,7 +203,9 @@ class ReportsView extends StatelessWidget {
 /// The server labels a payment method or an order type with its slug; the
 /// screen shows the word the cashier uses. An unknown slug keeps its own text
 /// rather than being guessed at.
-const _paymentLabels = <String, String>{
+///
+/// Shared with the dashboard, which lists the same payment methods.
+const paymentMethodLabels = <String, String>{
   'cash': 'كاش',
   'card': 'بطاقة',
   'credit_card': 'بطاقة',
@@ -225,6 +227,8 @@ const _orderTypeLabels = <String, String>{
   'online': 'أونلاين',
   'other': 'أخرى',
 };
+
+String paymentLabel(String raw) => _humanLabel(raw, paymentMethodLabels);
 
 String _humanLabel(String raw, Map<String, String> labels) {
   final key = raw.trim().toLowerCase().replaceAll(' ', '_');

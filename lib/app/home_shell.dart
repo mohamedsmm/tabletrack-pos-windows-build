@@ -11,6 +11,8 @@ import '../core/theme/tokens.dart';
 import '../core/sync/ui/sync_toast.dart';
 import '../core/ui/widgets.dart';
 import '../features/customers/ui/customers_screen.dart';
+import '../features/dashboard/controllers/providers.dart';
+import '../features/dashboard/ui/dashboard_screen.dart';
 import '../features/delivery/ui/delivery_screen.dart';
 import '../features/devices/ui/devices_screen.dart';
 import '../features/floor/ui/floor_screen.dart';
@@ -30,6 +32,7 @@ import '../features/taxes/ui/taxes_screen.dart';
 import 'providers.dart';
 
 enum PosPage {
+  dashboard,
   sale,
   floor,
   orders,
@@ -66,6 +69,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   // The last field is the dashboard permission that opens the page; null is open to every signed-in user.
   static const _rail = <(PosPage, IconData, String, String?)>[
+    (
+      PosPage.dashboard,
+      Icons.space_dashboard_outlined,
+      'لوحة التحكم',
+      'Show Reports',
+    ),
     (PosPage.sale, Icons.point_of_sale_outlined, 'البيع', null),
     (PosPage.floor, Icons.table_restaurant_outlined, 'الصالة', null),
     (PosPage.orders, Icons.receipt_outlined, 'الطلبات', null),
@@ -105,6 +114,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   // The page keeps showing what it has while the new answer loads behind it.
   void _refresh(PosPage page) {
     switch (page) {
+      case PosPage.dashboard:
+        ref.invalidate(dashboardProvider);
       case PosPage.floor:
         ref.invalidate(tablesProvider);
         ref.invalidate(reservationsProvider);
@@ -188,6 +199,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       );
     }
     switch (page) {
+      case PosPage.dashboard:
+        return const DashboardScreen();
       case PosPage.sale:
         return const MainScreen();
       case PosPage.floor:

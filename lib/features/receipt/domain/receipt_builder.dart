@@ -170,16 +170,19 @@ class ReceiptBuilder {
     return '${name.substring(0, limit)}…';
   }
 
-  ReceiptDocument shiftReport(CashSession session, Money counted, PrinterSettings settings) {
+  // Without a count it is the mid-shift X report: same figures, the shift stays open.
+  ReceiptDocument shiftReport(CashSession session, Money? counted, PrinterSettings settings) {
     String row(String label, Money amount) =>
         ReceiptDocument.padRow(label, _amount(amount), width: settings.paper.columns);
     final lines = <ReceiptLine>[
       if (branchName != null && branchName!.isNotEmpty)
         ReceiptLine(branchName!, align: ReceiptAlign.center),
-      const ReceiptLine('تقرير إغلاق الوردية', bold: true, align: ReceiptAlign.center),
+      ReceiptLine(counted == null ? 'تقرير X - منتصف الوردية' : 'تقرير إغلاق الوردية',
+          bold: true, align: ReceiptAlign.center),
       const ReceiptLine(''),
       if (session.openedAt != null) ReceiptLine(ReceiptDocument.padRow('فُتحت', _stamp(session.openedAt!), width: settings.paper.columns)),
-      ReceiptLine(ReceiptDocument.padRow('أُغلقت', _stamp(DateTime.now()), width: settings.paper.columns)),
+      ReceiptLine(ReceiptDocument.padRow(counted == null ? 'وقت الطباعة' : 'أُغلقت', _stamp(DateTime.now()),
+          width: settings.paper.columns)),
       if ((session.openedByName ?? '').isNotEmpty)
         ReceiptLine(ReceiptDocument.padRow('الكاشير', session.openedByName!, width: settings.paper.columns)),
       const ReceiptLine(''),
@@ -195,8 +198,10 @@ class ReceiptBuilder {
       ReceiptLine(row('مسحوبات', session.cashOut)),
       const ReceiptLine(''),
       ReceiptLine(row('النقدية المتوقعة', session.expectedCash), bold: true),
-      ReceiptLine(row('النقدية المعدودة', counted), bold: true),
-      ReceiptLine(row('الفرق', counted - session.expectedCash), bold: true),
+      if (counted != null) ...[
+        ReceiptLine(row('النقدية المعدودة', counted), bold: true),
+        ReceiptLine(row('الفرق', counted - session.expectedCash), bold: true),
+      ],
       const ReceiptLine(''),
       if ((deviceName ?? '').isNotEmpty) ReceiptLine(deviceName!, align: ReceiptAlign.center),
     ];

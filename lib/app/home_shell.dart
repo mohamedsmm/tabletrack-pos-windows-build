@@ -163,7 +163,30 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     super.dispose();
   }
 
+  // The dashboard's force-open setting: these roles take no order until a drawer is open.
+  bool _mustOpenShift(PosPage page) {
+    if (page != PosPage.sale && page != PosPage.floor && page != PosPage.orders) return false;
+    if (!(ref.watch(registerRulesProvider).value?.forceOpen ?? false)) return false;
+    final shift = ref.watch(shiftProvider).value;
+    return shift != null && shift.session == null;
+  }
+
   Widget _pageWidget(PosPage page) {
+    if (_mustOpenShift(page)) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Text(
+              'افتح الوردية أولًا، فإعدادات المطعم تتطلب فتح الدرج قبل تسجيل أي طلب.',
+              style: T.h3.copyWith(color: Palette.of(context).t1),
+            ),
+          ),
+          const Expanded(child: ShiftScreen()),
+        ],
+      );
+    }
     switch (page) {
       case PosPage.sale:
         return const MainScreen();

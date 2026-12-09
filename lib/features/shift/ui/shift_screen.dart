@@ -9,6 +9,7 @@ import '../../receipt/controllers/print_controller.dart';
 import '../data/shift_repository.dart';
 import '../domain/models.dart';
 import 'cash_movement_dialog.dart';
+import 'pending_approvals_bar.dart';
 import 'shift_instrument_view.dart';
 
 class ShiftData {
@@ -39,6 +40,16 @@ final shiftProvider = FutureProvider<ShiftData>((ref) async {
     movements: await repo.movements(session.id),
     denominations: await repo.denominations(),
   );
+});
+
+final shiftRepositoryProvider = Provider<ShiftRepository>((ref) {
+  final services = ref.read(servicesProvider);
+  return ShiftRepository(services.api, services.sync, KvCache(services.db));
+});
+
+final registerRulesProvider = FutureProvider<RegisterRules>((ref) async {
+  final userId = ref.watch(sessionProvider.select((session) => session.userId));
+  return ref.read(shiftRepositoryProvider).rules(userId);
 });
 
 class ShiftScreen extends ConsumerStatefulWidget {
@@ -134,12 +145,16 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       _error = null;
     });
     try {
-      await ShiftRepository(
+      final closed = await ShiftRepository(
         services.api,
         services.sync,
         KvCache(services.db),
       ).close(session: session, countedCash: countedCash, counts: counts);
       ref.invalidate(shiftProvider);
+      ref.invalidate(pendingApprovalsProvider);
+      if (closed?.awaitsApproval ?? false) {
+        ref.read(noticeProvider.notifier).show('أُغلقت الوردية وهي الآن بانتظار موافقة المدير.', isSuccess: true);
+      }
       final failure = await ref.read(printControllerProvider).shiftReport(session, countedCash);
       if (failure != null && mounted) ref.read(noticeProvider.notifier).show(failure, isError: true);
     } on ApiException catch (error) {
@@ -149,12 +164,23 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     }
   }
 
+  Future<void> _xReport() async {
+    final session = ref.read(shiftProvider).value?.session;
+    if (session == null) return;
+    final failure = await ref.read(printControllerProvider).shiftReport(session);
+    if (!mounted) return;
+    final notice = ref.read(noticeProvider.notifier);
+    failure == null ? notice.show('تمت طباعة تقرير X.', isSuccess: true) : notice.show(failure, isError: true);
+  }
+
   @override
   Widget build(BuildContext context) {
     final data = ref.watch(shiftProvider);
     final session = data.value?.session;
-    return Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        const PendingApprovalsBar(),
         Expanded(
           child: ShiftInstrumentView(
             session: session,
@@ -167,6 +193,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
             onOpen: _open,
             onClose: _close,
             onMovement: _movement,
+            onXReport: session != null && session.id > 0 ? _xReport : null,
           ),
         ),
       ],

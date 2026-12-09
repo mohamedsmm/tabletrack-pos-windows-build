@@ -233,6 +233,28 @@ class ShiftRepository {
     }
   }
 
+  // Cached, so a till that starts offline still knows whether it must open a shift first.
+  Future<RegisterRules> rules(int? userId) async {
+    try {
+      final data = await _cache.fetch('register_rules.$userId', () => _api.get('/pos/cash-register/rules'));
+      return RegisterRules.fromJson(asMap(data));
+    } on ApiException {
+      return const RegisterRules();
+    }
+  }
+
+  Future<List<CashSession>> awaitingApproval() async {
+    final data = await _api.get(
+      '/pos/cash-register/sessions',
+      query: {'status': 'pending_approval', 'per_page': 50},
+    );
+    return asMapList(data).map(CashSession.fromJson).toList();
+  }
+
+  Future<void> approve(int sessionId) => _api.post('/pos/cash-register/sessions/$sessionId/approve');
+
+  Future<void> sendBack(int sessionId) => _api.post('/pos/cash-register/sessions/$sessionId/reject');
+
   Future<CashSession> summary(int sessionId) async {
     final data = await _api.get(
       '/pos/cash-register/sessions/$sessionId/summary',

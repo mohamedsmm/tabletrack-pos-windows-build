@@ -46,7 +46,7 @@ class PrintController {
 
   static const _noReceiptPrinter = 'لم تُضبط طابعة الإيصال بعد: الإعدادات ← الطابعات.';
 
-  Future<String?> shiftReport(CashSession session, Money counted) async {
+  Future<String?> shiftReport(CashSession session, [Money? counted]) async {
     final targets = await _receiptPrinters();
     if (targets.isEmpty) return _noReceiptPrinter;
     final builder = _builder();

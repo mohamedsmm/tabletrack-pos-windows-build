@@ -114,6 +114,8 @@ class CashSession {
 
   bool get isOpen => status.toLowerCase() == 'open';
 
+  bool get awaitsApproval => status.toLowerCase() == 'pending_approval';
+
   /// What should be in the drawer: the server's own figure when it sent one,
   /// otherwise opening + cash sales − cash refunds + in − out.
   Money get expectedCash =>
@@ -311,4 +313,16 @@ class CashMovement {
     userName: asString(pick(json, ['user_name', 'by', 'cashier'])) ?? '',
     at: asDate(pick(json, ['happened_at', 'created_at', 'at', 'time'])),
   );
+}
+
+class RegisterRules {
+  const RegisterRules({this.forceOpen = false, this.canApprove = false});
+
+  factory RegisterRules.fromJson(Map<String, dynamic> json) => RegisterRules(
+    forceOpen: asBool(json['force_open']),
+    canApprove: asBool(json['can_approve']),
+  );
+
+  final bool forceOpen;
+  final bool canApprove;
 }

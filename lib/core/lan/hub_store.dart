@@ -528,6 +528,12 @@ class HubStore {
       final error = serviceMoveError(_service(order), serviceIn, _type(order));
       if (error != null) return HubReply.refuse(error);
     }
+    // Same rule as the backend, so an offline finish is not refused once it syncs.
+    final owed = asMoney(order['total']).minor - asMoney(order['amount_paid']).minor;
+    final finishing = serviceIn == 'delivered' || serviceIn == 'completed';
+    if (finishing && owed > 0 && !const ['paid', 'payment_due'].contains(_money(order))) {
+      return HubReply.refuse('Collect the order payment before marking it $serviceIn.');
+    }
     if (moneyIn != null) {
       final from = _money(order);
       if (from != moneyIn && !allowedMoney(from).contains(moneyIn)) {

@@ -89,8 +89,21 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   /// A service step, sent as the server's own word. A refusal carries the
   /// allowed list, which is shown as it came rather than recomputed here.
   Future<void> _service(String action) async {
-    final order = _order;
+    var order = _order;
     if (order == null) return;
+    // A delivered or finished order with money still owed leaves the shift unable to close.
+    if ((action == 'delivered' || action == 'completed') && order.balance.minor > 0) {
+      await _openPayment(order);
+      order = _order;
+      if (order == null || !mounted) return;
+      if (order.balance.minor > 0) {
+        setState(() {
+          _note = 'حصّل قيمة الطلب أولًا، ثم أكمل حالته.';
+          _noteIsError = true;
+        });
+        return;
+      }
+    }
     setState(() {
       _busy = true;
       _note = null;

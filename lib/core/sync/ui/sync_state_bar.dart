@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../../theme/tokens.dart';
-import '../../ui/widgets.dart';
 
 /// What the bar shows. Plain values so the widget can be rendered without a
 /// database behind it.
@@ -111,96 +110,5 @@ class SyncStateBar extends StatelessWidget {
       return ('بدون اتصال، الشغل محفوظ على الجهاز', p.t3, Icons.cloud_off);
     }
     return ('كل البيانات مرفوعة', p.t3, Icons.cloud_done_outlined);
-  }
-}
-
-/// The failures the cashier has to see: each row names the order and keeps the
-/// server's own refusal text, with a retry that puts it back in the queue.
-class SyncFailuresSheet extends StatelessWidget {
-  const SyncFailuresSheet({
-    super.key,
-    required this.failures,
-    required this.onRetry,
-  });
-
-  final List<({String label, String reason})> failures;
-  final void Function(String label)? onRetry;
-
-  @override
-  Widget build(BuildContext context) {
-    final p = Palette.of(context);
-    return Container(
-      padding: const EdgeInsets.fromLTRB(18, 16, 18, 18),
-      decoration: BoxDecoration(
-        color: p.panel,
-        borderRadius: const BorderRadius.vertical(
-          top: Radius.circular(R.panel),
-        ),
-        border: Border.all(color: p.w06),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text('لم تُرفع للسيرفر', style: T.h3.copyWith(color: p.t1)),
-          const SizedBox(height: 2),
-          Text(
-            'كل واحدة محفوظة على الجهاز بكل تفاصيلها. راجع السبب ثم أعد المحاولة.',
-            style: T.tiny.copyWith(color: p.t4, fontSize: 11),
-          ),
-          const SizedBox(height: 12),
-          if (failures.isEmpty)
-            Text('لا يوجد شيء فاشل.', style: T.small.copyWith(color: p.t4))
-          else
-            for (final failure in failures)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Container(
-                  padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-                  decoration: BoxDecoration(
-                    color: p.card,
-                    borderRadius: BorderRadius.circular(R.tile),
-                    border: Border.all(color: p.w06),
-                  ),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              failure.label,
-                              style: T.small.copyWith(
-                                color: p.t1,
-                                fontSize: 12.5,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            const SizedBox(height: 2),
-                            Text(
-                              failure.reason,
-                              style: T.tiny.copyWith(
-                                color: p.t3,
-                                fontSize: 11,
-                                height: 1.4,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      SoftButton(
-                        label: 'إعادة المحاولة',
-                        height: 40,
-                        fontSize: 12,
-                        onTap: () => onRetry?.call(failure.label),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-        ],
-      ),
-    );
   }
 }

@@ -307,9 +307,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                                 child: KeyedSubtree(key: ValueKey(_page), child: _pageWidget(_page)),
                               ),
                             ),
-                            // The sync line reports as a toast: it stays only while
-                            // something is waiting or was refused.
-                            const SyncToast(),
+                            // The settings page shows the sync state itself, and the toast covered its menu.
+                            if (_page != PosPage.settings) const SyncToast(),
                       if (notice != null)
                         Positioned(
                           bottom: 12,

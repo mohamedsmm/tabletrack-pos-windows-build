@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import 'refusals_sheet.dart';
 import 'sync_state_bar.dart';
 
 /// Live sync state for the shell: it flushes the queue in the background and
@@ -21,12 +22,12 @@ class SyncSnapshotNotifier extends Notifier<SyncSnapshot> {
   Future<void> refresh() async {
     final sync = ref.read(servicesProvider).sync;
     final pending = await sync.pendingOrders() + await sync.pendingOutbox();
-    final failed = await sync.failedOrders();
+    final failed = await sync.refusedCount();
     if (!ref.mounted) return;
     state = SyncSnapshot(
       online: sync.online,
       pending: pending,
-      failed: failed.length,
+      failed: failed,
       lastSyncedAt: sync.lastSyncedAt,
     );
   }
@@ -52,18 +53,6 @@ class SyncSnapshotNotifier extends Notifier<SyncSnapshot> {
       lastSyncedAt: sync.lastSyncedAt,
     );
   }
-
-  Future<List<({String label, String reason})>> failures() async {
-    final sync = ref.read(servicesProvider).sync;
-    final rows = await sync.failedOrders();
-    return [
-      for (final row in rows)
-        (
-          label: row.realNumber ?? row.tempNumber,
-          reason: row.lastError ?? 'رفض السيرفر الطلب دون توضيح السبب.',
-        ),
-    ];
-  }
 }
 
 /// The shell's live sync line: shows the snapshot, flushes on demand, and opens
@@ -77,19 +66,7 @@ class SyncStateBarHost extends ConsumerWidget {
     return SyncStateBar(
       snapshot: snapshot,
       onRetry: () => ref.read(syncSnapshotProvider.notifier).flush(),
-      onShowFailures: () async {
-        final notifier = ref.read(syncSnapshotProvider.notifier);
-        final failures = await notifier.failures();
-        if (!context.mounted) return;
-        await showModalBottomSheet<void>(
-          context: context,
-          backgroundColor: Colors.transparent,
-          builder: (context) => SyncFailuresSheet(
-            failures: failures,
-            onRetry: (_) => notifier.flush(),
-          ),
-        );
-      },
+      onShowFailures: () => showRefusals(context),
     );
   }
 }

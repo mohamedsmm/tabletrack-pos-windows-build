@@ -6,6 +6,7 @@ import '../../../app/providers.dart';
 import '../../../core/arabic_date.dart';
 import '../../../core/config/app_config.dart';
 import '../../../core/feedback/app_sound.dart';
+import '../../../core/sync/ui/refusals_sheet.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../printers/ui/printers_screen.dart';
@@ -256,11 +257,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     if (counts.value?.refusals.isNotEmpty ?? false) ...[
                       const SizedBox(width: 8),
                       GhostButton(
-                        label: 'إعادة إرسال المرفوض',
+                        label: 'مراجعة المرفوض',
                         height: 48,
                         onTap: () async {
-                          await ref.read(servicesProvider).sync.retryRefused();
-                          await _syncNow(ref);
+                          await showRefusals(context);
+                          ref.invalidate(syncCountsProvider);
                         },
                       ),
                     ],

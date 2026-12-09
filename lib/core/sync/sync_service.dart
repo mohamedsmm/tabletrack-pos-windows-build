@@ -38,6 +38,8 @@ class SyncOutcome {
 /// The outbox. Every write goes here first, then a worker drains it in order.
 /// Orders that were taken offline travel through `/pos/sync/orders` in batches
 /// of 50 and only the failed ones are retried.
+typedef Refusal = ({String uuid, String label, String reason, bool needsTable});
+
 class SyncService {
   SyncService(this._db, this._api, this._session);
 
@@ -110,13 +112,75 @@ class SyncService {
         _ => 'حركة درج',
       };
 
-  // Sent again under their own uuids, so the server records each one once at most.
-  Future<void> retryRefused() async {
+  Future<List<Refusal>> refusedItems() async {
+    if (kIsWeb) return const [];
+    final outbox = await (_db.select(_db.outboxEntries)
+          ..where((t) => t.status.equals('failed'))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+    return [
+      for (final order in await failedOrders())
+        (
+          uuid: order.uuid,
+          label: 'طلب ${order.tempNumber}',
+          reason: order.lastError ?? 'رفض السيرفر الطلب دون توضيح السبب.',
+          needsTable: _needsTable(order.payload),
+        ),
+      for (final entry in outbox)
+        (
+          uuid: entry.uuid,
+          label: _refusalLabel(entry),
+          reason: entry.lastError ?? 'رفض السيرفر العملية دون توضيح السبب.',
+          needsTable: false,
+        ),
+    ];
+  }
+
+  bool _needsTable(String payload) {
+    final order = asMap(jsonDecode(payload));
+    return order['order_type'] == 'dine_in' && asInt(order['table_id']) == null;
+  }
+
+  String _refusalLabel(OutboxEntry entry) {
+    final payload = asMap(jsonDecode(entry.payload));
+    final orderId = payload['order_id'];
+    return switch (entry.kind) {
+      'payment' => 'دفعة ${payload['amount']} ج.م (${payload['method']}) للطلب رقم $orderId على السيرفر',
+      'kot' => 'تذكرة مطبخ للطلب رقم $orderId على السيرفر',
+      _ => _kindLabel(entry.kind),
+    };
+  }
+
+  Future<int> refusedCount() async => (await refusedItems()).length;
+
+  Future<void> retryOne(String uuid) async {
     if (kIsWeb) return;
-    await (_db.update(_db.outboxEntries)..where((t) => t.status.equals('failed')))
-        .write(const OutboxEntriesCompanion(status: Value('pending')));
-    await (_db.update(_db.offlineOrders)..where((t) => t.status.equals('failed')))
-        .write(const OfflineOrdersCompanion(status: Value('pending')));
+    await (_db.update(_db.outboxEntries)..where((t) => t.uuid.equals(uuid)))
+        .write(const OutboxEntriesCompanion(status: Value('pending'), lastError: Value(null)));
+    await (_db.update(_db.offlineOrders)..where((t) => t.uuid.equals(uuid)))
+        .write(const OfflineOrdersCompanion(status: Value('pending'), lastError: Value(null)));
+    _controller.add(null);
+  }
+
+  // Kept on the device with its details for the record; it only stops being sent.
+  Future<void> markReviewed(String uuid) async {
+    if (kIsWeb) return;
+    await (_db.update(_db.outboxEntries)..where((t) => t.uuid.equals(uuid)))
+        .write(const OutboxEntriesCompanion(status: Value('reviewed')));
+    await (_db.update(_db.offlineOrders)..where((t) => t.uuid.equals(uuid)))
+        .write(const OfflineOrdersCompanion(status: Value('reviewed')));
+    _controller.add(null);
+  }
+
+  Future<void> setOfflineTable(String uuid, int tableId) async {
+    if (kIsWeb) return;
+    final row = await (_db.select(_db.offlineOrders)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+    if (row == null) return;
+    final payload = {...asMap(jsonDecode(row.payload)), 'table_id': tableId};
+    await (_db.update(_db.offlineOrders)..where((t) => t.uuid.equals(uuid))).write(
+      OfflineOrdersCompanion(payload: Value(jsonEncode(payload)), status: const Value('pending'), lastError: const Value(null)),
+    );
+    _controller.add(null);
   }
 
   Future<int> pendingOutbox() async {

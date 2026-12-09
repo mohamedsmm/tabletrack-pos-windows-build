@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/db/kv_cache.dart';
+import '../../../core/diag/trace.dart';
 import '../../../core/printing/printer_settings.dart';
 import '../../../core/printing/receipt.dart';
 import '../../../core/printing/transports.dart';
@@ -86,6 +87,7 @@ class PrintController {
       if (ticket.isEmpty) continue;
       final settings = await _linked(printer);
       if (settings == null) {
+        trace('print skipped: ${printer.name} is not linked on this device');
         unlinked.add(printer.name);
         continue;
       }
@@ -110,7 +112,8 @@ class PrintController {
         for (final printer in await _printers.printers(cached: true))
           if (printer.isActive && printer.id != null) printer,
       ];
-    } catch (_) {
+    } catch (error) {
+      trace('print printers unreadable: $error');
       return const [];
     }
   }
@@ -146,6 +149,7 @@ class PrintController {
         await printer.print(settings, document, openDrawer: drawer);
       } catch (error) {
         final reason = error is PrinterException ? error.message : '$error';
+        trace('print failed on ${settings.toTarget().name}: $reason');
         failures.add('${settings.toTarget().name}: $reason');
       }
     }

@@ -417,7 +417,7 @@ class PosOrder {
           (src['order_type'] is String ? src['order_type'] as String : null),
       tableName:
           asString(pick(src, ['table_name', 'table_code'])) ??
-          asString(asMap(src['table'])['table_name']),
+          asString(pick(asMap(src['table']), ['table_name', 'table_code'])),
       tableId: asInt(pick(src, ['table_id'])),
       customerName: asString(
         pick(src, ['customer_name']) ?? asMap(src['customer'])['name'],

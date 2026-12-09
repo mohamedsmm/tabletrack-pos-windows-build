@@ -84,8 +84,8 @@ class _PrintersScreenState extends ConsumerState<PrintersScreen> {
                   ),
                 const SizedBox(height: 10),
                 _PrinterTile(
-                  title: 'طابعة الكاشير',
-                  subtitle: 'إيصالات هذا الجهاز فقط',
+                  title: 'طابعة إيصالات هذا الجهاز',
+                  subtitle: 'اختيارية: تطبع إيصال العميل بدل الطابعة الافتراضية',
                   active: _selected == null,
                   onTap: () => setState(() => _selected = null),
                 ),
@@ -127,7 +127,9 @@ class _PrintersScreenState extends ConsumerState<PrintersScreen> {
 
   Widget _detail(PrintersSetup? data, bool canManage) {
     final printer = _selected;
-    if (printer == null) return const PrinterSettingsPanel();
+    if (printer == null) {
+      return _scrolling(const PrinterSettingsPanel(title: 'طابعة إيصالات هذا الجهاز'));
+    }
     final form = _BranchPrinterForm(
       key: ValueKey(printer.id ?? 'new'),
       printer: printer,
@@ -142,24 +144,29 @@ class _PrintersScreenState extends ConsumerState<PrintersScreen> {
         setState(() => _selected = null);
       },
     );
-    if (printer.id == null) return Panel(child: form);
-    return Column(
+    if (printer.id == null) return _scrolling(form);
+    // The link to this device comes first: it is what makes the paper come out here.
+    return _scrolling(Column(
+      mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Panel(padding: const EdgeInsets.all(16), child: form),
-        const SizedBox(height: 12),
-        Expanded(
-          child: PrinterSettingsPanel(
-            key: ValueKey('link-${printer.id}'),
-            dashboardPrinterId: printer.id,
-            title: 'اتصال هذا الجهاز بـ ${printer.name}',
-            initial: PrinterSettings(name: printer.name, paper: printer.paper),
-            onSaved: (_) => ref.invalidate(printersSetupProvider),
-          ),
+        PrinterSettingsPanel(
+          key: ValueKey('link-${printer.id}'),
+          dashboardPrinterId: printer.id,
+          title: 'ربط ${printer.name} بهذا الجهاز',
+          initial: PrinterSettings(name: printer.name, paper: printer.paper),
+          onSaved: (_) => ref.invalidate(printersSetupProvider),
         ),
+        const Padding(padding: EdgeInsets.symmetric(vertical: 18), child: Divider(height: 1)),
+        form,
       ],
-    );
+    ));
   }
+
+  Widget _scrolling(Widget child) => Panel(
+        padding: EdgeInsets.zero,
+        child: SingleChildScrollView(padding: const EdgeInsets.fromLTRB(18, 16, 18, 16), child: child),
+      );
 
   String _kitchenNames(BranchPrinter printer, List<Kitchen> kitchens) => [
         for (final kitchen in kitchens)

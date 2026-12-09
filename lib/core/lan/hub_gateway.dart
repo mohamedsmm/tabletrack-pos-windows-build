@@ -22,6 +22,8 @@ class HubGateway {
     receiveTimeout: const Duration(seconds: 40),
     validateStatus: (_) => true,
     responseType: ResponseType.bytes,
+    // Following a redirect turns a POST into a GET, which the server then refuses with 405.
+    followRedirects: false,
   ));
   bool _flushing = false;
 
@@ -118,6 +120,11 @@ class HubGateway {
         queryParameters: query,
         options: Options(method: method, headers: {...headers, if (bytes.isNotEmpty) 'content-length': bytes.length}),
       );
+      final status = response.statusCode ?? 500;
+      if (status >= 300 && method != 'GET') {
+        trace('hub $method $path -> $status body=${bytes.length}B'
+            '${response.headers.value('location') == null ? '' : ' location=${response.headers.value('location')}'}');
+      }
       return (
         status: response.statusCode ?? 500,
         body: response.data ?? const <int>[],

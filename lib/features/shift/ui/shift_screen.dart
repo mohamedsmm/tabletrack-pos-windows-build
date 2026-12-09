@@ -5,6 +5,8 @@ import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/kv_cache.dart';
 import '../../../core/money.dart';
+import '../../../core/ui/widgets.dart';
+import '../../order/ui/order_detail_screen.dart';
 import '../../receipt/controllers/print_controller.dart';
 import '../data/shift_repository.dart';
 import '../domain/models.dart';
@@ -66,6 +68,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
   /// two shifts or two closes.
   bool _busy = false;
   String? _error;
+  List<({int id, String number})> _openOrders = const [];
 
   Money get _counted => _counts.entries.fold(
     Money.zero,
@@ -113,10 +116,29 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       ).open(openingBalance: openingFloat);
       ref.invalidate(shiftProvider);
     } on ApiException catch (error) {
+      // The server already holds an open shift for this cashier: show it instead of a refusal.
+      if (error.statusCode == 409) {
+        ref.invalidate(shiftProvider);
+        return;
+      }
       if (mounted) setState(() => _error = cashierMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  Future<void> _showOrder(int orderId) async {
+    await showDialog<void>(
+      context: context,
+      builder: (dialog) => Dialog(
+        child: SizedBox(
+          width: 720,
+          height: 640,
+          child: OrderDetailScreen(orderId: orderId, onClose: () => Navigator.of(dialog).pop()),
+        ),
+      ),
+    );
+    if (mounted) setState(() => _openOrders = const []);
   }
 
   /// A close refusal names the orders still open, so the cashier can settle
@@ -143,6 +165,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     setState(() {
       _busy = true;
       _error = null;
+      _openOrders = const [];
     });
     try {
       final closed = await ShiftRepository(
@@ -158,7 +181,17 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       final failure = await ref.read(printControllerProvider).shiftReport(session, countedCash);
       if (failure != null && mounted) ref.read(noticeProvider.notifier).show(failure, isError: true);
     } on ApiException catch (error) {
-      if (mounted) setState(() => _error = _closeError(error));
+      final orders = error.details?['open_orders'];
+      if (mounted) {
+        setState(() {
+          _error = _closeError(error);
+          _openOrders = [
+            if (orders is List)
+              for (final order in orders)
+                if (order is Map && order['id'] is int) (id: order['id'] as int, number: '${order['number'] ?? order['id']}'),
+          ];
+        });
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -181,6 +214,23 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const PendingApprovalsBar(),
+        if (_openOrders.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final order in _openOrders)
+                  SoftButton(
+                    label: 'افتح الطلب #${order.number}',
+                    icon: Icons.receipt_long_outlined,
+                    height: 40,
+                    onTap: () => _showOrder(order.id),
+                  ),
+              ],
+            ),
+          ),
         Expanded(
           child: ShiftInstrumentView(
             session: session,
@@ -200,3 +250,7 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
     );
   }
 }
+
+// SUMMARY
+// Shift page: opens, closes and moves cash in the cashier's drawer, prints the X report, and when a
+// close is refused for unpaid orders it lists them so each can be opened and settled from here.

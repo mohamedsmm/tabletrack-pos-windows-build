@@ -157,6 +157,45 @@ class Palette extends ThemeExtension<Palette> {
   Palette lerp(ThemeExtension<Palette>? other, double t) => this;
 }
 
+/// The restaurant's own accent, which every accent surface derives from at
+/// runtime: the brand colour it sets in its settings, or the program's
+/// [Palette.accent] when it has not set one. The neutral surfaces stay the
+/// program's tokens, so only the accent follows the brand.
+class BrandAccent extends ThemeExtension<BrandAccent> {
+  const BrandAccent(this.accent);
+
+  final Color accent;
+
+  /// The program default, for a widget built outside a themed tree.
+  static const BrandAccent fallback = BrandAccent(Palette.accent);
+
+  static BrandAccent of(BuildContext context) =>
+      Theme.of(context).extension<BrandAccent>() ?? fallback;
+
+  @override
+  BrandAccent copyWith({Color? accent}) => BrandAccent(accent ?? this.accent);
+
+  @override
+  BrandAccent lerp(ThemeExtension<BrandAccent>? other, double t) {
+    if (other is! BrandAccent) return this;
+    return BrandAccent(Color.lerp(accent, other.accent, t) ?? accent);
+  }
+}
+
+/// A restaurant's stored accent as a colour: `#D24400`, `D24400` or `#F60`.
+/// Anything else is no accent at all, so the caller keeps the program default
+/// rather than showing a colour the restaurant never chose.
+Color? accentFromHex(String? raw) {
+  var text = (raw ?? '').trim().replaceAll('#', '').replaceAll('0x', '');
+  if (text.length == 3) {
+    text = text.split('').map((char) => '$char$char').join();
+  }
+  if (text.length != 6) return null;
+  final value = int.tryParse(text, radix: 16);
+  if (value == null) return null;
+  return Color(0xFF000000 | value);
+}
+
 /// Radii and spacing used across the design (panels 28, cards 20-24, controls 16-20).
 class R {
   static const double panel = 28;

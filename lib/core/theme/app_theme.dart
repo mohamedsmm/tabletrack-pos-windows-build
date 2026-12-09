@@ -5,7 +5,7 @@ import 'tokens.dart';
 class AppTheme {
   const AppTheme._();
 
-  static ThemeData build(Palette palette) {
+  static ThemeData build(Palette palette, {Color accent = Palette.accent}) {
     final base = ThemeData(
       useMaterial3: true,
       brightness: palette.isDark ? Brightness.dark : Brightness.light,
@@ -15,14 +15,14 @@ class AppTheme {
         seedColor: Palette.accent,
         brightness: palette.isDark ? Brightness.dark : Brightness.light,
       ).copyWith(
-        primary: Palette.accent,
+        primary: accent,
         surface: palette.panel,
         error: palette.bad,
       ),
     );
 
     return base.copyWith(
-      extensions: [palette],
+      extensions: [palette, BrandAccent(accent)],
       splashFactory: NoSplash.splashFactory,
       highlightColor: Colors.transparent,
       hoverColor: palette.w04,

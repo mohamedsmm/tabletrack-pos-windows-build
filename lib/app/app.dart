@@ -20,11 +20,14 @@ class PosApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     final palette = session.themeDark ? Palette.dark : Palette.light;
+    // The restaurant's own accent when its settings carry one; the program's
+    // default when they do not.
+    final accent = accentFromHex(session.accentHex) ?? Palette.accent;
 
     return MaterialApp(
       title: 'كاشير المطاعم',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.build(palette),
+      theme: AppTheme.build(palette, accent: accent),
       locale: const Locale('ar', 'EG'),
       supportedLocales: const [Locale('ar', 'EG'), Locale('en')],
       localizationsDelegates: const [

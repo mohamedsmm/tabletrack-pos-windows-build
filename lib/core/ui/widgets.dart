@@ -385,8 +385,8 @@ class StatusPill extends StatelessWidget {
         const Color(0xFFB45309),
       ),
       PillTone.accent => (
-        Palette.accent.withValues(alpha: 0.14),
-        Palette.accent,
+        BrandAccent.of(context).accent.withValues(alpha: 0.14),
+        BrandAccent.of(context).accent,
       ),
       PillTone.info => (
         const Color(0xFF3B82F6).withValues(alpha: 0.12),

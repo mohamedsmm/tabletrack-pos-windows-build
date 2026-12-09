@@ -23,6 +23,7 @@ class Session {
     this.permissions = const [],
     this.timezone,
     this.currency,
+    this.accentHex,
     this.activatedAt,
     this.themeDark = false,
     this.language = 'ar',
@@ -47,6 +48,11 @@ class Session {
   final List<String> permissions;
   final String? timezone;
   final String? currency;
+
+  /// The restaurant's own accent colour as its settings store it (`theme_hex`),
+  /// or null when the restaurant has not set one. The program's default accent
+  /// stands in for it.
+  final String? accentHex;
   final DateTime? activatedAt;
   final bool themeDark;
   final String language;
@@ -79,6 +85,7 @@ class Session {
     List<String>? permissions,
     String? timezone,
     String? currency,
+    String? accentHex,
     DateTime? activatedAt,
     bool? themeDark,
     String? language,
@@ -104,6 +111,7 @@ class Session {
       permissions: clearUser ? const [] : (permissions ?? this.permissions),
       timezone: timezone ?? this.timezone,
       currency: currency ?? this.currency,
+      accentHex: accentHex ?? this.accentHex,
       activatedAt: activatedAt ?? this.activatedAt,
       themeDark: themeDark ?? this.themeDark,
       language: language ?? this.language,
@@ -130,6 +138,7 @@ class Session {
         'permissions': permissions,
         'timezone': timezone,
         'currency': currency,
+        'accentHex': accentHex,
         'activatedAt': activatedAt?.toIso8601String(),
         'themeDark': themeDark,
         'language': language,
@@ -156,6 +165,7 @@ class Session {
             (json['permissions'] as List?)?.map((e) => e.toString()).toList() ?? const [],
         timezone: json['timezone'] as String?,
         currency: json['currency'] as String?,
+        accentHex: json['accentHex'] as String?,
         activatedAt: DateTime.tryParse(json['activatedAt'] as String? ?? ''),
         themeDark: json['themeDark'] as bool? ?? false,
         language: json['language'] as String? ?? 'ar',

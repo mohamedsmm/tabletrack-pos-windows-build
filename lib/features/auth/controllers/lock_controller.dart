@@ -296,6 +296,11 @@ class LockController extends Notifier<LockScreenState> {
                 ref.read(sessionProvider).timezone,
             currency: restaurant['currency']?.toString() ??
                 ref.read(sessionProvider).currency,
+            // The brand colour the restaurant set in its own settings. Absent
+            // today: /platform/config does not send it yet, so the program
+            // default accent stands in.
+            accentHex: restaurant['theme_hex']?.toString() ??
+                ref.read(sessionProvider).accentHex,
           );
       await ref.read(sessionProvider.notifier).update(session);
       trace('permissions start');

@@ -62,7 +62,10 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
   );
 
   Future<void> _movement() async {
-    final request = await askCashMovement(context);
+    final request = await askCashMovement(
+      context,
+      drawerCash: ref.read(shiftProvider).value?.session?.expectedCash,
+    );
     if (request == null || !mounted) return;
     final services = ref.read(servicesProvider);
     final repo = ShiftRepository(services.api, services.sync, KvCache(services.db));

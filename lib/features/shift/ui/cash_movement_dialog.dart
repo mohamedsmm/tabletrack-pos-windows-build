@@ -14,15 +14,17 @@ class CashMovementRequest {
   final String reason;
 }
 
-Future<CashMovementRequest?> askCashMovement(BuildContext context) {
+Future<CashMovementRequest?> askCashMovement(BuildContext context, {Money? drawerCash}) {
   return showDialog<CashMovementRequest>(
     context: context,
-    builder: (context) => const _CashMovementDialog(),
+    builder: (context) => _CashMovementDialog(drawerCash),
   );
 }
 
 class _CashMovementDialog extends StatefulWidget {
-  const _CashMovementDialog();
+  const _CashMovementDialog(this.drawerCash);
+
+  final Money? drawerCash;
 
   @override
   State<_CashMovementDialog> createState() => _CashMovementDialogState();
@@ -49,6 +51,13 @@ class _CashMovementDialogState extends State<_CashMovementDialog> {
   Money? get _value {
     final value = Money.tryParse(_amount.text);
     return value == null || value <= Money.zero ? null : value;
+  }
+
+  // The server refuses a withdrawal larger than the drawer's expected cash, as the dashboard does.
+  bool get _exceedsDrawer {
+    final value = _value;
+    final drawer = widget.drawerCash;
+    return value != null && drawer != null && _kind != CashMovementKind.cashIn && value > drawer;
   }
 
   @override
@@ -94,6 +103,12 @@ class _CashMovementDialogState extends State<_CashMovementDialog> {
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 onChanged: (_) => setState(() {}),
               ),
+              if (_exceedsDrawer)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text('المبلغ أكبر من النقدية المتوقعة في الدرج (${widget.drawerCash!.format()}).',
+                      style: T.tiny.copyWith(color: p.bad, fontSize: 11.5)),
+                ),
               const SizedBox(height: 10),
               PosField(label: 'السبب', controller: _reason, hint: 'مثال: شراء ثلج'),
               const SizedBox(height: 18),
@@ -107,7 +122,7 @@ class _CashMovementDialogState extends State<_CashMovementDialog> {
                     child: PrimaryButton(
                       label: 'تسجيل',
                       height: 44,
-                      onTap: value == null
+                      onTap: value == null || _exceedsDrawer
                           ? null
                           : () => Navigator.of(context)
                               .pop(CashMovementRequest(_kind, value, _reason.text.trim())),
@@ -122,3 +137,7 @@ class _CashMovementDialogState extends State<_CashMovementDialog> {
     );
   }
 }
+
+// SUMMARY
+// Cash movement dialog for the shift: deposit, withdrawal or safe drop with an
+// amount and reason, refusing a withdrawal above the cash the drawer should hold.

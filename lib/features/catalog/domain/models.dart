@@ -32,7 +32,7 @@ class ItemCategory {
     id: asInt(pick(json, ['id', 'category_id'])) ?? 0,
     name: localizedName(json, ['category_name', 'name', 'title']),
     sortOrder: asInt(pick(json, ['sort_order', 'order'])) ?? 0,
-    itemCount: asInt(pick(json, ['items_count', 'item_count', 'items'])) ?? 0,
+    itemCount: asInt(pick(json, ['count', 'items_count', 'item_count', 'items'])) ?? 0,
   );
 }
 
@@ -166,7 +166,7 @@ class MenuItem {
     for (final row in asMapList(prices)) {
       final typeId =
           asInt(pick(row, ['order_type_id', 'orderTypeId', 'type_id'])) ?? 0;
-      priceMap[typeId] = asMoney(pick(row, ['price', 'amount', 'item_price']));
+      priceMap[typeId] = asMoney(pick(row, ['final_price', 'price', 'amount', 'item_price']));
     }
     final basePrice = pick(json, ['price', 'item_price', 'base_price']);
     if (basePrice != null) priceMap.putIfAbsent(0, () => asMoney(basePrice));

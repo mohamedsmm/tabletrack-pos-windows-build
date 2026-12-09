@@ -40,8 +40,9 @@ class OrderActions {
     required Money amount,
     required String method,
     DateTime? at,
-  }) {
-    final uuid = _uuid.v4();
+  }) async {
+    // Paying again after a refusal retries that payment; a second uuid would record the money twice.
+    final uuid = await _sync.refusedPaymentUuid(orderId) ?? _uuid.v4();
     return _enqueue(
       'payment',
       uuid,

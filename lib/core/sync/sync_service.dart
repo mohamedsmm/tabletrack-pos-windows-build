@@ -198,9 +198,23 @@ class SyncService {
             payload: jsonEncode(payload),
             createdAt: DateTime.now(),
             userId: Value(userId ?? _session().userId),
+            // Queuing a uuid again is a retry, so a refused row goes back in line.
+            status: const Value('pending'),
+            lastError: const Value(null),
           ),
         );
     _controller.add(null);
+  }
+
+  Future<String?> refusedPaymentUuid(int orderId) async {
+    if (kIsWeb) return null;
+    final refused = await (_db.select(_db.outboxEntries)
+          ..where((t) => t.kind.equals('payment') & t.status.equals('failed')))
+        .get();
+    for (final entry in refused) {
+      if (asInt(asMap(jsonDecode(entry.payload))['order_id']) == orderId) return entry.uuid;
+    }
+    return null;
   }
 
   /// The receipt number for an order taken offline: a short device tag and a
@@ -475,7 +489,7 @@ class SyncService {
       } on ApiException catch (error) {
         trace('outbox ${entry.kind} ${entry.uuid} failed: ${error.message}');
         if (error.isOffline) rethrow;
-        await _markFailed(entry, error.message);
+        await _markFailed(entry, _refusalReason(error));
       }
     }
   }
@@ -500,6 +514,11 @@ class SyncService {
     final reply = asMap(jsonDecode(raw));
     return asInt(reply['id']) ?? asInt(asMap(reply['session'])['id']);
   }
+
+  String _refusalReason(ApiException error) => switch (error.statusCode) {
+        404 || 410 => 'الطلب لم يعد موجودًا على السيرفر: حُذف أو دُمج من لوحة التحكم. راجع الدفعة مع المدير.',
+        _ => error.message,
+      };
 
   Future<void> _markFailed(OutboxEntry entry, String reason) =>
       (_db.update(

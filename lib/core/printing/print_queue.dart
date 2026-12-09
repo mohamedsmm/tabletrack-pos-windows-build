@@ -3,7 +3,6 @@ import 'dart:convert';
 import 'dart:typed_data';
 
 import '../diag/trace.dart';
-import 'printer_settings.dart';
 import 'receipt.dart';
 import 'transports_platform.dart';
 

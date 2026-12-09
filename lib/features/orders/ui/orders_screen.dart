@@ -132,10 +132,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       },
       onRefund: _refund,
       onPrint: (order) async {
-        final message = await ref.read(printControllerProvider).customerReceipt(order);
-        if (message != null) {
-          ref.read(noticeProvider.notifier).show(message, isError: true);
-        }
+        final notice = ref.read(noticeProvider.notifier);
+        notice.show('جارٍ طباعة الطلب ${order.displayNumber}…');
+        final failure = await ref.read(printControllerProvider).customerReceipt(order);
+        notice.show(failure ?? 'طُبع الطلب ${order.displayNumber}.', isError: failure != null, isSuccess: failure == null);
       },
     );
   }

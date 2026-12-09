@@ -81,8 +81,16 @@ class MainScreen extends ConsumerWidget {
   }
 
   Future<void> _printKitchen(WidgetRef ref, PosOrder order, List<OrderLine> lines) async {
+    final notice = ref.read(noticeProvider.notifier);
+    notice.show('أُرسل الطلب ${order.displayNumber} إلى المطبخ، جارٍ طباعة التذكرة…');
     final failure = await ref.read(printControllerProvider).kitchenTickets(order, lines);
-    if (failure != null) ref.read(noticeProvider.notifier).show(failure, isError: true);
+    notice.show(
+      failure == null
+          ? 'أُرسل الطلب ${order.displayNumber} إلى المطبخ وطُبعت التذكرة.'
+          : 'أُرسل الطلب ${order.displayNumber} إلى المطبخ، لكن: $failure',
+      isSuccess: failure == null,
+      isError: failure != null,
+    );
   }
 
   Future<void> _submit(BuildContext context, WidgetRef ref, String action) async {
@@ -92,11 +100,11 @@ class MainScreen extends ConsumerWidget {
     if (!context.mounted) return;
     if (order != null) {
       AppSound.play(AppCue.success);
-      ref.read(noticeProvider.notifier).show(
-            'تم حفظ الطلب ${order.displayNumber}',
-            isSuccess: true,
-          );
-      if (action == 'kot') unawaited(_printKitchen(ref, order, lines));
+      if (action == 'kot') {
+        unawaited(_printKitchen(ref, order, lines));
+      } else {
+        ref.read(noticeProvider.notifier).show('عُلّق الطلب ${order.displayNumber}، وتجده في الطلبات.', isSuccess: true);
+      }
       // An open table stays on screen with its new lines, ready for the bill or more items.
       if (ref.read(saleProvider).appendTo != null) {
         controller.emptyCart();
@@ -211,6 +219,7 @@ class MainScreen extends ConsumerWidget {
       notice.show('أرسل الأصناف الجديدة إلى المطبخ أولًا، ثم اطبع الحساب.', isError: true);
       return;
     }
+    notice.show('جارٍ إغلاق الحساب وطباعته…');
     final order = await ref.read(saleProvider.notifier).closeBill();
     if (order == null) {
       notice.show(ref.read(saleProvider).error ?? 'تعذّر إغلاق الحساب.', isError: true);

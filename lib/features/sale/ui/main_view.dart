@@ -273,7 +273,7 @@ class MainView extends StatelessWidget {
                         label: 'تعليق',
                         icon: Icons.pause_circle_outline,
                         height: 46,
-                        onTap: onHold,
+                        onTap: state.submitting || state.cart.isEmpty ? null : onHold,
                       )
                     : SoftButton(
                         label: 'الحساب',
@@ -285,10 +285,10 @@ class MainView extends StatelessWidget {
               const SizedBox(width: 6),
               Expanded(
                 child: SoftButton(
-                  label: 'إلى المطبخ',
-                  icon: Icons.print_outlined,
+                  label: state.submitting ? 'جارٍ الإرسال…' : 'إلى المطبخ',
+                  icon: Icons.soup_kitchen_outlined,
                   height: 46,
-                  onTap: onSendToKitchen,
+                  onTap: state.submitting || state.cart.isEmpty ? null : onSendToKitchen,
                 ),
               ),
               const SizedBox(width: 6),

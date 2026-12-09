@@ -6,6 +6,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/money.dart';
 import '../../orders/data/orders_repository.dart';
 import '../../orders/domain/models.dart';
+import '../../receipt/controllers/print_controller.dart';
 import '../data/order_actions.dart';
 import 'order_detail_view.dart';
 import 'payment_sheet_view.dart';
@@ -188,7 +189,16 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       _noteIsError = result.state == WriteState.failed;
       if (result.state == WriteState.failed) _note = result.reason;
     });
+    if (result.state == WriteState.failed) return;
     if (result.state == WriteState.sent) await _load();
+    // The server ticket alone never reaches a kitchen printer; this till prints it.
+    final printed = _order ?? order;
+    final failure = await ref.read(printControllerProvider).kitchenTickets(printed, printed.items);
+    if (!mounted) return;
+    setState(() {
+      _note = failure == null ? '${_note ?? ''} وطُبعت التذكرة.' : '${_note ?? ''} لكن: $failure';
+      _noteIsError = failure != null;
+    });
   }
 
   @override

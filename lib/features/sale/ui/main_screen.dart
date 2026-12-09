@@ -192,7 +192,8 @@ class MainScreen extends ConsumerWidget {
       }
       return;
     }
-    final printer = await ref.read(printControllerProvider).customerReceipt(paid);
+    // Started, not awaited: the receipt prints while the cashier reads the total.
+    final printer = ref.read(printControllerProvider).customerReceipt(paid);
     final receipt = controller.lastReceipt;
     if (context.mounted) {
       await showDialog<void>(

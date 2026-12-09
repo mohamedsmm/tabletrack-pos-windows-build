@@ -53,7 +53,10 @@ Future<bool> collectPayment(
         );
     return false;
   }
-  final printer = await _printReceipt(ref, order.id);
+  // Printing starts here and is awaited by the dialog, not by the cashier: a
+  // network printer that does not answer costs its socket timeout on every
+  // copy, and the next sale waited with them.
+  final printing = _printReceipt(ref, order.id);
   final paymentId = await OrdersRepository(ref.read(servicesProvider).api).paymentId(order.id);
   final receipt = controller.lastReceipt;
   final change = receipt?.change == null ? null : receipt!.change + (result.amount - amount);
@@ -66,7 +69,7 @@ Future<bool> collectPayment(
         paid: receipt?.paid,
         change: change,
         tableFreed: receipt?.tableFreed ?? false,
-        printer: printer,
+        printer: printing,
       ),
     );
   }
@@ -102,7 +105,8 @@ class PaymentDoneDialog extends StatelessWidget {
   final Money? paid;
   final Money? change;
   final bool tableFreed;
-  final String? printer;
+  /// The print result, still on its way while the dialog is already up.
+  final Future<String?>? printer;
 
   @override
   Widget build(BuildContext context) {
@@ -147,7 +151,17 @@ class PaymentDoneDialog extends StatelessWidget {
                 row('الطاولة', Text('اتحررت', style: T.small.copyWith(color: p.good))),
               if (printer != null) ...[
                 const SizedBox(height: 10),
-                Text(printer!, style: T.tiny.copyWith(color: p.bad)),
+                FutureBuilder<String?>(
+                  future: printer,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return Text('جاري طباعة الإيصال…', style: T.tiny.copyWith(color: p.t4));
+                    }
+                    final failure = snapshot.hasError ? 'تعذّرت الطباعة.' : snapshot.data;
+                    if (failure == null || failure.isEmpty) return const SizedBox.shrink();
+                    return Text(failure, style: T.tiny.copyWith(color: p.bad));
+                  },
+                ),
               ],
               const SizedBox(height: 16),
               PrimaryButton(

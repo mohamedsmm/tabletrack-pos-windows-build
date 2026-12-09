@@ -167,6 +167,25 @@ class PosDatabase extends _$PosDatabase {
   @override
   int get schemaVersion => 1;
 
+  @override
+  MigrationStrategy get migration => MigrationStrategy(
+        // Columns were added without a schema bump, so older tills lack them and every write to them failed.
+        beforeOpen: (details) async {
+          final migrator = createMigrator();
+          for (final table in allTables) {
+            final rows = await customSelect('PRAGMA table_info(${table.actualTableName})').get();
+            if (rows.isEmpty) {
+              await migrator.createTable(table);
+              continue;
+            }
+            final existing = {for (final row in rows) row.read<String>('name')};
+            for (final column in table.$columns) {
+              if (!existing.contains(column.name)) await migrator.addColumn(table, column);
+            }
+          }
+        },
+      );
+
   /// Opens the store the current platform can actually run: a file through
   /// `NativeDatabase` on desktop and mobile, sqlite-on-wasm in the browser.
   static PosDatabase open() => PosDatabase(platform.openPlatformDatabase());

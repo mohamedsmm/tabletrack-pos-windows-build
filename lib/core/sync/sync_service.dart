@@ -88,6 +88,37 @@ class SyncService {
             ..orderBy([(t) => OrderingTerm(expression: t.createdAt)]))
           .get();
 
+  // What the server refused and why, newest first, for the sync page.
+  Future<List<String>> refusals() async {
+    if (kIsWeb) return const [];
+    final outbox = await (_db.select(_db.outboxEntries)
+          ..where((t) => t.status.equals('failed'))
+          ..orderBy([(t) => OrderingTerm.desc(t.createdAt)]))
+        .get();
+    final orders = await failedOrders();
+    return [
+      for (final order in orders) 'طلب ${order.tempNumber}: ${order.lastError ?? ''}',
+      for (final entry in outbox) '${_kindLabel(entry.kind)}: ${entry.lastError ?? ''}',
+    ];
+  }
+
+  String _kindLabel(String kind) => switch (kind) {
+        'payment' => 'دفعة',
+        'kot' => 'تذكرة مطبخ',
+        'shift_open' => 'فتح وردية',
+        'shift_close' => 'إغلاق وردية',
+        _ => 'حركة درج',
+      };
+
+  // Sent again under their own uuids, so the server records each one once at most.
+  Future<void> retryRefused() async {
+    if (kIsWeb) return;
+    await (_db.update(_db.outboxEntries)..where((t) => t.status.equals('failed')))
+        .write(const OutboxEntriesCompanion(status: Value('pending')));
+    await (_db.update(_db.offlineOrders)..where((t) => t.status.equals('failed')))
+        .write(const OfflineOrdersCompanion(status: Value('pending')));
+  }
+
   Future<int> pendingOutbox() async {
     if (kIsWeb) return 0;
     final rows = await (_db.select(
@@ -392,6 +423,11 @@ class SyncService {
       online = !error.isOffline;
       _controller.add(null);
       return SyncOutcome(error: error.message, online: online);
+    } catch (error) {
+      // A local database failure used to escape here silently and stop every upload after it.
+      trace('sync stopped: $error');
+      _controller.add(null);
+      return SyncOutcome(error: '$error', online: online);
     }
   }
 

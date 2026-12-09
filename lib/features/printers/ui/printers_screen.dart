@@ -76,6 +76,12 @@ class _PrintersScreenState extends ConsumerState<PrintersScreen> {
                       ),
                   ],
                 ),
+                if (!canManage)
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('إضافة الطابعات وتعديلها تحتاج حساب المدير.',
+                        style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
+                  ),
                 const SizedBox(height: 10),
                 _PrinterTile(
                   title: 'طابعة الكاشير',
@@ -255,9 +261,26 @@ class _BranchPrinterFormState extends ConsumerState<_BranchPrinterForm> {
       setState(() => _saving = false);
       after();
     } on ApiException catch (error) {
-      notice.show(error.displayMessage, isError: true);
+      notice.show(_refusal(error), isError: true);
       if (mounted) setState(() => _saving = false);
     }
+  }
+
+  // The server answers these rules in English; the cashier needs what to do next.
+  String _refusal(ApiException error) {
+    final message = error.message;
+    final taken = RegExp(r'already assigned to another printer: (.+?)\.?$').firstMatch(message);
+    if (taken != null) {
+      return 'المطبخ «${taken.group(1)}» مربوط بطابعة أخرى. افصله عنها أولًا أو اختر مطبخًا آخر.';
+    }
+    final defaultOne = RegExp(r'already has a default printer: (.+?) \(id').firstMatch(message);
+    if (defaultOne != null) {
+      return 'الطابعة «${defaultOne.group(1)}» هي الافتراضية للفرع. ألغِ الافتراضية منها أولًا.';
+    }
+    if (error.statusCode == 403) {
+      return 'حسابك لا يملك صلاحية إدارة الطابعات. سجّل الدخول بحساب المدير.';
+    }
+    return error.displayMessage;
   }
 
   Future<void> _delete() async {

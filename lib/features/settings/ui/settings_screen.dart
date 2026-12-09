@@ -12,11 +12,12 @@ import '../../printers/ui/printers_screen.dart';
 import 'database_backup_card.dart';
 
 class SyncCounts {
-  const SyncCounts({this.orders = 0, this.audit = 0, this.outbox = 0, this.lastSync});
+  const SyncCounts({this.orders = 0, this.audit = 0, this.outbox = 0, this.refusals = const [], this.lastSync});
 
   final int orders;
   final int audit;
   final int outbox;
+  final List<String> refusals;
   final DateTime? lastSync;
 
   int get total => orders + audit + outbox;
@@ -29,6 +30,7 @@ final syncCountsProvider = FutureProvider.autoDispose<SyncCounts>((ref) async {
     orders: await sync.pendingOrders(),
     audit: await sync.pendingAudit(),
     outbox: await sync.pendingOutbox(),
+    refusals: await sync.refusals(),
     lastSync: sync.lastSyncedAt,
   );
 });
@@ -66,6 +68,23 @@ class SettingsScreen extends ConsumerStatefulWidget {
 }
 
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  Future<void> _syncNow(WidgetRef ref) async {
+    final services = ref.read(servicesProvider);
+    final outcome = await services.sync.flush();
+    final left = await services.sync.pendingOrders() + await services.sync.pendingOutbox();
+    ref.invalidate(syncCountsProvider);
+    final notice = ref.read(noticeProvider.notifier);
+    if (!outcome.online) {
+      notice.show('لا يوجد اتصال بالسيرفر. ستتم المزامنة تلقائيًا عند عودته.', isError: true);
+    } else if (outcome.error != null) {
+      notice.show('توقفت المزامنة: ${outcome.error}', isError: true);
+    } else if (left > 0) {
+      notice.show('تمت المزامنة جزئيًا. ما زال $left بانتظار الرفع.', isError: true);
+    } else {
+      notice.show('تمت المزامنة. كل شيء مرفوع إلى السيرفر.', isSuccess: true);
+    }
+  }
+
   String _selected = 'sync';
 
   @override
@@ -218,18 +237,33 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     ],
                   ),
                 ),
+                for (final refusal in counts.value?.refusals.take(5) ?? const <String>[])
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text('رفض السيرفر · $refusal',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: T.tiny.copyWith(color: p.bad, fontSize: 11.5)),
+                  ),
                 const SizedBox(height: 12),
                 Row(
                   children: [
                     PrimaryButton(
                       label: 'مزامنة الآن',
                       height: 48,
-                      onTap: () async {
-                        final services = ref.read(servicesProvider);
-                        await services.sync.flush();
-                        ref.invalidate(syncCountsProvider);
-                      },
+                      onTap: () => _syncNow(ref),
                     ),
+                    if (counts.value?.refusals.isNotEmpty ?? false) ...[
+                      const SizedBox(width: 8),
+                      GhostButton(
+                        label: 'إعادة إرسال المرفوض',
+                        height: 48,
+                        onTap: () async {
+                          await ref.read(servicesProvider).sync.retryRefused();
+                          await _syncNow(ref);
+                        },
+                      ),
+                    ],
                     const Spacer(),
                     Text('تتم تلقائيًا كل دقيقة عند وجود اتصال',
                         style: T.tiny.copyWith(color: p.t5)),

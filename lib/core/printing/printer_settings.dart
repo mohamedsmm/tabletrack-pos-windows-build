@@ -10,7 +10,10 @@ enum PrintMode {
   raster('صورة'),
 
   /// Sent as text with a code page, so the printer's own font draws it.
-  text('نص');
+  text('نص'),
+
+  // Ordinary office printers (inkjet, laser) ignore ESC/POS, so the picture goes through their Windows driver.
+  driver('تعريف ويندوز');
 
   const PrintMode(this.label);
   final String label;

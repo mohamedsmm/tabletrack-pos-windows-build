@@ -125,7 +125,11 @@ class PrinterSettingsView extends StatelessWidget {
                   for (final mode in PrintMode.values) ...[
                     Expanded(
                       child: SoftButton(
-                        label: mode == PrintMode.raster ? 'صورة · تطابق التصميم' : 'نص · أسرع',
+                        label: switch (mode) {
+                          PrintMode.raster => 'صورة · تطابق التصميم',
+                          PrintMode.text => 'نص · أسرع',
+                          PrintMode.driver => 'تعريف ويندوز',
+                        },
                         active: settings.mode == mode,
                         onTap: () => onChanged(settings.copyWith(mode: mode)),
                       ),
@@ -136,9 +140,13 @@ class PrinterSettingsView extends StatelessWidget {
               ),
               const SizedBox(height: 6),
               Text(
-                settings.mode == PrintMode.raster
-                    ? 'الإيصال يُرسم داخل البرنامج ويُرسل نقاطًا للطابعة، فيخرج بالعربية والتنسيق نفسه على أي طابعة ESC/POS.'
-                    : 'الإيصال يُرسل نصًا بصفحة حروف، أسرع في الإرسال لكنه يعتمد على دعم الطابعة للعربية.',
+                switch (settings.mode) {
+                  PrintMode.raster =>
+                    'الإيصال يُرسم داخل البرنامج ويُرسل نقاطًا للطابعة، فيخرج بالعربية والتنسيق نفسه على أي طابعة ESC/POS.',
+                  PrintMode.text => 'الإيصال يُرسل نصًا بصفحة حروف، أسرع في الإرسال لكنه يعتمد على دعم الطابعة للعربية.',
+                  PrintMode.driver =>
+                    'للطابعات العادية (حبر أو ليزر) التي لا تفهم أوامر طابعات الإيصالات: يُطبع الإيصال عبر تعريف الطابعة في ويندوز. لا يفتح درج النقود.',
+                },
                 style: T.tiny.copyWith(color: p.t4),
               ),
               const SizedBox(height: 14),

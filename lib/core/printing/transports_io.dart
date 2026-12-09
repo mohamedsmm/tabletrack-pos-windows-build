@@ -5,6 +5,8 @@ import 'dart:typed_data';
 import 'printer_settings.dart';
 import 'receipt.dart';
 import 'transports.dart';
+import 'raster.dart';
+import 'windows_driver_printer.dart';
 import 'windows_raw_printer.dart';
 
 class NetworkPrinterTransport extends PrinterTransport {
@@ -49,6 +51,15 @@ class WindowsSpoolerTransport extends PrinterTransport {
     final failure = await sendRawToWindowsPrinter(queue, bytes);
     if (failure != null) throw PrinterException(failure);
   }
+}
+
+Future<void> printThroughDriver(PrinterTarget target, DotBitmap bitmap) async {
+  final queue = target.queueName;
+  if (!Platform.isWindows || target.connection != PrinterConnection.usb || queue == null || queue.isEmpty) {
+    throw const PrinterException('الطباعة عبر تعريف ويندوز تحتاج طابعة مثبتة على هذا الجهاز: اختر الاتصال USB ثم الطابعة.');
+  }
+  final failure = await printBitmapThroughDriver(queue, bitmap);
+  if (failure != null) throw PrinterException(failure);
 }
 
 /// Writes the bytes to a file so a receipt can be inspected without hardware.

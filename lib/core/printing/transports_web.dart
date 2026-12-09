@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'printer_settings.dart';
+import 'raster.dart';
 import 'receipt.dart';
 import 'transports.dart';
 
@@ -19,6 +20,9 @@ class UnsupportedPrinterTransport extends PrinterTransport {
 
 PrinterTransport transportFor(PrinterConnection connection) =>
     const UnsupportedPrinterTransport();
+
+Future<void> printThroughDriver(PrinterTarget target, DotBitmap bitmap) =>
+    const UnsupportedPrinterTransport().send(target, Uint8List(0));
 
 /// Nothing to list from a browser.
 Future<List<String>> listWindowsPrinters() async => const <String>[];

@@ -36,6 +36,13 @@ class PrinterService {
     bool retry = true,
     bool openDrawer = false,
   }) async {
+    if (settings.mode == PrintMode.driver) {
+      final bitmap = await rasterizer.render(document);
+      for (var copy = 0; copy < settings.copies.clamp(1, 3); copy++) {
+        await printThroughDriver(settings.toTarget(), bitmap);
+      }
+      return;
+    }
     final single = await bytesFor(settings, document);
     final bytes = Uint8List.fromList([
       for (var copy = 0; copy < settings.copies.clamp(1, 3); copy++) ...single,

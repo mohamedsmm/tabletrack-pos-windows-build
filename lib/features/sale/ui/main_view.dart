@@ -32,6 +32,7 @@ class MainView extends StatelessWidget {
     required this.onHold,
     required this.onPay,
     required this.onPickTable,
+    required this.onPickDelivery,
     required this.onRefresh,
     this.online = true,
     this.cashierName = '',
@@ -54,6 +55,7 @@ class MainView extends StatelessWidget {
   final VoidCallback onHold;
   final VoidCallback onPay;
   final VoidCallback onPickTable;
+  final VoidCallback onPickDelivery;
   final VoidCallback onRefresh;
   final bool online;
   final String cashierName;
@@ -151,6 +153,24 @@ class MainView extends StatelessWidget {
                     label: 'الطاولة',
                     value: state.table?.code ?? '—',
                     onTap: onPickTable,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              if (state.isDelivery) ...[
+                Expanded(
+                  child: _InfoTile(
+                    label: 'العميل',
+                    value: state.customer?.name ?? '—',
+                    onTap: onPickDelivery,
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: _InfoTile(
+                    label: 'عامل التوصيل',
+                    value: state.driver?.name ?? '—',
+                    onTap: onPickDelivery,
                   ),
                 ),
                 const SizedBox(width: 8),

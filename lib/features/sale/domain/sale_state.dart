@@ -1,6 +1,7 @@
 import '../../../core/money.dart';
 import '../../catalog/domain/models.dart';
 import '../../customers/domain/models.dart';
+import '../../delivery/domain/models.dart';
 import '../../floor/domain/models.dart';
 import '../../orders/domain/models.dart';
 import '../domain/cart.dart';
@@ -17,6 +18,8 @@ class SaleState {
     this.table,
     this.pax = 1,
     this.customer,
+    this.deliveryAddress,
+    this.driver,
     this.discount = Money.zero,
     this.servicePercent = 0,
     this.taxPercent = 0,
@@ -40,6 +43,8 @@ class SaleState {
   final PosTable? table;
   final int pax;
   final Customer? customer;
+  final String? deliveryAddress;
+  final DeliveryExecutive? driver;
   final Money discount;
   final int servicePercent;
   final int taxPercent;
@@ -84,6 +89,17 @@ class SaleState {
 
   bool get needsTable => orderType?.isDineIn ?? true;
 
+  bool get isDelivery => orderType?.isDelivery ?? false;
+
+  // Same as the dashboard POS: a dine-in order needs its table, a delivery order its customer, address and driver.
+  String? get missingDetails {
+    if (needsTable && table == null && appendTo == null) return 'اختر الطاولة أولًا.';
+    if (!isDelivery) return null;
+    if (customer == null || (deliveryAddress ?? '').trim().isEmpty) return 'أدخل بيانات العميل وعنوان التوصيل أولًا.';
+    if (driver == null) return 'اختر عامل التوصيل أولًا.';
+    return null;
+  }
+
   SaleState copyWith({
     List<ItemCategory>? categories,
     List<MenuItem>? items,
@@ -97,6 +113,8 @@ class SaleState {
     bool clearTable = false,
     int? pax,
     Customer? customer,
+    String? deliveryAddress,
+    DeliveryExecutive? driver,
     bool clearCustomer = false,
     Money? discount,
     int? servicePercent,
@@ -124,6 +142,8 @@ class SaleState {
         table: clearTable ? null : (table ?? this.table),
         pax: pax ?? this.pax,
         customer: clearCustomer ? null : (customer ?? this.customer),
+        deliveryAddress: clearCustomer ? null : (deliveryAddress ?? this.deliveryAddress),
+        driver: clearCustomer ? null : (driver ?? this.driver),
         discount: discount ?? this.discount,
         servicePercent: servicePercent ?? this.servicePercent,
         taxPercent: taxPercent ?? this.taxPercent,

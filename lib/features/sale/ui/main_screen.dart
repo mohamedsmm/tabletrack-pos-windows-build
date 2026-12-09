@@ -11,6 +11,7 @@ import '../../catalog/domain/models.dart';
 import '../../orders/domain/models.dart';
 import '../../receipt/controllers/print_controller.dart';
 import '../controllers/sale_controller.dart';
+import 'delivery_dialog.dart';
 import 'item_dialog.dart';
 import 'main_view.dart';
 import 'pay_dialog.dart';
@@ -41,13 +42,14 @@ class MainScreen extends ConsumerWidget {
       onClear: controller.emptyCart,
       onChangeOrderLine: (line, quantity) => _changeOrderLine(ref, line, quantity),
       onBill: () => _printBill(ref),
-      onOrderType: controller.setOrderType,
+      onOrderType: (type) => _chooseOrderType(context, ref, type),
       onPax: controller.setPax,
       onDiscount: () => _openDiscount(context, ref),
       onSendToKitchen: () => _submit(context, ref, 'kot'),
       onHold: () => _submit(context, ref, ''),
       onPay: () => _openPay(context, ref),
       onPickTable: () => _openTablePicker(context, ref),
+      onPickDelivery: () => _openDelivery(context, ref),
       onRefresh: controller.load,
     );
   }
@@ -216,6 +218,24 @@ class MainScreen extends ConsumerWidget {
     }
     final failure = await ref.read(printControllerProvider).customerReceipt(order);
     notice.show(failure ?? 'تمت طباعة الحساب.', isError: failure != null, isSuccess: failure == null);
+  }
+
+  // The dashboard asks for these as soon as the type is picked, not when the order is sent.
+  Future<void> _chooseOrderType(BuildContext context, WidgetRef ref, OrderType type) async {
+    final controller = ref.read(saleProvider.notifier);
+    controller.setOrderType(type);
+    final state = ref.read(saleProvider);
+    if (type.isDineIn && state.table == null && state.appendTo == null) {
+      await _openTablePicker(context, ref);
+    } else if (type.isDelivery && state.driver == null) {
+      await _openDelivery(context, ref);
+    }
+  }
+
+  Future<void> _openDelivery(BuildContext context, WidgetRef ref) async {
+    final details = await askDeliveryDetails(context, ref.read(saleProvider));
+    if (details == null) return;
+    ref.read(saleProvider.notifier).setDelivery(details.customer, details.address, details.driver);
   }
 
   Future<void> _openTablePicker(BuildContext context, WidgetRef ref) async {

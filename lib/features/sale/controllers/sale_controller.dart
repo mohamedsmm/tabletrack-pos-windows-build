@@ -14,6 +14,7 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../floor/data/floor_repository.dart';
 import '../../catalog/domain/models.dart';
 import '../../customers/domain/models.dart';
+import '../../delivery/domain/models.dart';
 import '../../floor/domain/models.dart';
 import '../../orders/data/orders_repository.dart';
 import '../../orders/domain/models.dart';
@@ -213,8 +214,12 @@ class SaleController extends Notifier<SaleState> {
   void setOrderType(OrderType type) => state = state.copyWith(
     orderType: type,
     clearTable: !type.isDineIn,
+    clearCustomer: !type.isDelivery,
     clearAppendTo: true,
   );
+
+  void setDelivery(Customer customer, String address, DeliveryExecutive driver) =>
+      state = state.copyWith(customer: customer, deliveryAddress: address, driver: driver, clearMessages: true);
 
   void setTable(PosTable table) =>
       state = state.copyWith(table: table, clearAppendTo: true);
@@ -422,6 +427,10 @@ class SaleController extends Notifier<SaleState> {
       state = state.copyWith(
         error: 'اختر نوع الطلب أولًا (صالة / توصيل / استلام).',
       );
+      return null;
+    }
+    if (state.missingDetails case final missing?) {
+      state = state.copyWith(error: missing);
       return null;
     }
     final services = ref.read(servicesProvider);

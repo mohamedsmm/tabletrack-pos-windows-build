@@ -31,6 +31,10 @@ Map<String, dynamic> buildOrderPayload(
         'phone': state.customer!.phone,
         if (state.customer!.email != null) 'email': state.customer!.email,
       },
+    if (state.isDelivery) ...{
+      'delivery_address': state.deliveryAddress,
+      if (state.driver != null) 'delivery_executive_id': state.driver!.id,
+    },
     if (!state.discount.isZero) ...{
       'discount_type': 'fixed',
       'discount_value': state.discount.toApi(),

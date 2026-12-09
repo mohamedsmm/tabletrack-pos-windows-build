@@ -73,6 +73,7 @@ class PrintController {
   Future<String?> kitchenTickets(PosOrder order, List<OrderLine> lines) async {
     final services = _ref.read(servicesProvider);
     final printers = await _branchPrinters();
+    trace('print kitchen #${order.orderNumber}: ${lines.length} lines, ${printers.length} printers');
     if (printers.isEmpty) return null;
     final items = await CatalogRepository(services.api, services.db).items();
     final kitchenOf = {for (final item in items) item.id: item.kitchenId};
@@ -147,6 +148,8 @@ class PrintController {
     for (final (settings, document, drawer) in jobs) {
       try {
         await printer.print(settings, document, openDrawer: drawer);
+        final target = settings.toTarget();
+        trace('print sent to ${target.name} via ${target.connection.name} ${target.host ?? target.queueName ?? target.filePath ?? ''}');
       } catch (error) {
         final reason = error is PrinterException ? error.message : '$error';
         trace('print failed on ${settings.toTarget().name}: $reason');

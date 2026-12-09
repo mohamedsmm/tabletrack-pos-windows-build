@@ -301,6 +301,27 @@ class LockController extends Notifier<LockScreenState> {
       trace('permissions start');
       final perms = await _auth.permissions().timeout(const Duration(seconds: 30));
       trace('permissions done');
+      final cache = KvCache(ref.read(servicesProvider).db);
+      if (perms == null) {
+        // The list could not be read. Keep the last one this device saw instead
+        // of writing an empty one, which now means "no permission at all".
+        final cached = await cache.read('platform.permissions');
+        final list = cached is Map ? cached['permissions'] : null;
+        final roles = cached is Map ? cached['roles'] : null;
+        if (list is List && list.isNotEmpty) {
+          await ref.read(sessionProvider.notifier).update(
+                ref.read(sessionProvider).copyWith(
+                      roles: [if (roles is List) for (final role in roles) '$role'],
+                      permissions: [for (final permission in list) '$permission'],
+                    ),
+              );
+        }
+        return;
+      }
+      await cache.write('platform.permissions', {
+        'roles': perms.roles,
+        'permissions': perms.permissions,
+      });
       await ref.read(sessionProvider.notifier).update(
             ref.read(sessionProvider).copyWith(
                   roles: perms.roles,

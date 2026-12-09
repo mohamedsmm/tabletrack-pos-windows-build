@@ -12,8 +12,20 @@ import 'package:tabletrack_pos/features/sale/domain/cart.dart';
 import 'package:tabletrack_pos/features/shift/data/shift_repository.dart';
 import 'dart:math';
 
-const machineToken =
-    'Fjw0spsw7CnY6MN9cKxFBYxpUxzsdn7hXKz2fxZQGdC1Oo54m0W6FuUtuxcnB01c';
+/// The live credentials are never committed. A run against a real server
+/// passes them in:
+///
+///   POS_E2E_MACHINE_TOKEN=... POS_E2E_USER_ID=10 POS_E2E_PIN=... \
+///     flutter test test/live_e2e_test.dart
+///
+/// Without them the file skips itself, so `flutter test` stays green on a
+/// machine that has no server to talk to.
+final _machineToken = Platform.environment['POS_E2E_MACHINE_TOKEN'] ?? '';
+final _userId = int.tryParse(Platform.environment['POS_E2E_USER_ID'] ?? '') ?? 0;
+final _pin = Platform.environment['POS_E2E_PIN'] ?? '';
+final Object _skipLive = _machineToken.isEmpty || _userId == 0 || _pin.isEmpty
+    ? 'live run: set POS_E2E_MACHINE_TOKEN, POS_E2E_USER_ID and POS_E2E_PIN'
+    : false;
 
 void main() {
   setUpAll(() {
@@ -23,8 +35,8 @@ void main() {
 
   test('live order lifecycle', () async {
     final api = ApiClient(baseUrl: 'https://pos.icodet.net/api/application-integration')
-      ..machineToken = machineToken;
-    final user = await AuthRepository(api).pinLogin(userId: 10, pin: '1234');
+      ..machineToken = _machineToken;
+    final user = await AuthRepository(api).pinLogin(userId: _userId, pin: _pin);
     api.userToken = user.token;
     print('STEP1 login ok user=${user.id} name=${user.name} branch=${user.branchId}');
 
@@ -110,7 +122,7 @@ void main() {
       expectedCash: Money(20000 + detail.total.minor),
     );
     print('STEP9 closed id=${closed.id} status=${closed.status}');
-  });
+  }, skip: _skipLive);
 }
 
 /// The create reply nests the order under `order`, but the id also sits at the

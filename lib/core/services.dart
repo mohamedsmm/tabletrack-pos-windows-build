@@ -1,10 +1,15 @@
 import 'package:flutter/foundation.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 
+import 'package:path_provider/path_provider.dart';
+
 import 'api/api_client.dart';
 import 'config/app_config.dart';
 import 'db/database.dart';
+import 'diag/trace.dart';
 import 'license/license.dart';
+import 'printing/print_queue.dart';
+import 'printing/print_queue_store.dart';
 import 'printing/printer_service.dart';
 import 'session/session.dart';
 import 'storage/secure_store.dart';
@@ -55,17 +60,34 @@ class Services {
         session.deviceId == null ? session.copyWith(deviceId: deviceId) : session;
     if (session.deviceId == null) await sessionStore.save(effectiveSession);
 
+    // Jobs the printer did not take survive a restart, so a till that is
+    // switched off mid-service still has its tickets.
+    final printer = PrinterService(queue: PrintQueue(store: await _printQueueStore()));
+    await printer.queue.restore();
+
     return Services(
       api: api,
       db: db,
       secure: store,
       sessionStore: sessionStore,
       sync: SyncService(db, api, () => effectiveSession),
-      printer: PrinterService(),
+      printer: printer,
       license: const LicenseService(),
       initialSession: effectiveSession,
       deviceId: deviceId,
     );
+  }
+}
+
+/// The file the print queue keeps unprinted jobs in, or null when the platform
+/// has nowhere to write one.
+Future<PrintQueueStore?> _printQueueStore() async {
+  try {
+    final dir = await getApplicationSupportDirectory();
+    return FilePrintQueueStore('${dir.path}/print_queue.json');
+  } catch (error) {
+    trace('print queue store unavailable: $error');
+    return null;
   }
 }
 

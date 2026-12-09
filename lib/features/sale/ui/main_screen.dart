@@ -188,8 +188,20 @@ class MainScreen extends ConsumerWidget {
   ) async {
     final controller = ref.read(saleProvider.notifier);
     final paid = await controller.payOffline(order: order, amount: amount, method: method);
-    if (paid == null) return;
-    final printer = await ref.read(printControllerProvider).customerReceipt(paid);
+    if (paid == null) {
+      // The payment did not reach the device's queue. Saying so is the whole
+      // point: the cashier used to get a silent return and no receipt.
+      if (context.mounted) {
+        final sale = ref.read(saleProvider);
+        ref.read(noticeProvider.notifier).show(
+          sale.error ?? 'تعذّر تسجيل الدفعة على الجهاز.',
+          isError: true,
+        );
+      }
+      return;
+    }
+    // Started, not awaited: the receipt prints while the cashier reads the total.
+    final printer = ref.read(printControllerProvider).customerReceipt(paid);
     final receipt = controller.lastReceipt;
     if (context.mounted) {
       await showDialog<void>(

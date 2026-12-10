@@ -36,7 +36,17 @@ void main() {
     });
     await cache.write(HubStore.cacheKey('/pos/tax-settings', const {}), {
       'success': true,
-      'data': {'service_charge_percent': 10, 'tax_percent': 14},
+      'data': {
+        'tax_mode': 'order',
+        'tax_inclusive': false,
+        'include_charges_in_tax_base': true,
+        'taxes': [
+          {'id': 1, 'name': 'VAT', 'percent': 14},
+        ],
+        'service_charges': [
+          {'id': 1, 'name': 'Service', 'type': 'percent', 'value': 10, 'order_types': ['dine_in'], 'is_taxable': true},
+        ],
+      },
     });
     await cache.write(HubStore.cacheKey('/pos/tables', const {'include_running': '1'}), {
       'success': true,

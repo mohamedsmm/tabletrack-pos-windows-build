@@ -58,16 +58,34 @@ const managerGroups = <ManagerGroup>[
       permission: 'Manage Settings',
     ),
     ManagerSection(
+      id: 'orderTypes',
+      title: 'أنواع الطلبات',
+      subtitle: 'الأنواع المتاحة على شاشة البيع',
+      icon: Icons.receipt_long_outlined,
+    ),
+    ManagerSection(
       id: 'payments',
       title: 'طرق الدفع',
       subtitle: 'المتاح في شاشة الدفع',
       icon: Icons.payments_outlined,
     ),
     ManagerSection(
+      id: 'kitchens',
+      title: 'محطات المطبخ',
+      subtitle: 'المحطات وطابعاتها',
+      icon: Icons.soup_kitchen_outlined,
+    ),
+    ManagerSection(
       id: 'printers',
-      title: 'الطابعات والمحطات',
-      subtitle: 'الطابعات والمطبخ والإيصال',
+      title: 'الطابعات',
+      subtitle: 'الطابعات والإيصال',
       icon: Icons.print_outlined,
+    ),
+    ManagerSection(
+      id: 'delivery',
+      title: 'التوصيل',
+      subtitle: 'الرسوم وشرائح المسافة',
+      icon: Icons.delivery_dining_outlined,
     ),
   ]),
   ManagerGroup('الفريق', [
@@ -89,7 +107,7 @@ const managerGroups = <ManagerGroup>[
     ),
     ManagerSection(
       id: 'license',
-      title: 'الباقة والوحدات',
+      title: 'الباقة',
       subtitle: 'التجربة والترخيص والتجديد',
       icon: Icons.verified_outlined,
       permission: 'Manage Settings',

@@ -21,6 +21,7 @@ import 'manager_overview.dart';
 import 'manager_sections.dart';
 import 'manager_shell.dart';
 import 'sections/device_sync_section.dart';
+import 'sections/operations_sections.dart';
 import 'sections/simple_sections.dart';
 import 'sections/taxes_section.dart';
 
@@ -148,6 +149,9 @@ class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
         'overview' => _OverviewSection(onOpen: (id) => setState(() => _selected = id)),
         'taxes' => const TaxesSection(),
         'restaurant' => const RestaurantSection(),
+        'orderTypes' => const OrderTypesSection(),
+        'kitchens' => const KitchensSection(),
+        'delivery' => const DeliverySection(),
         'sync' => const DeviceSyncSection(),
         'backup' => const BackupSection(),
         'about' => const AboutSection(),

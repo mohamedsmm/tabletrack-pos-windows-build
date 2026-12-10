@@ -48,11 +48,13 @@ class ManagerSettingsView extends StatefulWidget {
 
 class _ManagerSettingsViewState extends State<ManagerSettingsView> {
   final _search = TextEditingController();
+  final _scroll = ScrollController();
   String _query = '';
 
   @override
   void dispose() {
     _search.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -72,7 +74,7 @@ class _ManagerSettingsViewState extends State<ManagerSettingsView> {
   }
 
   Widget _build(BuildContext context, Palette p, double maxWidth) {
-    final navWidth = maxWidth < 1100 ? 232.0 : 286.0;
+    final navWidth = maxWidth < 1100 ? 248.0 : 286.0;
     return Row(
       children: [
         SizedBox(
@@ -87,10 +89,9 @@ class _ManagerSettingsViewState extends State<ManagerSettingsView> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('الإعدادات', style: T.h1.copyWith(color: p.t1)),
-                      const SizedBox(height: 2),
+                      Text('الإعدادات', style: T.h3.copyWith(color: p.t1)),
                       Text('كل ما يخص المطعم في مكان واحد',
-                          style: T.tiny.copyWith(color: p.t4)),
+                          style: T.tiny.copyWith(color: p.t4, fontSize: 10.5)),
                     ],
                   ),
                 ),
@@ -100,24 +101,32 @@ class _ManagerSettingsViewState extends State<ManagerSettingsView> {
                   child: SearchBox(
                     hint: 'ابحث في الإعدادات',
                     controller: _search,
-                    height: 42,
+                    height: 38,
                     onChanged: (value) => setState(() => _query = value),
                   ),
                 ),
                 const SizedBox(height: 10),
                 Expanded(
-                  child: ListView(
-                    padding: EdgeInsets.zero,
+                  child: Stack(
+                    children: [
+                      Scrollbar(
+                        controller: _scroll,
+                        thumbVisibility: true,
+                        thickness: 3,
+                        radius: const Radius.circular(3),
+                        child: ListView(
+                    controller: _scroll,
+                    padding: const EdgeInsets.only(bottom: 22, left: 2),
                     children: [
                       for (final group in managerGroups)
                         if (group.sections.any(_visible)) ...[
                           Padding(
-                            padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
+                            padding: const EdgeInsets.fromLTRB(12, 10, 12, 4),
                             child: Text(
                               group.title,
                               style: T.tiny.copyWith(
                                 color: p.t5,
-                                fontSize: 11,
+                                fontSize: 10.5,
                                 fontWeight: FontWeight.w600,
                               ),
                             ),
@@ -131,6 +140,26 @@ class _ManagerSettingsViewState extends State<ManagerSettingsView> {
                                 onTap: () => widget.onSelect(section.id),
                               ),
                         ],
+                    ],
+                        ),
+                      ),
+                      Positioned(
+                        left: 0,
+                        right: 0,
+                        bottom: 0,
+                        child: IgnorePointer(
+                          child: Container(
+                            height: 22,
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                begin: Alignment.topCenter,
+                                end: Alignment.bottomCenter,
+                                colors: [p.panel.withValues(alpha: 0), p.panel],
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
@@ -199,10 +228,13 @@ class _TreeRow extends StatelessWidget {
     final p = Palette.of(context);
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
-      child: Tappable(
+      child: Tooltip(
+        message: '${section.title} · ${section.subtitle}',
+        waitDuration: const Duration(milliseconds: 600),
+        child: Tappable(
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
           decoration: BoxDecoration(
             color: active ? Palette.accent.withValues(alpha: 0.12) : Colors.transparent,
             borderRadius: BorderRadius.circular(R.tile),
@@ -210,8 +242,8 @@ class _TreeRow extends StatelessWidget {
           child: Row(
             children: [
               Container(
-                width: 32,
-                height: 32,
+                width: 30,
+                height: 30,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: active ? Palette.accent : p.w05,
@@ -225,35 +257,25 @@ class _TreeRow extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      section.title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: T.label.copyWith(
-                        fontSize: 13.5,
-                        color: active ? p.t1 : p.t2,
-                        fontWeight: active ? FontWeight.w600 : FontWeight.w500,
-                      ),
-                    ),
-                    Text(
-                      section.subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: T.tiny.copyWith(color: p.t5, fontSize: 10.5),
-                    ),
-                  ],
+                child: Text(
+                  section.title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: T.label.copyWith(
+                    fontSize: 13,
+                    color: active ? p.t1 : p.t2,
+                    fontWeight: active ? FontWeight.w600 : FontWeight.w500,
+                  ),
                 ),
               ),
               if (badge != null) ...[
                 const SizedBox(width: 6),
-                StatusPill(label: badge!.label, tone: badge!.tone, height: 22, fontSize: 10.5),
+                StatusPill(label: badge!.label, tone: badge!.tone, height: 21, fontSize: 10),
               ],
             ],
           ),
         ),
+      ),
       ),
     );
   }

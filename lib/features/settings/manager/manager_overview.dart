@@ -55,6 +55,9 @@ class ManagerOverviewData {
   String detailFor(String sectionId) => switch (sectionId) {
         'menu' => 'الأقسام والأصناف والأسعار',
         'taxes' => taxCount == 0 ? 'لا توجد ضرائب بعد' : '$taxCount ضرائب مطبّقة',
+        'orderTypes' => 'الأنواع المتاحة على شاشة البيع',
+        'kitchens' => 'المحطات وطابعاتها',
+        'delivery' => 'الرسوم وشرائح المسافة',
         'payments' => paymentCount == 0 ? 'لا توجد طرق دفع' : '$paymentCount طرق دفع',
         'printers' => printerCount == 0
             ? 'لا توجد طابعات'

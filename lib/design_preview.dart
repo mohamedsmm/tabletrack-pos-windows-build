@@ -37,6 +37,10 @@ import 'features/reports/ui/reports_view.dart';
 import 'features/sale/domain/cart.dart';
 import 'features/sale/domain/sale_state.dart';
 import 'features/sale/ui/main_view.dart';
+import 'features/settings/manager/manager_overview.dart';
+import 'features/settings/manager/manager_shell.dart';
+import 'features/settings/manager/sections/taxes_section.dart';
+import 'features/taxes/domain/models.dart';
 import 'features/shift/domain/models.dart';
 import 'features/shift/ui/shift_view.dart';
 
@@ -96,6 +100,7 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
+        'settings' || 'settings-taxes' => 8,
         'floor' => 1,
         'orders' => 2,
         'kitchen' => 3,
@@ -107,6 +112,36 @@ class _PreviewApp extends StatelessWidget {
       };
 
   Widget _screen(String name) => switch (name) {
+        'settings' => ManagerSettingsView(
+            selected: 'overview',
+            onSelect: (_) {},
+            title: 'الرئيسية',
+            subtitle: 'حالة المطعم والأجهزة',
+            badges: const {
+              'taxes': (label: '2', tone: PillTone.neutral),
+              'payments': (label: '4', tone: PillTone.neutral),
+              'printers': (label: '1 غير متصل', tone: PillTone.warn),
+              'staff': (label: '12', tone: PillTone.neutral),
+              'devices': (label: '2/3', tone: PillTone.neutral),
+              'license': (label: 'تجربة', tone: PillTone.warn),
+            },
+            body: ManagerOverviewView(data: _overview, onOpen: (_) {}),
+          ),
+        'settings-taxes' => ManagerSettingsView(
+            selected: 'taxes',
+            onSelect: (_) {},
+            title: 'الضرائب والرسوم',
+            subtitle: 'طريقة الحساب والنسب',
+            body: TaxesSectionView(
+              settings: _taxSettings,
+              onMode: (_) {},
+              onInclusive: (_) {},
+              onChargesInBase: (_) {},
+              onAddTax: () {},
+              onEditTax: (_) {},
+              onDeleteTax: (_) {},
+            ),
+          ),
         'receipt' => const ReceiptScreen(),
         'lock' => LockView(
             state: const LockScreenState(
@@ -1073,3 +1108,52 @@ final _movements = [
     at: DateTime(2026, 12, 8, 12, 40),
   ),
 ];
+
+
+const _overview = ManagerOverviewData(
+  restaurantName: 'مطعم الكشري',
+  branchName: 'فرع السويس',
+  packageName: 'Growth',
+  trialDays: 6,
+  trialEndsLabel: 'تنتهي 17 ديسمبر',
+  openNow: true,
+  openLabel: 'من 08:00 حتى 01:00',
+  devicesUsed: 2,
+  devicesLimit: 3,
+  staffCount: 12,
+  taxCount: 2,
+  paymentCount: 4,
+  printerCount: 4,
+  printersOffline: 1,
+  online: true,
+  lastSyncLabel: 'منذ 12 ثانية',
+  pendingUploads: 0,
+  roles: ['المالك'],
+  capabilities: ['إعدادات المطعم والضرائب والطباعة', 'المنيو والأسعار', 'الموظفون والأكواد'],
+  alerts: [
+    ManagerAlert(
+      text: 'طابعة بار غير متصلة، وتذاكر المطبخ لن تُطبع عليها.',
+      tone: PillTone.warn,
+      sectionId: 'printers',
+    ),
+  ],
+);
+
+const _taxSettings = TaxSettings(
+  mode: 'order',
+  inclusive: false,
+  chargesInBase: true,
+  taxes: [
+    Tax(id: 1, name: 'ضريبة القيمة المضافة', percent: 14),
+    Tax(id: 2, name: 'ضريبة الخدمة', percent: 12),
+  ],
+  charges: [
+    ServiceCharge(
+      name: 'خدمة',
+      type: 'percent',
+      value: 10,
+      orderTypes: ['takeaway', 'dine_in'],
+      isTaxable: true,
+    ),
+  ],
+);

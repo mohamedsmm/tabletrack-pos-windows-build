@@ -1,4 +1,6 @@
 import '../../features/catalog/domain/models.dart';
+import '../../features/taxes/domain/models.dart';
+import '../../features/taxes/domain/order_pricing.dart';
 import '../api/api_client.dart';
 import '../db/kv_cache.dart';
 import '../json.dart';
@@ -327,14 +329,9 @@ class HubStore {
     return asMapList(ApiClient.unwrap(cached)).map(MenuItem.fromJson).toList();
   }
 
-  Future<({int service, int tax})> _rates() async {
-    final cached = await cachedGet('/pos/tax-settings', const {});
-    final map = asMap(cached);
-    final settings = map['data'] is Map ? asMap(map['data']) : map;
-    return (
-      service: asInt(settings['service_charge_percent']) ?? 0,
-      tax: asInt(settings['tax_percent']) ?? 0,
-    );
+  Future<TaxSettings> _pricing() async {
+    final map = asMap(await cachedGet('/pos/tax-settings', const {}));
+    return TaxSettings.fromJson(map['data'] is Map ? asMap(map['data']) : map);
   }
 
   // Lines are priced from the menu the till last downloaded, the same way the server prices them.
@@ -374,16 +371,18 @@ class HubStore {
   }
 
   Future<void> _total(Map<String, dynamic> order) async {
-    final rates = await _rates();
     final subtotal = asMapList(order['items']).fold(Money.zero, (sum, line) => sum + asMoney(line['amount']));
-    final discount = asMoney(order['discount_amount']);
-    final base = subtotal - (discount > subtotal ? subtotal : discount);
-    final service = base.percent(rates.service * 100);
-    final tax = (base + service).percent(rates.tax * 100);
+    final price = priceOrder(
+      await _pricing(),
+      subtotal: subtotal,
+      discount: asMoney(order['discount_amount']),
+      orderType: asString(order['order_type_slug']) ?? '',
+      deliveryFee: asMoney(order['delivery_fee']),
+    );
     order['sub_total'] = subtotal.toApi();
-    order['charges_total'] = service.toApi();
-    order['tax_total'] = tax.toApi();
-    order['total'] = (base + service + tax).toApi();
+    order['charges_total'] = price.charges.toApi();
+    order['tax_total'] = price.tax.toApi();
+    order['total'] = price.total.toApi();
     order['items_count'] = asMapList(order['items']).length;
   }
 
@@ -433,6 +432,7 @@ class HubStore {
       'customer_name': asMap(body['customer'])['name'],
       'customer_phone': asMap(body['customer'])['phone'],
       'discount_amount': body['discount_amount'],
+      'delivery_fee': body['delivery_fee'],
       'items': items,
       'payments': [],
       'kot_ids': [],
@@ -468,11 +468,13 @@ class HubStore {
       await _total(order);
     } else {
       // A server order may be known without all its lines, so its total only grows by the new ones.
-      final rates = await _rates();
+      // Priced alone, minus an empty order, so the fixed charges it already carries are not added again.
+      final pricing = await _pricing();
       final added = lines.fold(Money.zero, (sum, line) => sum + asMoney(line['amount']));
-      final service = added.percent(rates.service * 100);
-      final tax = (added + service).percent(rates.tax * 100);
-      order['total'] = (asMoney(order['total']) + added + service + tax).toApi();
+      final type = asString(order['order_type_slug']) ?? '';
+      final grown = priceOrder(pricing, subtotal: added, discount: Money.zero, orderType: type).total -
+          priceOrder(pricing, subtotal: Money.zero, discount: Money.zero, orderType: type).total;
+      order['total'] = (asMoney(order['total']) + grown).toApi();
       order['items_count'] = asMapList(order['items']).length;
     }
     _put(order);

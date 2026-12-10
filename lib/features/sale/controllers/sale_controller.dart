@@ -19,6 +19,7 @@ import '../../floor/domain/models.dart';
 import '../../orders/data/orders_repository.dart';
 import '../../orders/domain/models.dart';
 import '../../order/data/order_actions.dart';
+import '../../taxes/domain/models.dart';
 import '../domain/cart.dart';
 import '../domain/order_payload.dart';
 import '../domain/sale_state.dart';
@@ -71,7 +72,7 @@ class SaleController extends Notifier<SaleState> {
         unawaited(_refreshCatalogIfStale(repo));
       }
       final orderTypes = _orderedTypes(await _loadOrderTypes());
-      final taxes = await _loadTaxPercentages();
+      final pricing = await _loadPricing();
       final tables = await _floorTables();
       trace('menu load done categories=${categories.length} items=${items.length} '
           'types=${orderTypes.length} tables=${tables.length}');
@@ -82,8 +83,7 @@ class SaleController extends Notifier<SaleState> {
         orderTypes: orderTypes,
         orderType: state.orderType ??
             (orderTypes.isEmpty ? null : orderTypes.first),
-        servicePercent: taxes.service,
-        taxPercent: taxes.tax,
+        pricing: pricing,
         tables: tables,
         loading: false,
         offline: false,
@@ -172,29 +172,15 @@ class SaleController extends Notifier<SaleState> {
     return asMapList(data).map(OrderType.fromJson).toList();
   }
 
-  /// Service charge and VAT come from the branch configuration; the design
-  /// shows 12% and 14%, which stay the defaults until the server says otherwise.
-  /// The branch's own service and tax percentages. Both start at zero: the
-  /// server owns the totals, and assuming 12% + 14% here made the cart show a
-  /// different total from the one the server saves (180.00 on the test branch,
-  /// while the cart claimed 229.82).
-  /// The branch's own service and tax percentages, read from
-  /// `GET /pos/tax-settings`. They are for the cart's preview only: the order's
-  /// real totals always come back from the server with the order itself.
-  Future<({int service, int tax})> _loadTaxPercentages() async {
-    var service = 0;
-    var tax = 0;
+  // The full rules, not the summed percentages: charges belong to order types and tax may sit in the price.
+  Future<TaxSettings> _loadPricing() async {
     try {
       final api = ref.read(servicesProvider).api;
       final raw = asMap(await _kv.fetch('tax_settings', () => api.get('/pos/tax-settings')));
-      // The route answers `{success, message, data:{...}}`.
-      final settings = raw['data'] is Map ? asMap(raw['data']) : raw;
-      service = asInt(pick(settings, ['service_charge_percent'])) ?? 0;
-      tax = asInt(pick(settings, ['tax_percent'])) ?? 0;
+      return TaxSettings.fromJson(raw['data'] is Map ? asMap(raw['data']) : raw);
     } catch (_) {
-      // No readable settings: show none rather than invent a rate.
+      return TaxSettings.none;
     }
-    return (service: service, tax: tax);
   }
 
   void selectCategory(int? id) => state = id == null
@@ -218,8 +204,8 @@ class SaleController extends Notifier<SaleState> {
     clearAppendTo: true,
   );
 
-  void setDelivery(Customer customer, String address, DeliveryExecutive driver) =>
-      state = state.copyWith(customer: customer, deliveryAddress: address, driver: driver, clearMessages: true);
+  void setDelivery(Customer customer, String address, DeliveryExecutive driver, Money fee) => state =
+      state.copyWith(customer: customer, deliveryAddress: address, driver: driver, deliveryFee: fee, clearMessages: true);
 
   void setTable(PosTable table) =>
       state = state.copyWith(table: table, clearAppendTo: true);

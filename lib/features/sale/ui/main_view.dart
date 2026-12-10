@@ -223,18 +223,14 @@ class MainView extends StatelessWidget {
                     value: -totals.discount,
                     color: p.bad,
                   ),
-                // A zero-rate line reads as a missing setting, so it is not
-                // shown at all when the branch charges nothing.
-                if (totals.servicePercent > 0)
+                // A zero line reads as a missing setting, so it is not shown when the branch charges nothing.
+                if (!totals.service.isZero) _TotalRow(label: 'رسوم الخدمة', value: totals.service),
+                if (!totals.tax.isZero)
                   _TotalRow(
-                    label: 'خدمة ${totals.servicePercent}%',
-                    value: totals.service,
-                  ),
-                if (totals.taxPercent > 0)
-                  _TotalRow(
-                    label: 'ضريبة القيمة المضافة ${totals.taxPercent}%',
+                    label: totals.taxIncluded ? 'منها ضريبة القيمة المضافة' : 'ضريبة القيمة المضافة',
                     value: totals.tax,
                   ),
+                if (!totals.deliveryFee.isZero) _TotalRow(label: 'رسوم التوصيل', value: totals.deliveryFee),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Divider(height: 1),

@@ -21,6 +21,13 @@ class DeliveryRepository {
     return asMapList(data).map(DeliveryExecutive.fromJson).toList();
   }
 
+  Future<DeliverySettings?> settings() async {
+    final data = asMap(await _cached('delivery_settings', () => _api.get('/pos/delivery-settings')));
+    final settings = data['data'];
+    if (settings is! Map || !asBool(settings['is_enabled'])) return null;
+    return DeliverySettings.fromJson(asMap(settings));
+  }
+
   Future<List<PosOrder>> activeOrders({String? status}) async {
     final data = await _cached(
       'delivery_orders:${status ?? ''}',

@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
+import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../customers/domain/models.dart';
@@ -12,7 +13,7 @@ import '../../delivery/data/delivery_repository.dart';
 import '../../delivery/domain/models.dart';
 import '../domain/sale_state.dart';
 
-typedef DeliveryDetails = ({Customer customer, String address, DeliveryExecutive driver});
+typedef DeliveryDetails = ({Customer customer, String address, DeliveryExecutive driver, Money fee});
 
 Future<DeliveryDetails?> askDeliveryDetails(BuildContext context, SaleState state) => showDialog<DeliveryDetails>(
       context: context,
@@ -32,8 +33,12 @@ class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
   late final _phone = TextEditingController(text: widget.state.customer?.phone ?? '');
   late final _name = TextEditingController(text: widget.state.customer?.name ?? '');
   late final _address = TextEditingController(text: widget.state.deliveryAddress ?? '');
+  late final _fee = TextEditingController(
+    text: widget.state.deliveryFee.isZero ? '' : widget.state.deliveryFee.toApi(),
+  );
   late int? _driverId = widget.state.driver?.id;
   List<DeliveryExecutive> _drivers = const [];
+  DeliverySettings? _settings;
   bool _searching = false;
   String? _error;
 
@@ -41,11 +46,12 @@ class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
   void initState() {
     super.initState();
     _loadDrivers();
+    _loadSettings();
   }
 
   @override
   void dispose() {
-    for (final controller in [_phone, _name, _address]) {
+    for (final controller in [_phone, _name, _address, _fee]) {
       controller.dispose();
     }
     super.dispose();
@@ -58,6 +64,22 @@ class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
       if (mounted) setState(() => _drivers = drivers.where((driver) => driver.status != 'inactive').toList());
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = cashierMessage(error));
+    }
+  }
+
+  // A fee already typed for this order is kept; otherwise the branch's fixed fee is filled in.
+  Future<void> _loadSettings() async {
+    final services = ref.read(servicesProvider);
+    try {
+      final settings = await DeliveryRepository(services.api, KvCache(services.db)).settings();
+      if (!mounted || settings == null) return;
+      setState(() => _settings = settings);
+      if (_fee.text.trim().isEmpty) {
+        final fee = settings.suggestedFee(widget.state.totals.subtotal);
+        if (!fee.isZero) _fee.text = fee.toApi();
+      }
+    } on ApiException {
+      // Without the branch settings the cashier types the fee.
     }
   }
 
@@ -99,6 +121,7 @@ class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
       customer: Customer(id: 0, name: _name.text.trim(), phone: _phone.text.trim()),
       address: _address.text.trim(),
       driver: driver,
+      fee: Money.tryParse(_fee.text.trim()) ?? Money.zero,
     ));
   }
 
@@ -146,6 +169,15 @@ class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
               PosField(label: 'اسم العميل', controller: _name, onChanged: (_) => setState(() {})),
               const SizedBox(height: 10),
               PosField(label: 'عنوان التوصيل', controller: _address, onChanged: (_) => setState(() {})),
+              const SizedBox(height: 10),
+              PosField(
+                label: 'رسوم التوصيل',
+                controller: _fee,
+                latin: true,
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                onChanged: (_) => setState(() {}),
+              ),
+              if (_settings != null) ..._feeHelp(p, _settings!),
               const SizedBox(height: 14),
               Text('عامل التوصيل', style: T.small.copyWith(color: p.t3)),
               const SizedBox(height: 8),
@@ -187,8 +219,41 @@ class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
       ),
     );
   }
+
+  List<Widget> _feeHelp(Palette p, DeliverySettings settings) {
+    final unit = settings.unit == 'mi' ? 'ميل' : 'كم';
+    final freeOver = settings.freeOver;
+    return [
+      if (freeOver != null && !freeOver.isZero) ...[
+        const SizedBox(height: 6),
+        Text('التوصيل مجاني للطلبات من ${freeOver.toApi()} ج.م', style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+      ],
+      if (settings.feeType == 'per_distance' && !settings.perDistanceRate.isZero) ...[
+        const SizedBox(height: 6),
+        Text('السعر ${settings.perDistanceRate.toApi()} ج.م لكل $unit', style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+      ],
+      if (settings.tiers.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        Wrap(
+          spacing: 6,
+          runSpacing: 6,
+          children: [
+            for (final tier in settings.tiers)
+              SoftButton(
+                label: '${tier.from}–${tier.to} $unit · ${tier.fee.toApi()}',
+                height: 34,
+                fontSize: 12,
+                active: _fee.text.trim() == tier.fee.toApi(),
+                onTap: () => setState(() => _fee.text = tier.fee.toApi()),
+              ),
+          ],
+        ),
+      ],
+    ];
+  }
 }
 
 // SUMMARY
-// Delivery details dialog for the sale screen. Takes the customer's phone, name and delivery
-// address (filled from a known customer on search) and the delivery driver, and returns them together.
+// Delivery details dialog for the sale screen. Takes the customer's phone, name and delivery address
+// (filled from a known customer on search), the delivery fee (filled from the branch's fixed fee, with
+// its distance tiers to pick from) and the delivery driver, and returns them together.

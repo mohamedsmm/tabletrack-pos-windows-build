@@ -81,3 +81,43 @@ class DeliveryFee {
         message: asString(pick(json, ['message'])),
       );
 }
+
+class DeliverySettings {
+  const DeliverySettings({
+    required this.feeType,
+    required this.fixedFee,
+    required this.perDistanceRate,
+    required this.unit,
+    this.freeOver,
+    this.tiers = const [],
+  });
+
+  final String feeType;
+  final Money fixedFee;
+  final Money perDistanceRate;
+  final String unit;
+  final Money? freeOver;
+  final List<({num from, num to, Money fee})> tiers;
+
+  // The till has no map position for a typed address, so only a fixed fee can be filled in for the cashier.
+  Money suggestedFee(Money subtotal) {
+    if (freeOver != null && !freeOver!.isZero && subtotal >= freeOver!) return Money.zero;
+    return feeType == 'fixed' ? fixedFee : Money.zero;
+  }
+
+  factory DeliverySettings.fromJson(Map<String, dynamic> json) => DeliverySettings(
+        feeType: asString(json['fee_type']) ?? 'fixed',
+        fixedFee: asMoney(json['fixed_fee']),
+        perDistanceRate: asMoney(json['per_distance_rate']),
+        unit: asString(json['unit']) ?? 'km',
+        freeOver: json['free_delivery_over_amount'] == null ? null : asMoney(json['free_delivery_over_amount']),
+        tiers: [
+          for (final tier in asMapList(json['fee_tiers']))
+            (
+              from: num.tryParse('${tier['min_distance']}') ?? 0,
+              to: num.tryParse('${tier['max_distance']}') ?? 0,
+              fee: asMoney(tier['fee']),
+            ),
+        ],
+      );
+}

@@ -33,6 +33,7 @@ Map<String, dynamic> buildOrderPayload(
       },
     if (state.isDelivery) ...{
       'delivery_address': state.deliveryAddress,
+      'delivery_fee': state.deliveryFee.toApi(),
       if (state.driver != null) 'delivery_executive_id': state.driver!.id,
     },
     if (!state.discount.isZero) ...{
@@ -47,6 +48,7 @@ Map<String, dynamic> buildOrderPayload(
       'subtotal': totals.subtotal.toApi(),
       'service': totals.service.toApi(),
       'tax': totals.tax.toApi(),
+      'delivery_fee': totals.deliveryFee.toApi(),
       'total': totals.total.toApi(),
     },
   };

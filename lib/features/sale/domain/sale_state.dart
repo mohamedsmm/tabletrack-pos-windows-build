@@ -4,6 +4,8 @@ import '../../customers/domain/models.dart';
 import '../../delivery/domain/models.dart';
 import '../../floor/domain/models.dart';
 import '../../orders/domain/models.dart';
+import '../../taxes/domain/models.dart';
+import '../../taxes/domain/order_pricing.dart';
 import '../domain/cart.dart';
 
 class SaleState {
@@ -21,8 +23,8 @@ class SaleState {
     this.deliveryAddress,
     this.driver,
     this.discount = Money.zero,
-    this.servicePercent = 0,
-    this.taxPercent = 0,
+    this.deliveryFee = Money.zero,
+    this.pricing = TaxSettings.none,
     this.loading = false,
     this.submitting = false,
     this.offline = false,
@@ -46,8 +48,8 @@ class SaleState {
   final String? deliveryAddress;
   final DeliveryExecutive? driver;
   final Money discount;
-  final int servicePercent;
-  final int taxPercent;
+  final Money deliveryFee;
+  final TaxSettings pricing;
   final bool loading;
   final bool submitting;
   final bool offline;
@@ -72,18 +74,22 @@ class SaleState {
 
   CartTotals get totals {
     final subtotal = cart.fold(Money.zero, (sum, line) => sum + line.lineTotal);
-    final discountAmount = discount > subtotal ? subtotal : discount;
-    final base = subtotal - discountAmount;
-    final service = base.percent(servicePercent * 100);
-    final tax = (base + service).percent(taxPercent * 100);
+    final fee = isDelivery ? deliveryFee : Money.zero;
+    final price = priceOrder(
+      pricing,
+      subtotal: subtotal,
+      discount: discount,
+      orderType: orderType?.slug ?? '',
+      deliveryFee: fee,
+    );
     return CartTotals(
       subtotal: subtotal,
-      discount: discountAmount,
-      service: service,
-      tax: tax,
-      total: base + service + tax,
-      servicePercent: servicePercent,
-      taxPercent: taxPercent,
+      discount: price.discount,
+      service: price.charges,
+      tax: price.tax,
+      total: price.total,
+      deliveryFee: fee,
+      taxIncluded: pricing.inclusive,
     );
   }
 
@@ -117,8 +123,8 @@ class SaleState {
     DeliveryExecutive? driver,
     bool clearCustomer = false,
     Money? discount,
-    int? servicePercent,
-    int? taxPercent,
+    Money? deliveryFee,
+    TaxSettings? pricing,
     bool? loading,
     bool? submitting,
     bool? offline,
@@ -145,8 +151,8 @@ class SaleState {
         deliveryAddress: clearCustomer ? null : (deliveryAddress ?? this.deliveryAddress),
         driver: clearCustomer ? null : (driver ?? this.driver),
         discount: discount ?? this.discount,
-        servicePercent: servicePercent ?? this.servicePercent,
-        taxPercent: taxPercent ?? this.taxPercent,
+        deliveryFee: clearCustomer ? Money.zero : (deliveryFee ?? this.deliveryFee),
+        pricing: pricing ?? this.pricing,
         loading: loading ?? this.loading,
         submitting: submitting ?? this.submitting,
         offline: offline ?? this.offline,

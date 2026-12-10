@@ -256,7 +256,7 @@ class MainScreen extends ConsumerWidget {
   Future<void> _openDelivery(BuildContext context, WidgetRef ref) async {
     final details = await askDeliveryDetails(context, ref.read(saleProvider));
     if (details == null) return;
-    ref.read(saleProvider.notifier).setDelivery(details.customer, details.address, details.driver);
+    ref.read(saleProvider.notifier).setDelivery(details.customer, details.address, details.driver, details.fee);
   }
 
   Future<void> _openTablePicker(BuildContext context, WidgetRef ref) async {

@@ -120,8 +120,8 @@ class CartTotals {
     required this.service,
     required this.tax,
     required this.total,
-    this.servicePercent = 0,
-    this.taxPercent = 0,
+    this.deliveryFee = Money.zero,
+    this.taxIncluded = false,
   });
 
   final Money subtotal;
@@ -129,8 +129,8 @@ class CartTotals {
   final Money service;
   final Money tax;
   final Money total;
-  final int servicePercent;
-  final int taxPercent;
+  final Money deliveryFee;
+  final bool taxIncluded;
 
   static const zero = CartTotals(
     subtotal: Money.zero,

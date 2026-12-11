@@ -20,7 +20,10 @@ DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 DisableWelcomePage=no
 DisableDirPage=no
-ShowLanguageDialog=yes
+ShowLanguageDialog=no
+LanguageDetectionMethod=none
+UsePreviousLanguage=no
+DisableReadyPage=yes
 OutputDir=..\build\installer
 OutputBaseFilename=iCodetPOS-Setup-{#AppVersion}
 VersionInfoVersion={#AppVersion}
@@ -28,9 +31,9 @@ SetupIconFile=..\assets\icon\app.ico
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2
 SolidCompression=yes
-WizardStyle=modern dark hidebevels includetitlebar
-WizardImageFile=wizard-large-100.bmp,wizard-large-125.bmp,wizard-large-150.bmp
-WizardSmallImageFile=wizard-small-100.bmp,wizard-small-125.bmp,wizard-small-150.bmp
+WizardStyle=modern
+WizardSizePercent=120
+WizardResizable=no
 ArchitecturesInstallIn64BitMode=x64compatible
 ArchitecturesAllowed=x64compatible
 PrivilegesRequired=admin
@@ -67,12 +70,24 @@ arabic.FirewallTask=السماح عبر جدار الحماية — ليتصل �
 arabic.OptionsGroup=الخيارات
 arabic.FirewallStatus=إعداد جدار الحماية…
 arabic.LaunchNow=تشغيل البرنامج الآن
+arabic.StepWelcome=البداية
+arabic.StepTerms=الشروط
+arabic.StepOptions=الخيارات
+arabic.StepInstall=التثبيت
+arabic.StepDone=النهاية
+arabic.SidebarVersion=الإصدار {#AppVersion} · Windows 10 أو أحدث
 english.DesktopTask=Desktop shortcut — to open the program quickly
 english.StartupTask=Start the program with Windows — recommended for the main till
 english.FirewallTask=Allow through the firewall — so this device reaches the branch's other devices on the local network
 english.OptionsGroup=Options
 english.FirewallStatus=Setting up the firewall…
 english.LaunchNow=Run the program now
+english.StepWelcome=Start
+english.StepTerms=Terms
+english.StepOptions=Options
+english.StepInstall=Install
+english.StepDone=Finish
+english.SidebarVersion=Version {#AppVersion} · Windows 10 or later
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopTask}"; GroupDescription: "{cm:OptionsGroup}"
@@ -102,9 +117,134 @@ Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""iCodet POS"
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
-Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""TableTrack POS"""; Flags: runhidden; RunOnceId: "RemoveFirewallRule"
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#AppName}"""; Flags: runhidden; RunOnceId: "RemoveFirewallRule"
 
 [UninstallDelete]
 ; The till keeps its local database in the user profile, not here, so an
 ; uninstall does not wipe queued orders. Nothing extra to delete.
 Type: filesandordirs; Name: "{app}"
+
+[Code]
+// The installer design: a teal side bar naming the five steps, the pages beside it.
+const
+  AccentColor = $008B7E08;
+  AccentDark = $00706607;
+  StepCount = 5;
+
+var
+  StepLabels: array[0..4] of TNewStaticText;
+  StepNames: array[0..4] of String;
+  StepHighlight: TPanel;
+
+function StepOf(PageID: Integer): Integer;
+begin
+  case PageID of
+    wpWelcome: Result := 0;
+    wpLicense: Result := 1;
+    wpInstalling, wpPreparing: Result := 3;
+    wpFinished: Result := 4;
+  else
+    Result := 2;
+  end;
+end;
+
+function SidebarText(Parent: TWinControl; Caption: String; Top, Size: Integer; Bold: Boolean): TNewStaticText;
+begin
+  Result := TNewStaticText.Create(WizardForm);
+  Result.Parent := Parent;
+  Result.AutoSize := False;
+  Result.SetBounds(ScaleX(24), Top, Parent.Width - ScaleX(48), ScaleY(Size * 2 + 6));
+  Result.Caption := Caption;
+  Result.Color := AccentColor;
+  Result.Font.Color := clWhite;
+  Result.Font.Size := Size;
+  if Bold then Result.Font.Style := [fsBold];
+end;
+
+procedure WidenLabel(Control: TControl; Page: TWinControl);
+begin
+  Control.Left := ScaleX(28);
+  Control.Width := Page.Width - ScaleX(56);
+end;
+
+procedure InitializeWizard;
+var
+  Sidebar: TPanel;
+  Width, I: Integer;
+  Version: TNewStaticText;
+begin
+  Width := ScaleX(210);
+  Sidebar := TPanel.Create(WizardForm);
+  Sidebar.Parent := WizardForm;
+  Sidebar.SetBounds(0, 0, Width, WizardForm.ClientHeight);
+  Sidebar.BevelOuter := bvNone;
+  Sidebar.ParentBackground := False;
+  Sidebar.Color := AccentColor;
+
+  SidebarText(Sidebar, '{#AppName}', ScaleY(26), 15, True);
+
+  StepHighlight := TPanel.Create(WizardForm);
+  StepHighlight.Parent := Sidebar;
+  StepHighlight.BevelOuter := bvNone;
+  StepHighlight.ParentBackground := False;
+  StepHighlight.Color := AccentDark;
+  StepHighlight.SetBounds(ScaleX(12), 0, Width - ScaleX(24), ScaleY(36));
+
+  StepNames[0] := CustomMessage('StepWelcome');
+  StepNames[1] := CustomMessage('StepTerms');
+  StepNames[2] := CustomMessage('StepOptions');
+  StepNames[3] := CustomMessage('StepInstall');
+  StepNames[4] := CustomMessage('StepDone');
+  for I := 0 to StepCount - 1 do
+    StepLabels[I] := SidebarText(Sidebar, StepNames[I], ScaleY(84) + I * ScaleY(40), 10, False);
+
+  Version := SidebarText(Sidebar, CustomMessage('SidebarVersion'), WizardForm.ClientHeight - ScaleY(52), 8, False);
+  Version.Height := ScaleY(40);
+  Version.Font.Color := $00E5E0C8;
+
+  WizardForm.OuterNotebook.Left := Width;
+  WizardForm.OuterNotebook.Width := WizardForm.ClientWidth - Width;
+  WizardForm.Bevel.Left := Width;
+  WizardForm.Bevel.Width := WizardForm.ClientWidth - Width;
+
+  WizardForm.WizardBitmapImage.Visible := False;
+  WizardForm.WizardBitmapImage2.Visible := False;
+  WizardForm.WizardSmallBitmapImage.Visible := False;
+
+  WidenLabel(WizardForm.WelcomeLabel1, WizardForm.WelcomePage);
+  WidenLabel(WizardForm.WelcomeLabel2, WizardForm.WelcomePage);
+  WidenLabel(WizardForm.FinishedHeadingLabel, WizardForm.FinishedPage);
+  WidenLabel(WizardForm.FinishedLabel, WizardForm.FinishedPage);
+  WidenLabel(WizardForm.RunList, WizardForm.FinishedPage);
+  WizardForm.WelcomeLabel1.Font.Size := 18;
+  WizardForm.FinishedHeadingLabel.Font.Size := 18;
+  WizardForm.PageNameLabel.Width := WizardForm.MainPanel.Width - WizardForm.PageNameLabel.Left * 2;
+  WizardForm.PageDescriptionLabel.Width := WizardForm.MainPanel.Width - WizardForm.PageDescriptionLabel.Left * 2;
+end;
+
+procedure CurPageChanged(CurPageID: Integer);
+var
+  Current, I: Integer;
+begin
+  Current := StepOf(CurPageID);
+  StepHighlight.Top := StepLabels[Current].Top - ScaleY(8);
+  for I := 0 to StepCount - 1 do
+  begin
+    if I = Current then
+    begin
+      StepLabels[I].Font.Style := [fsBold];
+      StepLabels[I].Color := AccentDark;
+    end else begin
+      StepLabels[I].Font.Style := [];
+      StepLabels[I].Color := AccentColor;
+    end;
+    if I <= Current then
+      StepLabels[I].Font.Color := clWhite
+    else
+      StepLabels[I].Font.Color := $00D5D0B0;
+    if I < Current then
+      StepLabels[I].Caption := #$2713 + '   ' + StepNames[I]
+    else
+      StepLabels[I].Caption := IntToStr(I + 1) + '   ' + StepNames[I];
+  end;
+end;

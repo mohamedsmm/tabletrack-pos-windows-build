@@ -960,21 +960,28 @@ class SideRail extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: _RailButton(
-                        icon: items[i].icon,
-                        label: items[i].label,
-                        active: i == currentIndex,
-                        onTap: () => onSelect(i),
-                      ),
-                    ),
-                ],
-              ),
+            child: LayoutBuilder(
+              // On a 768-high screen the last pages (shift, settings) sat below the fold with no hint to scroll.
+              builder: (context, constraints) {
+                final slot = (constraints.maxHeight / items.length).clamp(34.0, 54.0);
+                return SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: slot - 48 > 0 ? slot - 48 : 0),
+                          child: _RailButton(
+                            icon: items[i].icon,
+                            label: items[i].label,
+                            active: i == currentIndex,
+                            size: slot >= 48 ? 44 : slot - 4,
+                            onTap: () => onSelect(i),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
           if (onThemeToggle != null)
@@ -1019,12 +1026,14 @@ class _RailButton extends StatefulWidget {
     required this.label,
     required this.onTap,
     this.active = false,
+    this.size = 44,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool active;
+  final double size;
 
   @override
   State<_RailButton> createState() => _RailButtonState();
@@ -1052,7 +1061,7 @@ class _RailButtonState extends State<_RailButton> {
             duration: const Duration(milliseconds: 150),
             curve: Curves.ease,
             width: 44,
-            height: 44,
+            height: widget.size,
             margin: const EdgeInsets.symmetric(vertical: 2),
             alignment: Alignment.center,
             decoration: BoxDecoration(

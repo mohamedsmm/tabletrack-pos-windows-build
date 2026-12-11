@@ -204,7 +204,11 @@ class LocalMenu {
             ),
           );
     }
-    await _enqueue('menu_category_reorder', {'order': ids});
+    // الأصناف/الأقسام اللي لسه ما اترفعتش عندها ids سالبة محلية؛ مش بنبعتها
+    // للسيرفر لأنه مش يعرفها، وترتيبها بيتبعت مع حفظها.
+    await _enqueue('menu_category_reorder', {
+      'order': ids.where((id) => id > 0).toList(),
+    });
     return ids.length;
   }
 
@@ -382,7 +386,9 @@ class LocalMenu {
         MenuItemRowsCompanion(sortOrder: Value(i), updatedAt: Value(DateTime.now())),
       );
     }
-    await _enqueue('menu_item_reorder', {'order': ids});
+    await _enqueue('menu_item_reorder', {
+      'order': ids.where((id) => id > 0).toList(),
+    });
     return ids.length;
   }
 

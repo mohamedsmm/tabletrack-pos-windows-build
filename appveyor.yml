@@ -39,7 +39,7 @@ after_build:
   - 7z a tabletrack_pos_windows_%APPVEYOR_BUILD_NUMBER%.zip "%APPVEYOR_BUILD_FOLDER%\build\windows\x64\runner\Release\*"
 
 artifacts:
-  - path: build\installer\TableTrackPOS-Setup-*.exe
+  - path: build\installer\iCodetPOS-Setup-*.exe
     name: tabletrack_pos_setup
   - path: tabletrack_pos_windows_*.zip
     name: tabletrack_pos_windows

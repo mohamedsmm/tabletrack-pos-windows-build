@@ -7,7 +7,7 @@ import '../../../core/db/kv_cache.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 
-const _backupType = XTypeGroup(label: 'TableTrack POS', extensions: ['sqlite']);
+const _backupType = XTypeGroup(label: 'iCodet POS', extensions: ['sqlite']);
 
 class DatabaseBackupCard extends ConsumerStatefulWidget {
   const DatabaseBackupCard({super.key});
@@ -26,7 +26,7 @@ class _DatabaseBackupCardState extends ConsumerState<DatabaseBackupCard> {
     final now = DateTime.now();
     String two(int value) => value.toString().padLeft(2, '0');
     final location = await getSaveLocation(
-      suggestedName: 'tabletrack-pos-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.sqlite',
+      suggestedName: 'icodet-pos-${now.year}${two(now.month)}${two(now.day)}-${two(now.hour)}${two(now.minute)}.sqlite',
       acceptedTypeGroups: const [_backupType],
     );
     if (location == null) return;

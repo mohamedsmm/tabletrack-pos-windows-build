@@ -89,13 +89,13 @@ BEGIN
     BEGIN
         BLOCK "040904e4"
         BEGIN
-            VALUE "CompanyName", "eg.tabletrack" "\0"
-            VALUE "FileDescription", "tabletrack_pos" "\0"
+            VALUE "CompanyName", "iCodet" "\0"
+            VALUE "FileDescription", "iCodet POS" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "tabletrack_pos" "\0"
-            VALUE "LegalCopyright", "Copyright (C) 2026 eg.tabletrack. All rights reserved." "\0"
+            VALUE "LegalCopyright", "Copyright (C) 2026 iCodet. All rights reserved." "\0"
             VALUE "OriginalFilename", "tabletrack_pos.exe" "\0"
-            VALUE "ProductName", "tabletrack_pos" "\0"
+            VALUE "ProductName", "iCodet POS" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END

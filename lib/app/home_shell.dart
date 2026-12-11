@@ -109,6 +109,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     if (session.can('Show Delivery Executive')) ref.read(deliveryOrdersProvider);
   }
 
+  // Pages opened from a shortcut keep their rail item lit, so the cashier still sees where they are.
+  PosPage _railPage(PosPage page) => switch (page) {
+        PosPage.platformLinks => PosPage.platformOrders,
+        PosPage.staff || PosPage.license || PosPage.menu || PosPage.taxes || PosPage.payments || PosPage.lan =>
+          PosPage.settings,
+        _ => page,
+      };
+
   // The page keeps showing what it has while the new answer loads behind it.
   void _refresh(PosPage page) {
     switch (page) {
@@ -269,7 +277,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   items: [
                     for (final item in rail) (icon: item.$2, label: item.$3),
                   ],
-                  currentIndex: rail.indexWhere((item) => item.$1 == _page),
+                  currentIndex: rail.indexWhere((item) => item.$1 == _railPage(_page)),
                   onSelect: (index) {
                     setState(() => _page = rail[index].$1);
                     _refresh(_page);
@@ -294,22 +302,21 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                           children: [
                             Positioned.fill(
                               child: AnimatedSwitcher(
-                                duration: const Duration(milliseconds: 220),
+                                // Short enough that a cashier switching pages never waits on the animation.
+                                duration: const Duration(milliseconds: 120),
                                 switchInCurve: Curves.easeOutCubic,
                                 switchOutCurve: Curves.easeInCubic,
                                 // Pages fill the slot, as they did before the switcher wrapped them.
                                 layoutBuilder: (current, previous) => Stack(
                                   fit: StackFit.expand,
-                                  children: [...previous, ?current],
+                                  // The page on its way out takes no touches, so a quick second tap lands on the new one.
+                                  children: [
+                                    for (final page in previous) IgnorePointer(child: page),
+                                    ?current,
+                                  ],
                                 ),
-                                transitionBuilder: (child, animation) => FadeTransition(
-                                  opacity: animation,
-                                  child: SlideTransition(
-                                    position: Tween(begin: const Offset(0, 0.015), end: Offset.zero)
-                                        .animate(animation),
-                                    child: child,
-                                  ),
-                                ),
+                                transitionBuilder: (child, animation) =>
+                                    FadeTransition(opacity: animation, child: child),
                                 child: KeyedSubtree(key: ValueKey(_page), child: _pageWidget(_page)),
                               ),
                             ),

@@ -1,13 +1,13 @@
-; Inno Setup script for the TableTrack POS till app, laid out as the installer design:
+; Inno Setup script for the iCodet POS till app, laid out as the installer design:
 ; welcome and language, terms, place and options, installing, done.
 ; Build the app first:  flutter build windows --release
 ; Then compile:         iscc installer\tabletrack_pos.iss
 
-#define AppName "TableTrack POS"
+#define AppName "iCodet POS"
 #ifndef AppVersion
   #define AppVersion "1.0.0"
 #endif
-#define AppPublisher "TableTrack"
+#define AppPublisher "iCodet"
 #define AppExeName "tabletrack_pos.exe"
 
 [Setup]
@@ -22,7 +22,7 @@ DisableWelcomePage=no
 DisableDirPage=no
 ShowLanguageDialog=yes
 OutputDir=..\build\installer
-OutputBaseFilename=TableTrackPOS-Setup-{#AppVersion}
+OutputBaseFilename=iCodetPOS-Setup-{#AppVersion}
 VersionInfoVersion={#AppVersion}
 SetupIconFile=..\assets\icon\app.ico
 UninstallDisplayIcon={app}\{#AppExeName}
@@ -85,6 +85,12 @@ Name: "firewall"; Description: "{cm:FirewallTask}"; GroupDescription: "{cm:Optio
 ; runs it without installing the redistributable.
 Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
+[InstallDelete]
+; Shortcuts from before the iCodet rename, so an update leaves one icon, not two.
+Type: files; Name: "{group}\TableTrack POS.lnk"
+Type: files; Name: "{autodesktop}\TableTrack POS.lnk"
+Type: files; Name: "{autostartup}\TableTrack POS.lnk"
+
 [Icons]
 Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExeName}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: desktopicon
@@ -92,7 +98,7 @@ Name: "{autostartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: startu
 
 [Run]
 ; Branch tills reach the main till on these ports; without the rule Windows blocks them.
-Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""TableTrack POS"" dir=in action=allow program=""{app}\{#AppExeName}"" enable=yes"; StatusMsg: "{cm:FirewallStatus}"; Flags: runhidden; Tasks: firewall
+Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""iCodet POS"" dir=in action=allow program=""{app}\{#AppExeName}"" enable=yes"; StatusMsg: "{cm:FirewallStatus}"; Flags: runhidden; Tasks: firewall
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]

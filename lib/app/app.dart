@@ -22,7 +22,7 @@ class PosApp extends ConsumerWidget {
     final palette = session.themeDark ? Palette.dark : Palette.light;
 
     return MaterialApp(
-      title: 'كاشير المطاعم',
+      title: 'iCodet POS',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(palette),
       locale: const Locale('ar', 'EG'),

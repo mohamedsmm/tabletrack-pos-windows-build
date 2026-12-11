@@ -285,7 +285,7 @@ class FloorView extends StatelessWidget {
   }
 
   Widget _reservationRow(Palette p, Reservation r) {
-    final confirmed = r.status.contains('مؤكد') || r.status.contains('وصل');
+    final confirmed = r.statusLabel == 'مؤكد' || r.statusLabel == 'وصل';
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Container(
@@ -312,7 +312,7 @@ class FloorView extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             StatusPill(
-              label: r.status,
+              label: r.statusLabel,
               tone: confirmed ? PillTone.good : PillTone.neutral,
               fontSize: 10,
             ),

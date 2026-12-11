@@ -35,7 +35,7 @@ Future<void> stageRestore(String path) async {
   final bytes = await source.readAsBytes();
   final header = ascii.decode(bytes.take(15).toList(), allowInvalid: true);
   if (header != 'SQLite format 3' || !_mentions(bytes, 'outbox_entries')) {
-    throw const FormatException('الملف المختار ليس نسخة احتياطية من قاعدة بيانات TableTrack POS.');
+    throw const FormatException('الملف المختار ليس نسخة احتياطية من قاعدة بيانات iCodet POS.');
   }
   final live = await _databaseFile();
   await source.copy('${live.path}.restore');

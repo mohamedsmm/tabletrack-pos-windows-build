@@ -318,6 +318,19 @@ class Tappable extends StatefulWidget {
 class _TappableState extends State<Tappable> {
   bool _down = false;
   bool _hover = false;
+  DateTime _lastTap = DateTime(0);
+
+  void _tap() {
+    final now = DateTime.now();
+    // A second touch within this window is the same press, not a new order line or a second payment.
+    if (now.difference(_lastTap) < const Duration(milliseconds: 350)) return;
+    _lastTap = now;
+    widget.onTap?.call();
+  }
+
+  void _press(bool down) {
+    if (_down != down && mounted) setState(() => _down = down);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -329,24 +342,24 @@ class _TappableState extends State<Tappable> {
       cursor: clickable ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        behavior: HitTestBehavior.opaque,
-        onTapDown: clickable ? (_) => setState(() => _down = true) : null,
-        onTapCancel: clickable ? () => setState(() => _down = false) : null,
-        onTapUp: clickable
-            ? (_) {
-                setState(() => _down = false);
-                widget.onTap?.call();
-              }
-            : null,
-        child: AnimatedScale(
-          scale: _down ? widget.pressedScale : 1,
-          duration: const Duration(milliseconds: 140),
-          curve: Curves.easeOutCubic,
-          child: AnimatedOpacity(
-            opacity: opacity,
-            duration: const Duration(milliseconds: 140),
-            child: widget.child,
+      // Pressed look on first contact: the tap recogniser holds its own down event back about 100 ms on touch screens.
+      child: Listener(
+        onPointerDown: clickable ? (_) => _press(true) : null,
+        onPointerUp: clickable ? (_) => _press(false) : null,
+        onPointerCancel: clickable ? (_) => _press(false) : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: clickable ? _tap : null,
+          onTapCancel: clickable ? () => _press(false) : null,
+          child: AnimatedScale(
+            scale: _down ? widget.pressedScale : 1,
+            duration: const Duration(milliseconds: 90),
+            curve: Curves.easeOutCubic,
+            child: AnimatedOpacity(
+              opacity: opacity,
+              duration: const Duration(milliseconds: 90),
+              child: widget.child,
+            ),
           ),
         ),
       ),

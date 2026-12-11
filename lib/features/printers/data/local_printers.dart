@@ -8,7 +8,6 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/db/database.dart';
 import '../../../core/sync/settings_sync.dart';
 import '../../../core/db/kv_cache.dart';
-import '../../../core/json.dart';
 import '../../../core/printing/receipt.dart';
 import '../domain/models.dart';
 import 'printers_repository.dart';
@@ -26,17 +25,26 @@ class LocalPrinters {
   PrintersRepository get _remote => PrintersRepository(_api, KvCache(_db));
 
   Future<List<BranchPrinter>> printers({bool cached = false}) async {
-    final rows = await (_db.select(_db.printerRows)..where((t) => t.deleted.equals(false))).get();
-    if (rows.isNotEmpty) return [for (final row in rows) _fromRow(row)];
+    final saved = await (_db.select(_db.printerRows)..where((t) => t.deleted.equals(false))).get();
+    // Printing reads the device copy for speed, and only reaches the server when there is none yet.
+    if (cached && saved.isNotEmpty) return [for (final row in saved) _fromRow(row)];
     try {
       final list = await _remote.printers();
-      for (final printer in list) {
-        await _write(printer, pending: false);
-      }
-      return list;
+      final pending = {
+        for (final row in await (_db.select(_db.printerRows)..where((t) => t.pendingSync.equals(true))).get())
+          row.id,
+      };
+      await _db.transaction(() async {
+        await (_db.delete(_db.printerRows)..where((t) => t.pendingSync.equals(false))).go();
+        for (final printer in list.where((printer) => printer.id != null && !pending.contains(printer.id))) {
+          await _write(printer, pending: false);
+        }
+      });
     } on ApiException {
-      return const [];
+      // Offline: the last copy on the device stands.
     }
+    final rows = await (_db.select(_db.printerRows)..where((t) => t.deleted.equals(false))).get();
+    return [for (final row in rows) _fromRow(row)];
   }
 
   BranchPrinter _fromRow(PrinterRow row) => BranchPrinter(

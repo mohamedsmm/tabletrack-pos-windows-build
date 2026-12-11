@@ -45,7 +45,8 @@ class LocalMenu {
   }
 
   Future<List<ItemCategory>> _mergeCategories(List<ItemCategory> base) async {
-    final local = await _db.select(_db.menuCategoryRows).get();
+    // Only unsent edits sit over the server copy; once synced the server is the source again.
+    final local = await (_db.select(_db.menuCategoryRows)..where((t) => t.pendingSync.equals(true))).get();
     if (local.isEmpty) return base;
     final byId = {for (final category in base) category.id: category};
     for (final row in local) {
@@ -65,7 +66,8 @@ class LocalMenu {
   }
 
   Future<List<MenuItem>> _mergeItems(List<MenuItem> base) async {
-    final local = await _db.select(_db.menuItemRows).get();
+    // Only unsent edits sit over the server copy; once synced the server is the source again.
+    final local = await (_db.select(_db.menuItemRows)..where((t) => t.pendingSync.equals(true))).get();
     if (local.isEmpty) return base;
     final byId = {for (final item in base) item.id: item};
     for (final row in local) {

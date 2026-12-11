@@ -21,13 +21,15 @@ class LocalRolesRepository {
   static const _uuid = Uuid();
 
   Future<List<StaffRole>> load() async {
-    final rows = await (_db.select(_db.roleRows)..where((t) => t.deleted.equals(false))).get();
-    if (rows.isEmpty) {
-      try {
-        final remote = await _api.get('/pos/roles');
-        final roles = asMapList(remote).map(StaffRole.fromJson).toList();
-        for (final role in roles) {
-          await _db.into(_db.roleRows).insertOnConflictUpdate(
+    try {
+      final roles = asMapList(await _api.get('/pos/roles')).map(StaffRole.fromJson).toList();
+      final pending = {
+        for (final row in await (_db.select(_db.roleRows)..where((t) => t.pendingSync.equals(true))).get()) row.id,
+      };
+      await _db.transaction(() async {
+        await (_db.delete(_db.roleRows)..where((t) => t.pendingSync.equals(false))).go();
+        for (final role in roles.where((role) => !pending.contains(role.id))) {
+          await _db.into(_db.roleRows).insert(
                 RoleRowsCompanion.insert(
                   id: Value(role.id),
                   name: role.name,
@@ -37,11 +39,11 @@ class LocalRolesRepository {
                 ),
               );
         }
-        return roles;
-      } on ApiException {
-        return const [];
-      }
+      });
+    } on ApiException {
+      // Offline: the last copy on the device stands.
     }
+    final rows = await (_db.select(_db.roleRows)..where((t) => t.deleted.equals(false))).get();
     return [
       for (final row in rows)
         StaffRole(

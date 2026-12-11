@@ -10,8 +10,8 @@ import '../../../core/sync/settings_sync.dart';
 import '../../../core/json.dart';
 import '../domain/models.dart';
 
-/// الصالات والطاولات كإعداد: بتتقرأ من جداول الجهاز، وأول مرة بتتبنى من
-/// /pos/areas و /pos/tables. كل كتابة بتتسجل محليًا وبتتحط في الطابور.
+/// الصالات والطاولات كإعداد: بتتحدّث من /pos/areas و /pos/tables كل تحميل،
+/// والتعديلات اللي لسه ماترفعتش بتفضل فوقها. كل كتابة بتتسجل محليًا وبتتحط في الطابور.
 class LocalFloorSettings {
   LocalFloorSettings(this._db, this._api);
 
@@ -21,61 +21,56 @@ class LocalFloorSettings {
   static const _uuid = Uuid();
 
   Future<List<Area>> loadAreas() async {
-    final rows = await (_db.select(_db.areaRows)..where((t) => t.deleted.equals(false))).get();
-    if (rows.isNotEmpty) {
-      return [for (final row in rows) Area(id: row.id, name: row.name)];
-    }
     try {
       final areas = asMapList(await _api.get('/pos/areas')).map(Area.fromJson).toList();
-      for (final area in areas) {
-        await _db.into(_db.areaRows).insertOnConflictUpdate(
-              AreaRowsCompanion.insert(
-                id: Value(area.id),
-                name: area.name,
-                updatedAt: DateTime.now(),
-              ),
-            );
-      }
-      return areas;
+      final pending = {
+        for (final row in await (_db.select(_db.areaRows)..where((t) => t.pendingSync.equals(true))).get()) row.id,
+      };
+      await _db.transaction(() async {
+        await (_db.delete(_db.areaRows)..where((t) => t.pendingSync.equals(false))).go();
+        for (final area in areas.where((area) => !pending.contains(area.id))) {
+          await _db.into(_db.areaRows).insert(
+                AreaRowsCompanion.insert(id: Value(area.id), name: area.name, updatedAt: DateTime.now()),
+              );
+        }
+      });
     } on ApiException {
-      return const [];
+      // Offline: the last copy on the device stands.
     }
+    final rows = await (_db.select(_db.areaRows)..where((t) => t.deleted.equals(false))).get();
+    return [for (final row in rows) Area(id: row.id, name: row.name)];
   }
 
   Future<List<PosTable>> loadTables() async {
-    final rows = await (_db.select(_db.tableRows)..where((t) => t.deleted.equals(false))).get();
-    if (rows.isNotEmpty) {
-      return [
-        for (final row in rows)
-          PosTable(
-            id: row.id,
-            code: row.code,
-            areaName: null,
-            areaId: row.areaId,
-            seats: row.seats,
-          ),
-      ];
-    }
     try {
       final data = await _api.get('/pos/tables');
       final map = asMap(data);
-      final list = asMapList(map['tables'] ?? map['data'] ?? data);
-      final tables = list.map(PosTable.fromJson).toList();
-      for (final table in tables) {
-        await _db.into(_db.tableRows).insertOnConflictUpdate(
-              TableRowsCompanion.insert(
-                id: Value(table.id),
-                code: table.code,
-                areaId: Value(table.areaId),
-                seats: Value(table.seats),
-                updatedAt: DateTime.now(),
-              ),
-            );
-      }
-      return tables;
+      final tables = asMapList(map['tables'] ?? map['data'] ?? data).map(PosTable.fromJson).toList();
+      final pending = {
+        for (final row in await (_db.select(_db.tableRows)..where((t) => t.pendingSync.equals(true))).get()) row.id,
+      };
+      await _db.transaction(() async {
+        await (_db.delete(_db.tableRows)..where((t) => t.pendingSync.equals(false))).go();
+        for (final table in tables.where((table) => !pending.contains(table.id))) {
+          await _db.into(_db.tableRows).insert(
+                TableRowsCompanion.insert(
+                  id: Value(table.id),
+                  code: table.code,
+                  areaId: Value(table.areaId),
+                  seats: Value(table.seats),
+                  updatedAt: DateTime.now(),
+                ),
+              );
+        }
+      });
     } on ApiException {
-      return const [];
+      // Offline: the last copy on the device stands.
     }
+    final rows = await (_db.select(_db.tableRows)..where((t) => t.deleted.equals(false))).get();
+    return [
+      for (final row in rows)
+        PosTable(id: row.id, code: row.code, areaName: null, areaId: row.areaId, seats: row.seats),
+    ];
   }
 
   Future<int> _nextId(String table) async {

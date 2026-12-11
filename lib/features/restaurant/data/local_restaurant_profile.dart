@@ -22,14 +22,15 @@ class LocalRestaurantProfile {
   /// الاسم كما هو محفوظ على الجهاز، أو من السيرفر أول مرة.
   Future<String> loadName() async {
     final row = await _row();
-    if (row != null) return row.name;
+    // An unsent rename wins until it reaches the server.
+    if (row != null && row.pendingSync) return row.name;
     try {
       final payload = asMap(await _api.get('/pos/restaurant'));
       final name = (payload['name'] ?? payload['restaurant_name'] ?? '').toString();
       await _write(name: name, payload: payload, pending: false);
       return name;
     } on ApiException {
-      return '';
+      return row?.name ?? '';
     }
   }
 
@@ -54,7 +55,7 @@ class LocalRestaurantProfile {
         );
   }
 
-  /// يحفظ الاسم على الجهاز ويضع الـPUT في الطابور بالكائن كامل.
+  /// يحفظ الاسم على الجهاز ويضع الـPUT في الطابور بالاسم بس.
   Future<void> saveName(String name) async {
     var row = await _row();
     var payload = <String, dynamic>{};
@@ -78,7 +79,8 @@ class LocalRestaurantProfile {
           OutboxEntriesCompanion.insert(
             uuid: _uuid.v4(),
             kind: 'restaurant_profile',
-            payload: jsonEncode(payload),
+            // Only the name goes up, so fields changed on the dashboard meanwhile are not overwritten.
+            payload: jsonEncode({'name': name}),
             createdAt: DateTime.now(),
           ),
         );

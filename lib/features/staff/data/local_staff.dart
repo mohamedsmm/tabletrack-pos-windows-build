@@ -7,7 +7,6 @@ import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/database.dart';
 import '../../../core/sync/settings_sync.dart';
-import '../../../core/json.dart';
 import '../domain/models.dart';
 import 'staff_repository.dart';
 
@@ -24,34 +23,37 @@ class LocalStaff {
   StaffRepository get _remote => StaffRepository(_api);
 
   Future<List<StaffMember>> members() async {
-    final rows = await (_db.select(_db.staffRows)..where((t) => t.deleted.equals(false))).get();
-    if (rows.isNotEmpty) {
-      return [
-        for (final row in rows)
-          StaffMember(
-            id: row.id,
-            name: row.name,
-            email: row.email,
-            branchId: row.branchId,
-            role: row.roleName,
-            roleId: row.roleId,
-            phone: row.phone,
-            hasPin: row.hasPin,
-            permissions: row.permissionsJson == null
-                ? const []
-                : [for (final p in (jsonDecode(row.permissionsJson!) as List)) '$p'],
-          ),
-      ];
-    }
     try {
       final list = await _remote.members();
-      for (final member in list) {
-        await _write(member, pending: false);
-      }
-      return list;
+      final pending = {
+        for (final row in await (_db.select(_db.staffRows)..where((t) => t.pendingSync.equals(true))).get()) row.id,
+      };
+      await _db.transaction(() async {
+        await (_db.delete(_db.staffRows)..where((t) => t.pendingSync.equals(false))).go();
+        for (final member in list.where((member) => !pending.contains(member.id))) {
+          await _write(member, pending: false);
+        }
+      });
     } on ApiException {
-      return const [];
+      // Offline: the last copy on the device stands.
     }
+    final rows = await (_db.select(_db.staffRows)..where((t) => t.deleted.equals(false))).get();
+    return [
+      for (final row in rows)
+        StaffMember(
+          id: row.id,
+          name: row.name,
+          email: row.email,
+          branchId: row.branchId,
+          role: row.roleName,
+          roleId: row.roleId,
+          phone: row.phone,
+          hasPin: row.hasPin,
+          permissions: row.permissionsJson == null
+              ? const []
+              : [for (final p in (jsonDecode(row.permissionsJson!) as List)) '$p'],
+        ),
+    ];
   }
 
   Future<void> _write(StaffMember member, {required bool pending, int? forcedId}) async {

@@ -24,14 +24,14 @@ class LocalReceiptSettings {
     final row = await (_db.select(_db.receiptSettingsRows)
           ..where((t) => t.branchId.equals(branchId)))
         .getSingleOrNull();
-    if (row != null) {
+    // An unsent edit on the device wins until it reaches the server.
+    if (row != null && row.pendingSync) {
       return ReceiptOptions(
         showCustomer: row.showCustomer,
         showTable: row.showTable,
         showPayments: row.showPayments,
       );
     }
-    // أول مرة على الجهاز: من السيرفر لو ردّ، وإلا بالافتراضي.
     try {
       final remote = ReceiptOptions.fromJson(
         asMap(await _api.get('/platform/receipt-settings')),
@@ -39,7 +39,12 @@ class LocalReceiptSettings {
       await _write(remote, pending: false);
       return remote;
     } on ApiException {
-      return const ReceiptOptions();
+      if (row == null) return const ReceiptOptions();
+      return ReceiptOptions(
+        showCustomer: row.showCustomer,
+        showTable: row.showTable,
+        showPayments: row.showPayments,
+      );
     }
   }
 

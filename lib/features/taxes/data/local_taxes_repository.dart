@@ -25,18 +25,14 @@ class LocalTaxesRepository {
   static const _uuid = Uuid();
 
   Future<TaxSettings> load() async {
-    final settings = await _db.select(_db.taxSettingsRows).getSingleOrNull();
-    final taxes = await (_db.select(_db.taxRows)..where((t) => t.deleted.equals(false))).get();
-    if (settings == null) {
-      // أول مرة على الجهاز: بنبدأ من السيرفر لو ردّ، وإلا بندخل فارغ.
-      try {
-        final remote = await _remote.settings();
-        await _seed(remote);
-        return remote;
-      } on ApiException {
-        return TaxSettings.none;
-      }
+    try {
+      await _seed(await _remote.settings());
+    } on ApiException {
+      // Offline: the last copy on the device stands.
     }
+    final settings = await _db.select(_db.taxSettingsRows).getSingleOrNull();
+    if (settings == null) return TaxSettings.none;
+    final taxes = await (_db.select(_db.taxRows)..where((t) => t.deleted.equals(false))).get();
     return TaxSettings(
       mode: settings.mode,
       inclusive: settings.inclusive,
@@ -57,7 +53,29 @@ class LocalTaxesRepository {
     }
   }
 
+  // Unsent edits on the device are kept; everything else is replaced by the server copy.
   Future<void> _seed(TaxSettings remote) async {
+    final settings = await _db.select(_db.taxSettingsRows).getSingleOrNull();
+    final pending = {
+      for (final row in await (_db.select(_db.taxRows)..where((t) => t.pendingSync.equals(true))).get()) row.id,
+    };
+    await _db.transaction(() async {
+      if (settings?.pendingSync != true) await _writeSettings(remote);
+      await (_db.delete(_db.taxRows)..where((t) => t.pendingSync.equals(false))).go();
+      for (final tax in remote.taxes.where((tax) => !pending.contains(tax.id))) {
+        await _db.into(_db.taxRows).insert(
+              TaxRowsCompanion.insert(
+                id: Value(tax.id),
+                name: tax.name,
+                percent: tax.percent.toDouble(),
+                updatedAt: DateTime.now(),
+              ),
+            );
+      }
+    });
+  }
+
+  Future<void> _writeSettings(TaxSettings remote) async {
     await _db.into(_db.taxSettingsRows).insertOnConflictUpdate(
           TaxSettingsRowsCompanion.insert(
             branchId: Value(branchId),
@@ -68,16 +86,6 @@ class LocalTaxesRepository {
             updatedAt: DateTime.now(),
           ),
         );
-    for (final tax in remote.taxes) {
-      await _db.into(_db.taxRows).insertOnConflictUpdate(
-            TaxRowsCompanion.insert(
-              id: Value(tax.id),
-              name: tax.name,
-              percent: tax.percent.toDouble(),
-              updatedAt: DateTime.now(),
-            ),
-          );
-    }
   }
 
   Map<String, dynamic> _chargeJson(ServiceCharge charge) => {

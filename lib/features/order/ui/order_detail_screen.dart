@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/db/kv_cache.dart';
 import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/money.dart';
@@ -35,8 +36,10 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   PaymentOutcome? _outcome;
   bool _queued = false;
 
-  OrdersRepository get _repo =>
-      OrdersRepository(ref.read(servicesProvider).api);
+  OrdersRepository get _repo {
+    final services = ref.read(servicesProvider);
+    return OrdersRepository(services.api, KvCache(services.db), services.sync);
+  }
 
   @override
   void initState() {
@@ -110,12 +113,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       _note = null;
     });
     try {
-      await _repo.updateServiceStatus(order.id, action);
-      await _load();
+      final queued = await _repo.updateServiceStatus(order.id, action);
+      if (!queued) await _load();
       if (mounted) {
         setState(() {
           _busy = false;
-          _note = 'تم تحديث حالة الطلب.';
+          _note = queued ? 'لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.' : 'تم تحديث حالة الطلب.';
           _noteIsError = false;
         });
       }
@@ -153,12 +156,12 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
       _note = null;
     });
     try {
-      await _repo.cancel(order.id, reason: reason);
-      await _load();
+      final queued = await _repo.cancel(order.id, reason: reason);
+      if (!queued) await _load();
       if (!mounted) return;
       setState(() {
         _busy = false;
-        _note = 'تم إلغاء الطلب.';
+        _note = queued ? 'لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.' : 'تم إلغاء الطلب.';
         _noteIsError = false;
       });
     } catch (error) {

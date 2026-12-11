@@ -38,7 +38,9 @@ class KitchenScreen extends ConsumerWidget {
             : 'in_kitchen';
     final services = ref.read(servicesProvider);
     try {
-      await KitchenRepository(services.api).setStatus(ticket.id, next);
+      if (await KitchenRepository(services.api, null, services.sync).setStatus(ticket.id, next)) {
+        ref.read(noticeProvider.notifier).show('لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.');
+      }
     } on ApiException catch (error) {
       ref.read(noticeProvider.notifier).show(cashierMessage(error), isError: true);
     }

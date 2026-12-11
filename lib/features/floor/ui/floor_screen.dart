@@ -109,8 +109,10 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
     );
   }
 
-  OrdersRepository get _orders =>
-      OrdersRepository(ref.read(servicesProvider).api);
+  OrdersRepository get _orders {
+    final services = ref.read(servicesProvider);
+    return OrdersRepository(services.api, null, services.sync);
+  }
 
   void _notice(String message, {bool error = false}) => ref
       .read(noticeProvider.notifier)
@@ -173,10 +175,10 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
       builder: (_) => TablePicker(tables: _tables),
     );
     if (picked == null) return;
-    await _orders.moveTable(order.id, picked.id);
+    final queued = await _orders.moveTable(order.id, picked.id);
     if (!mounted) return;
     setState(() => _selectedId = picked.id);
-    _notice('تم نقل الطلب #${order.orderNumber} إلى طاولة ${picked.label}.');
+    _notice(queued ? 'لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.' : 'تم نقل الطلب #${order.orderNumber} إلى طاولة ${picked.label}.');
   }
 
   void _merge(PosTable table) {
@@ -205,7 +207,7 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
   }
 
   void _acknowledge(PosOrder online) => _guard(() async {
-        await _orders.updateServiceStatus(online.id, 'confirmed');
-        if (mounted) _notice('تم تأكيد الطلب #${online.orderNumber}.');
+        final queued = await _orders.updateServiceStatus(online.id, 'confirmed');
+        if (mounted) _notice(queued ? 'لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.' : 'تم تأكيد الطلب #${online.orderNumber}.');
       });
 }

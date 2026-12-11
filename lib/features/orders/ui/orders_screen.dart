@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/db/kv_cache.dart';
 import '../../../app/providers.dart';
 import '../../kitchen/domain/models.dart';
 import '../controllers/providers.dart';
@@ -27,7 +28,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   List<Kot> _kots = const [];
   bool _loadingDetail = false;
 
-  OrdersRepository get _repo => OrdersRepository(ref.read(servicesProvider).api);
+  OrdersRepository get _repo {
+    final services = ref.read(servicesProvider);
+    return OrdersRepository(services.api, KvCache(services.db), services.sync);
+  }
 
   Future<void> _select(PosOrder order) async {
     setState(() {
@@ -55,11 +59,11 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final reason = await askCancelReason(context, order);
     if (reason == null || !mounted) return;
     try {
-      await _repo.cancel(order.id, reason: reason);
+      final queued = await _repo.cancel(order.id, reason: reason);
       ref.invalidate(ordersProvider);
-      await _select(order);
+      if (!queued) await _select(order);
       if (mounted) {
-        ref.read(noticeProvider.notifier).show('تم إلغاء الطلب.');
+        ref.read(noticeProvider.notifier).show(queued ? 'لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.' : 'تم إلغاء الطلب.');
       }
     } catch (error) {
       if (mounted) {
@@ -81,9 +85,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
 
   Future<void> _setStatus(PosOrder order, String status) async {
     try {
-      await _repo.updateServiceStatus(order.id, status);
+      final queued = await _repo.updateServiceStatus(order.id, status);
       if (mounted) {
-        ref.read(noticeProvider.notifier).show('تم تحديث حالة الطلب.');
+        ref.read(noticeProvider.notifier).show(queued ? 'لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.' : 'تم تحديث حالة الطلب.');
       }
     } catch (error) {
       // A 422 here is the server refusing a move it does not allow (for

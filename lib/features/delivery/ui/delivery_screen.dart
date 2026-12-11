@@ -58,15 +58,17 @@ class DeliveryScreen extends ConsumerWidget {
     );
     if (courier == null) return;
     await _send(ref, (repo) async {
-      await repo.assign(order.id, executiveId: courier.id);
-      await repo.setStatus(order.id, 'out_for_delivery');
+      final queued = await repo.assign(order.id, executiveId: courier.id);
+      return await repo.setStatus(order.id, 'out_for_delivery') || queued;
     });
   }
 
-  Future<void> _send(WidgetRef ref, Future<void> Function(DeliveryRepository repo) call) async {
+  Future<void> _send(WidgetRef ref, Future<bool> Function(DeliveryRepository repo) call) async {
     final services = ref.read(servicesProvider);
     try {
-      await call(DeliveryRepository(services.api));
+      if (await call(DeliveryRepository(services.api, null, services.sync))) {
+        ref.read(noticeProvider.notifier).show('لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.');
+      }
     } on ApiException catch (error) {
       ref.read(noticeProvider.notifier).show(cashierMessage(error), isError: true);
     }

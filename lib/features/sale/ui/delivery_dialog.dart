@@ -92,7 +92,12 @@ class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
       _error = null;
     });
     try {
-      final data = await ref.read(servicesProvider).api.get('/pos/customers', query: {'search': phone});
+      final services = ref.read(servicesProvider);
+      // Offline the phone is matched against the customer list the till last saw.
+      final data = await services.api.get('/pos/customers', query: {'search': phone}).catchError(
+            (Object error) async => await KvCache(services.db).read('customers:') ?? (throw error),
+            test: (error) => error is ApiException && error.isOffline,
+          );
       final found = asMapList(data).map(Customer.fromJson).where((customer) => customer.phone.endsWith(phone) || phone.endsWith(customer.phone));
       if (!mounted) return;
       if (found.isEmpty) {

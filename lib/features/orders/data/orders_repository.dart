@@ -5,6 +5,7 @@ import '../../../core/db/kv_cache.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../core/json.dart';
+import '../../../core/sync/sync_service.dart';
 import '../../kitchen/domain/models.dart';
 import '../domain/models.dart';
 
@@ -18,10 +19,19 @@ class OrderPage {
 }
 
 class OrdersRepository {
-  OrdersRepository(this._api, [this._cache]);
+  OrdersRepository(this._api, [this._cache, this._sync]);
 
   final ApiClient _api;
   final KvCache? _cache;
+  final SyncService? _sync;
+
+  // With the sync service a dropped line queues the change instead of losing it; true when queued.
+  Future<bool> _write(String method, String path, Map<String, dynamic> body, String label) async {
+    final sync = _sync;
+    if (sync != null) return sync.sendOrQueue(method, path, body: body, label: label);
+    await (method == 'PUT' ? _api.put(path, body: body) : _api.post(path, body: body));
+    return false;
+  }
 
   // With a cache the screen opens on the last answer for the same filter.
   Future<dynamic> _get(String path, Map<String, dynamic> query, {bool raw = false}) {
@@ -103,11 +113,11 @@ class OrdersRepository {
   }
 
   Future<PosOrder> get(int id) async =>
-      PosOrder.fromJson(asMap(await _api.get('/pos/orders/$id')));
+      PosOrder.fromJson(asMap(await _get('/pos/orders/$id', const {})));
 
   /// The kitchen tickets of one order, for the detail panel.
   Future<List<Kot>> kots(int id) async {
-    final data = await _api.get('/pos/orders/$id/kots');
+    final data = await _get('/pos/orders/$id/kots', const {});
     final rows = data is Map && data['data'] is List
         ? data['data'] as List
         : data;
@@ -116,24 +126,21 @@ class OrdersRepository {
 
   /// Moves the service axis. The value must be one of `service_allowed_next`
   /// verbatim; the server answers 422 with its own allowed list when it is not.
-  Future<void> updateServiceStatus(int id, String serviceStatus) => _api.post(
-    '/pos/orders/$id/status',
-    body: {'service_status': serviceStatus},
-  );
+  Future<bool> updateServiceStatus(int id, String serviceStatus) =>
+      _write('POST', '/pos/orders/$id/status', {'service_status': serviceStatus}, 'تغيير حالة الطلب رقم $id');
 
   @Deprecated('Send the service axis by name: updateServiceStatus')
-  Future<void> updateStatus(int id, String status) =>
+  Future<bool> updateStatus(int id, String status) =>
       updateServiceStatus(id, status);
 
   /// Cancels through the cancel route only. A status write carrying `cancel`
   /// deletes the order, so this path is the single way to cancel.
-  Future<void> cancel(int id, {String? reason}) => _api.post(
-    '/pos/orders/$id/cancel',
-    body: {
-      if (reason != null && reason.trim().isNotEmpty)
-        'cancel_reason_text': reason.trim(),
-    },
-  );
+  Future<bool> cancel(int id, {String? reason}) => _write(
+        'POST',
+        '/pos/orders/$id/cancel',
+        {if (reason != null && reason.trim().isNotEmpty) 'cancel_reason_text': reason.trim()},
+        'إلغاء الطلب رقم $id',
+      );
 
   /// Sends a kitchen ticket. The uuid makes a retry idempotent: the server
   /// answers 201 the first time and 200 with the same ticket after that.
@@ -193,8 +200,8 @@ class OrdersRepository {
         'actions': ['bill'],
       });
 
-  Future<void> moveTable(int id, int tableId) =>
-      _api.put('/pos/orders/$id', body: {'table_id': tableId});
+  Future<bool> moveTable(int id, int tableId) =>
+      _write('PUT', '/pos/orders/$id', {'table_id': tableId}, 'نقل الطلب رقم $id لطاولة أخرى');
 
   /// The target keeps its number; the others are closed into it.
   Future<void> merge(List<int> ids, {required int targetId}) => _api.post(

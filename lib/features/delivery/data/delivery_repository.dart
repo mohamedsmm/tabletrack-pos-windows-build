@@ -1,14 +1,24 @@
 import '../../../core/api/api_client.dart';
 import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
+import '../../../core/sync/sync_service.dart';
 import '../../orders/domain/models.dart';
 import '../domain/models.dart';
 
 class DeliveryRepository {
-  DeliveryRepository(this._api, [this._cache]);
+  DeliveryRepository(this._api, [this._cache, this._sync]);
 
   final ApiClient _api;
   final KvCache? _cache;
+  final SyncService? _sync;
+
+  // With the sync service a dropped line queues the change; true when queued.
+  Future<bool> _write(String path, Map<String, dynamic> body, String label) async {
+    final sync = _sync;
+    if (sync != null) return sync.sendOrQueue('PUT', path, body: body, label: label);
+    await _api.put(path, body: body);
+    return false;
+  }
 
   Future<dynamic> _cached(String key, Future<dynamic> Function() load) =>
       _cache?.fetch(key, load) ?? load();
@@ -41,16 +51,15 @@ class DeliveryRepository {
     return asMapList(rows).map(PosOrder.fromJson).toList();
   }
 
-  Future<void> assign(int orderId, {int? executiveId, int? platformId}) => _api.put(
+  Future<bool> assign(int orderId, {int? executiveId, int? platformId}) => _write(
         '/pos/orders/$orderId/assign-delivery',
-        body: {
+        {
           if (executiveId != null) 'delivery_executive_id': executiveId,
           if (platformId != null) 'delivery_app_id': platformId,
         },
+        'تعيين طيار للطلب رقم $orderId',
       );
 
-  Future<void> setStatus(int orderId, String status) => _api.put(
-        '/pos/orders/$orderId/delivery-status',
-        body: {'status': status},
-      );
+  Future<bool> setStatus(int orderId, String status) =>
+      _write('/pos/orders/$orderId/delivery-status', {'status': status}, 'حالة توصيل الطلب رقم $orderId');
 }

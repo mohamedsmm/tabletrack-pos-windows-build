@@ -3,6 +3,7 @@ import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
@@ -27,9 +28,11 @@ final customersSearchProvider =
 final customersProvider = FutureProvider<List<Customer>>((ref) async {
   final search = ref.watch(customersSearchProvider);
   final services = ref.read(servicesProvider);
-  final data = await services.api.get('/pos/customers', query: {
-    if (search.query.length >= 2) 'search': search.query,
-  });
+  final query = search.query.length >= 2 ? search.query : '';
+  final data = await KvCache(services.db).fetch(
+    'customers:$query',
+    () => services.api.get('/pos/customers', query: {if (query.isNotEmpty) 'search': query}),
+  );
   return asMapList(data).map(Customer.fromJson).toList();
 });
 

@@ -110,6 +110,7 @@ class SyncService {
         'kot' => 'تذكرة مطبخ',
         'shift_open' => 'فتح وردية',
         'shift_close' => 'إغلاق وردية',
+        'order_action' => 'تعديل طلب',
         _ => 'حركة درج',
       };
 
@@ -148,6 +149,7 @@ class SyncService {
     return switch (entry.kind) {
       'payment' => 'دفعة ${payload['amount']} ج.م (${payload['method']}) للطلب رقم $orderId على السيرفر',
       'kot' => 'تذكرة مطبخ للطلب رقم $orderId على السيرفر',
+      'order_action' => '${payload['label']}',
       _ => _kindLabel(entry.kind),
     };
   }
@@ -270,6 +272,34 @@ class SyncService {
         );
     _controller.add(null);
   }
+
+  /// An order action that must not be lost to a dropped line: sent now when the
+  /// server answers, kept in the queue when it does not. True when it was queued.
+  Future<bool> sendOrQueue(
+    String method,
+    String path, {
+    Map<String, dynamic> body = const {},
+    required String label,
+  }) async {
+    try {
+      await _call(method, path, body);
+      return false;
+    } on ApiException catch (error) {
+      if (!error.isOffline || kIsWeb) rethrow;
+      await queueOutbox(
+        kind: 'order_action',
+        uuid: const Uuid().v4(),
+        payload: {'method': method, 'path': path, 'body': body, 'label': label},
+      );
+      return true;
+    }
+  }
+
+  Future<dynamic> _call(String method, String path, Map<String, dynamic> body) => switch (method) {
+        'PUT' => _api.put(path, body: body),
+        'DELETE' => _api.delete(path),
+        _ => _api.post(path, body: body),
+      };
 
   Future<String?> refusedPaymentUuid(int orderId) async {
     if (kIsWeb) return null;
@@ -603,6 +633,9 @@ class SyncService {
   /// Settings rows have their own verbs; everything else is a POST to the
   /// order path, which is what the queue was built for.
   Future<dynamic> _push(OutboxEntry entry, Map<String, dynamic> payload) async {
+    if (entry.kind == 'order_action') {
+      return _call('${payload['method']}', '${payload['path']}', asMap(payload['body']));
+    }
     if (!SettingsSync.kinds.contains(entry.kind)) {
       return _api.post(
         _pathFor(entry.kind, payload),

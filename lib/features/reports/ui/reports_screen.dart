@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/db/kv_cache.dart';
 import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
@@ -34,7 +35,7 @@ final reportShiftProvider = NotifierProvider<ReportShiftController, int?>(Report
 final salesReportProvider = FutureProvider<SalesReport>((ref) async {
   final period = ref.watch(reportPeriodProvider);
   final services = ref.read(servicesProvider);
-  final report = await ReportsRepository(services.api).sales(
+  final report = await ReportsRepository(services.api, KvCache(services.db)).sales(
     period: period.value,
     operationalShiftId: ref.watch(reportShiftProvider),
   );

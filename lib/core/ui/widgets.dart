@@ -136,7 +136,7 @@ class PrimaryButton extends StatelessWidget {
               Icon(
                 icon,
                 size: 20,
-                color: foreground ?? const Color(0xFF0A0A0B),
+                color: foreground ?? Palette.onAccent,
               ),
               const SizedBox(width: 10),
             ],
@@ -149,7 +149,7 @@ class PrimaryButton extends StatelessWidget {
                   maxLines: 1,
                   style: T.button.copyWith(
                     fontSize: fontSize,
-                    color: foreground ?? const Color(0xFF0A0A0B),
+                    color: foreground ?? Palette.onAccent,
                   ),
                 ),
               ),
@@ -159,7 +159,7 @@ class PrimaryButton extends StatelessWidget {
               Icon(
                 iconTrailing,
                 size: 20,
-                color: foreground ?? const Color(0xFF0A0A0B),
+                color: foreground ?? Palette.onAccent,
               ),
             ],
           ],
@@ -214,7 +214,7 @@ class SoftButton extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: active ? const Color(0xFF0A0A0B) : (foreground ?? p.t2),
+                color: active ? Palette.onAccent : (foreground ?? p.t2),
               ),
               const SizedBox(width: 8),
             ],
@@ -228,7 +228,7 @@ class SoftButton extends StatelessWidget {
                   style: T.label.copyWith(
                     fontSize: fontSize,
                     color: active
-                        ? const Color(0xFF0A0A0B)
+                        ? Palette.onAccent
                         : (foreground ?? p.t2),
                   ),
                 ),
@@ -899,7 +899,7 @@ class PosSwitch extends StatelessWidget {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: value ? const Color(0xFF0A0A0B) : p.panel,
+              color: value ? Palette.onAccent : p.panel,
               borderRadius: BorderRadius.circular(R.pill),
             ),
           ),
@@ -955,7 +955,7 @@ class SideRail extends StatelessWidget {
             child: const Icon(
               Icons.storefront_outlined,
               size: 24,
-              color: Color(0xFF0A0A0B),
+              color: Palette.onAccent,
             ),
           ),
           const SizedBox(height: 18),
@@ -1113,7 +1113,7 @@ class StepTrail extends StatelessWidget {
                   '${i + 1}',
                   style: T.tiny.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: i == current ? const Color(0xFF0A0A0B) : p.t3,
+                    color: i == current ? Palette.onAccent : p.t3,
                   ),
                 ),
               ),

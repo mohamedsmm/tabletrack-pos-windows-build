@@ -238,7 +238,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
               height: 52,
               fontSize: 14,
               color: Palette.accent,
-              foreground: const Color(0xFF0A0A0B),
+              foreground: Palette.onAccent,
               onTap: !_valid || widget.busy
                   ? null
                   : () => widget.onConfirm?.call(_entered, _method),
@@ -249,7 +249,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
               height: 52,
               fontSize: 14,
               color: Palette.accent,
-              foreground: const Color(0xFF0A0A0B),
+              foreground: Palette.onAccent,
               onTap: widget.onClose,
             ),
         ],

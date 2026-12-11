@@ -1017,7 +1017,7 @@ class _ShiftInstrumentViewState extends State<ShiftInstrumentView>
                         ? 'اختر سبب الفرق'
                         : 'إغلاق الوردية وطباعة التقرير'),
               style: T.label.copyWith(
-                color: canClose ? const Color(0xFF0A0A0B) : p.t4,
+                color: canClose ? Palette.onAccent : p.t4,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -1095,7 +1095,7 @@ class _ShiftInstrumentViewState extends State<ShiftInstrumentView>
             child: Text(
               'إغلاق الوردية',
               style: T.small.copyWith(
-                color: const Color(0xFF0A0A0B),
+                color: Palette.onAccent,
                 fontWeight: FontWeight.w700,
               ),
             ),

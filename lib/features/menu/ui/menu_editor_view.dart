@@ -640,7 +640,7 @@ class _ItemPanelState extends State<_ItemPanel> {
                   height: 48,
                   fontSize: 13.5,
                   color: Palette.accent,
-                  foreground: const Color(0xFF0A0A0B),
+                  foreground: Palette.onAccent,
                   onTap: widget.saving || !draft.canSave ? null : widget.onSave,
                 ),
               ),

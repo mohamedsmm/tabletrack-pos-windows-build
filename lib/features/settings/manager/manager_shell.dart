@@ -258,7 +258,7 @@ class _TreeRow extends StatelessWidget {
                 child: Icon(
                   section.icon,
                   size: 17,
-                  color: active ? const Color(0xFF0A0A0B) : p.t4,
+                  color: active ? Palette.onAccent : p.t4,
                 ),
               ),
               const SizedBox(width: 10),

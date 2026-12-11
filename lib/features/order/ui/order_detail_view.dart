@@ -227,7 +227,7 @@ class OrderDetailView extends StatelessWidget {
               height: 50,
               fontSize: 14,
               color: Palette.accent,
-              foreground: const Color(0xFF0A0A0B),
+              foreground: Palette.onAccent,
               onTap: busy ? null : () => onServiceAction?.call(primary),
             ),
           if (rest.isNotEmpty) ...[

@@ -161,7 +161,7 @@ class _ActivateViewState extends State<ActivateView> {
                           width: 46,
                           height: 46,
                           decoration: BoxDecoration(
-                            color: const Color(0xFF0A0A0B),
+                            color: Palette.onAccent,
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
@@ -173,7 +173,7 @@ class _ActivateViewState extends State<ActivateView> {
                       style: T.h1.copyWith(
                         fontSize: 40,
                         height: 1.25,
-                        color: const Color(0xFF0A0A0B),
+                        color: Palette.onAccent,
                       ),
                     ),
                     const SizedBox(height: 26),
@@ -199,7 +199,7 @@ class _ActivateViewState extends State<ActivateView> {
                               child: Text(
                                 line,
                                 style: T.body.copyWith(
-                                  color: const Color(0xFF0A0A0B),
+                                  color: Palette.onAccent,
                                   fontSize: 14.5,
                                 ),
                               ),

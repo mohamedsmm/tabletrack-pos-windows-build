@@ -131,7 +131,7 @@ class PackagesHeroView extends StatelessWidget {
             child: const Icon(
               Icons.diamond_outlined,
               size: 20,
-              color: Color(0xFF0A0A0B),
+              color: Palette.onAccent,
             ),
           ),
           const SizedBox(width: 12),
@@ -337,7 +337,7 @@ class PackagesHeroView extends StatelessWidget {
       height: 44,
       fontSize: 14,
       color: Palette.accent,
-      foreground: const Color(0xFF0A0A0B),
+      foreground: Palette.onAccent,
       onTap: onUpgrade == null ? null : () => onUpgrade!(package),
     );
   }

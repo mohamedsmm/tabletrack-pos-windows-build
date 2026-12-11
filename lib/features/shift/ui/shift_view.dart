@@ -288,7 +288,7 @@ class _ShiftViewState extends State<ShiftView> {
                 height: 46,
                 fontSize: 14,
                 color: Palette.accent,
-                foreground: const Color(0xFF0A0A0B),
+                foreground: Palette.onAccent,
                 onTap: _opening
                     ? null
                     : () async {
@@ -724,7 +724,7 @@ class _ShiftViewState extends State<ShiftView> {
                         ? 'اختر سبب الفرق'
                         : 'إغلاق الوردية وطباعة التقرير'),
               style: T.label.copyWith(
-                color: canClose ? const Color(0xFF0A0A0B) : p.t4,
+                color: canClose ? Palette.onAccent : p.t4,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -913,7 +913,7 @@ class _ShiftViewState extends State<ShiftView> {
             child: Text(
               'إغلاق الوردية',
               style: T.small.copyWith(
-                color: const Color(0xFF0A0A0B),
+                color: Palette.onAccent,
                 fontWeight: FontWeight.w700,
               ),
             ),

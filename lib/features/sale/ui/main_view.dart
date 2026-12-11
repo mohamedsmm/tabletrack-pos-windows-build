@@ -114,33 +114,16 @@ class MainView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              for (final type in state.orderTypes.isEmpty
-                  ? const [
-                      OrderType(id: 0, slug: 'dine_in', name: 'صالة'),
-                      OrderType(id: 0, slug: 'take_away', name: 'تيك أواي'),
-                      OrderType(id: 0, slug: 'delivery', name: 'توصيل'),
-                    ]
-                  : state.orderTypes)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: SoftButton(
-                      label: type.arabicName,
-                      icon: type.isDelivery
-                          ? Icons.delivery_dining
-                          : type.isDineIn
-                              ? Icons.restaurant
-                              : Icons.shopping_bag_outlined,
-                      height: 44,
-                      active: state.orderType?.id == type.id ||
-                          state.orderType?.slug == type.slug,
-                      onTap: () => onOrderType(type),
-                    ),
-                  ),
-                ),
-            ],
+          _OrderTypeTabs(
+            types: state.orderTypes.isEmpty
+                ? const [
+                    OrderType(id: 0, slug: 'dine_in', name: 'صالة'),
+                    OrderType(id: 0, slug: 'pickup', name: 'تيك أواي'),
+                    OrderType(id: 0, slug: 'delivery', name: 'توصيل'),
+                  ]
+                : ([...state.orderTypes]..sort((a, b) => a.sortRank.compareTo(b.sortRank))),
+            selected: state.orderType,
+            onPick: onOrderType,
           ),
           const SizedBox(height: 12),
           // A delivery or pickup order has no table to sit at, so the table and
@@ -565,7 +548,7 @@ class _ItemCard extends StatelessWidget {
                     child: quantity > 0
                         ? Num('×$quantity',
                             style: T.tiny.copyWith(
-                                color: const Color(0xFF0A0A0B),
+                                color: Palette.onAccent,
                                 fontSize: 10.5,
                                 fontWeight: FontWeight.w700))
                         : Icon(Icons.add, size: 16, color: p.t2),
@@ -1336,3 +1319,68 @@ class _MenuSkeletonState extends State<MenuSkeleton>
     );
   }
 }
+
+class _OrderTypeTabs extends StatelessWidget {
+  const _OrderTypeTabs({required this.types, required this.selected, required this.onPick});
+
+  final List<OrderType> types;
+  final OrderType? selected;
+  final ValueChanged<OrderType> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(color: p.w05, borderRadius: BorderRadius.circular(18)),
+      child: Row(
+        children: [
+          for (final (index, type) in types.indexed) ...[
+            if (index > 0) const SizedBox(width: 4),
+            Expanded(child: _tab(p, type)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(Palette p, OrderType type) {
+    final active = selected != null &&
+        (type.id != 0 ? selected!.id == type.id : selected!.slug == type.slug);
+    final color = active ? Palette.onAccent : p.t4;
+    return Tappable(
+      onTap: () => onPick(type),
+      child: Container(
+        height: 44,
+        decoration: BoxDecoration(
+          color: active ? Palette.accent : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              type.isDelivery
+                  ? Icons.delivery_dining
+                  : type.isTakeAway
+                      ? Icons.shopping_bag_outlined
+                      : Icons.restaurant,
+              size: 17,
+              color: color,
+            ),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                type.arabicName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: T.label.copyWith(color: color, fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

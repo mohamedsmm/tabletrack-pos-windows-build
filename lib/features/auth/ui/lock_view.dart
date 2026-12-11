@@ -77,7 +77,7 @@ class LockView extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                 ),
                 child: const Icon(Icons.storefront_outlined,
-                    size: 24, color: Color(0xFF0A0A0B)),
+                    size: 24, color: Palette.onAccent),
               ),
               const SizedBox(width: 12),
               Expanded(

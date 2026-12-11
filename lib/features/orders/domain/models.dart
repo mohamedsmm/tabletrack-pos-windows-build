@@ -21,26 +21,26 @@ class OrderType {
     type: asString(pick(json, ['type'])),
   );
 
-  /// The server names order types in English ("Delivery", "Dine In",
-  /// "Pickup"); the till shows Arabic. Resolved from the slug so it does not
-  /// depend on the server's display language, with the design's own wording.
+  // The server's own kind (dine_in, delivery, pickup); a restaurant's custom type keeps one of these under its own slug.
+  String get _kind => (type?.isNotEmpty ?? false) ? type!.toLowerCase() : slug;
+
+  static const _builtInSlugs = {'dine_in', 'delivery', 'pickup', ''};
+
+  /// The till shows the design's Arabic for the three built-in types, and a
+  /// custom type under the name the restaurant gave it.
   String get arabicName {
-    final key = slug.isNotEmpty ? slug : (type ?? '').toLowerCase();
-    if (key.contains('delivery')) return 'توصيل';
-    if (key.contains('dine')) return 'صالة';
-    if (key.contains('pickup') || key.contains('take') || key.contains('away')) {
-      return 'تيك أواي';
-    }
-    if (name.contains('صالة') || name.contains('توصيل') || name.contains('تيك')) {
-      return name;
-    }
+    if (!_builtInSlugs.contains(slug) && name.isNotEmpty) return name;
+    if (isDelivery) return 'توصيل';
+    if (isTakeAway) return 'تيك أواي';
     return 'صالة';
   }
 
-  bool get isDineIn => slug.contains('dine') || name.contains('صالة');
-  bool get isDelivery => slug.contains('delivery') || name.contains('توصيل');
-  bool get isTakeAway =>
-      slug.contains('take') || slug.contains('away') || name.contains('تيك');
+  bool get isDineIn => _kind.contains('dine');
+  bool get isDelivery => _kind.contains('delivery');
+  bool get isTakeAway => _kind.contains('pickup') || _kind.contains('take') || _kind.contains('away');
+
+  // Order on the till: صالة, تيك أواي, توصيل, as the design lays them, whatever order the server lists them in.
+  int get sortRank => isDineIn ? 0 : (isTakeAway ? 1 : (isDelivery ? 2 : 3));
 }
 
 class OrderLine {

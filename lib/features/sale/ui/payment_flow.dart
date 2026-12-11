@@ -7,28 +7,65 @@ import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../orders/data/orders_repository.dart';
+import '../../floor/ui/table_dialogs.dart';
 import '../../orders/domain/models.dart';
+import '../../payments/ui/payment_methods_screen.dart';
 import '../../receipt/controllers/print_controller.dart';
 import '../controllers/sale_controller.dart';
 import 'pay_screen.dart';
 
+// Laid over the sale, as the design draws it, instead of a page that hid the order behind it.
 Future<({Money amount, String method})?> askPayment(
   BuildContext context,
   PosOrder order, {
   Money? due,
+  List<String> methods = const ['cash', 'card'],
+  bool allowSplit = false,
 }) =>
     Navigator.of(context).push<({Money amount, String method})>(
-      MaterialPageRoute(
-        builder: (_) => PayScreen(
+      PageRouteBuilder(
+        opaque: false,
+        transitionDuration: const Duration(milliseconds: 160),
+        reverseTransitionDuration: const Duration(milliseconds: 120),
+        pageBuilder: (_, _, _) => PayScreen(
           total: order.total,
           due: due ?? Money(order.total.minor - order.amountPaid.minor),
           paid: order.amountPaid,
           orderNumber: order.orderNumber,
           typeLabel: order.orderTypeLabel,
+          methods: methods,
+          allowSplit: allowSplit,
         ),
-        fullscreenDialog: true,
+        transitionsBuilder: (_, animation, _, child) => FadeTransition(opacity: animation, child: child),
       ),
     );
+
+/// The methods this branch takes, from the server's list or the device's copy of it.
+Future<List<String>> paymentMethodKeys(WidgetRef ref) async {
+  try {
+    final list = await ref.read(paymentMethodsProvider.future);
+    final keys = [for (final method in list) '${method['key'] ?? ''}'];
+    return keys.where((key) => key.isNotEmpty).isEmpty ? const ['cash', 'card'] : keys;
+  } catch (_) {
+    return const ['cash', 'card'];
+  }
+}
+
+// Each share goes through the normal payment route, so the drawer and the money status move as usual.
+Future<bool> splitPayment(BuildContext context, WidgetRef ref, PosOrder order) async {
+  final parts = await showDialog<int>(context: context, builder: (_) => const SplitDialog());
+  if (parts == null || !context.mounted) return false;
+  final orders = OrdersRepository(ref.read(servicesProvider).api);
+  for (var left = parts; left > 0; left--) {
+    final fresh = await orders.get(order.id);
+    final due = fresh.total.minor - fresh.amountPaid.minor;
+    if (due <= 0) return true;
+    if (!context.mounted) return false;
+    final share = Money(left == 1 ? due : due ~/ left);
+    if (!await collectPayment(context, ref, fresh, share: share)) return false;
+  }
+  return true;
+}
 
 /// Takes a payment on an order the server holds, prints the receipt and shows
 /// what was taken. With [share] only that part of the bill is paid.
@@ -42,8 +79,11 @@ Future<bool> collectPayment(
     ref.read(noticeProvider.notifier).show('لا تملك صلاحية تحصيل الدفع.', isError: true);
     return false;
   }
-  final result = await askPayment(context, order, due: share);
+  final methods = await paymentMethodKeys(ref);
+  if (!context.mounted) return false;
+  final result = await askPayment(context, order, due: share, methods: methods, allowSplit: share == null);
   if (result == null || !context.mounted) return false;
+  if (result.method == 'split') return splitPayment(context, ref, order);
   // Sent as the share itself: the server would apply extra cash to the rest of the bill.
   final amount = share != null && result.amount.minor > share.minor ? share : result.amount;
   final controller = ref.read(saleProvider.notifier);

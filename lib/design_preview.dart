@@ -2,7 +2,7 @@ import 'dart:convert';
 
 // Capture harness: renders one screen inside the shell frame with sample data
 // so it can be screenshotted and compared against the design.
-//   ?screen=sale|orders|floor|kitchen|delivery|customers|reports|refund|shift
+//   ?screen=sale|pay|orders|floor|kitchen|delivery|customers|reports|refund|shift
 //   ?theme=light|dark
 import 'package:flutter/material.dart';
 
@@ -32,6 +32,7 @@ import 'features/refund/domain/models.dart';
 import 'features/orders/ui/orders_view.dart';
 import 'features/refund/ui/refund_view.dart';
 import 'features/receipt/ui/receipt_screen.dart';
+import 'features/sale/ui/pay_screen.dart';
 import 'features/reports/domain/models.dart';
 import 'features/reports/ui/reports_view.dart';
 import 'features/sale/domain/cart.dart';
@@ -125,6 +126,13 @@ class _PreviewApp extends StatelessWidget {
       };
 
   Widget _screen(String name) => switch (name) {
+        'pay' => const PayScreen(
+            total: Money(35000),
+            due: Money(35000),
+            orderNumber: '151',
+            typeLabel: 'صالة',
+            methods: ['cash', 'card', 'upi', 'bank_transfer', 'due'],
+          ),
         'settings' => ManagerSettingsView(
             selected: 'overview',
             onSelect: (_) {},

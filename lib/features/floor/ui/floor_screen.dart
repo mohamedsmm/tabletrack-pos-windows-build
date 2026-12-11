@@ -165,21 +165,7 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
     if (mounted) _notice(failure ?? 'تمت طباعة الحساب.', error: failure != null);
   }
 
-  // Each share goes through the normal payment route, so the drawer and the money status move as usual.
-  Future<void> _split(PosOrder order) async {
-    final parts = await showDialog<int>(
-      context: context,
-      builder: (_) => const SplitDialog(),
-    );
-    if (parts == null) return;
-    for (var left = parts; left > 0; left--) {
-      final fresh = await _orders.get(order.id);
-      final due = fresh.total.minor - fresh.amountPaid.minor;
-      if (due <= 0 || !mounted) return;
-      final share = Money(left == 1 ? due : due ~/ left);
-      if (!await collectPayment(context, ref, fresh, share: share)) return;
-    }
-  }
+  Future<void> _split(PosOrder order) => splitPayment(context, ref, order);
 
   Future<void> _move(PosOrder order) async {
     final picked = await showDialog<PosTable>(

@@ -1,13 +1,24 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 
-/// The payment screen from the merchant's design: a centred card with the three
-/// method tabs on one side and the quick amounts plus keypad on the other.
-/// It returns the amount and method the cashier confirmed, or null when they
-/// back out. Nothing is paid here: the caller sends the payment.
+// Methods the dashboard's payment window offers, in its order; online gateways are left to the website.
+const _methodLabels = <String, (String, IconData)>{
+  'cash': ('نقدًا', Icons.payments_outlined),
+  'card': ('بطاقة', Icons.credit_card),
+  'upi': ('إنستاباي', Icons.qr_code_2),
+  'bank_transfer': ('تحويل بنكي', Icons.account_balance_outlined),
+  'due': ('آجل', Icons.schedule),
+};
+
+/// The payment window from the merchant's design, laid over the sale: method
+/// tabs on one side and the quick amounts plus keypad on the other. It returns
+/// the amount and method confirmed, method `split` to split the bill, or null
+/// when the cashier backs out. Nothing is paid here: the caller sends it.
 class PayScreen extends StatefulWidget {
   const PayScreen({
     super.key,
@@ -16,6 +27,8 @@ class PayScreen extends StatefulWidget {
     this.paid = Money.zero,
     this.orderNumber,
     this.typeLabel,
+    this.methods = const ['cash', 'card'],
+    this.allowSplit = true,
   });
 
   final Money total;
@@ -23,6 +36,8 @@ class PayScreen extends StatefulWidget {
   final Money paid;
   final String? orderNumber;
   final String? typeLabel;
+  final List<String> methods;
+  final bool allowSplit;
 
   @override
   State<PayScreen> createState() => _PayScreenState();
@@ -59,6 +74,7 @@ class _PayScreenState extends State<PayScreen> {
         _tendered = '';
         return;
       }
+      _method = 'cash';
       final next = '$_tendered$key';
       // Keep the entry a plain number: no leading zeros, at most two decimals.
       if (next.length > 9) return;
@@ -71,12 +87,18 @@ class _PayScreenState extends State<PayScreen> {
   List<Money> get _quick {
     final due = widget.due.minor;
     final out = <int>[due];
-    for (final step in <int>[5000, 10000, 20000]) {
+    for (final step in <int>[5000, 10000, 20000, 50000, 100000]) {
       final rounded = ((due + step - 1) ~/ step) * step;
       if (!out.contains(rounded) && rounded > due) out.add(rounded);
     }
     return [for (final minor in out.take(4)) Money(minor)];
   }
+
+  List<String> get _tabs => [
+        for (final key in _methodLabels.keys)
+          if (widget.methods.contains(key)) key,
+        if (widget.allowSplit) 'split',
+      ];
 
   void _confirm() {
     final amount = _method == 'cash' ? _received : widget.due;
@@ -91,8 +113,12 @@ class _PayScreenState extends State<PayScreen> {
     final hasChange = _method == 'cash' && _tendered.isNotEmpty && change.minor > 0;
 
     return Scaffold(
-      backgroundColor: p.scrim,
-      body: Center(
+      backgroundColor: Colors.transparent,
+      body: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
+        child: ColoredBox(
+          color: p.scrim,
+          child: Center(
         child: Container(
           width: 800,
           padding: const EdgeInsets.all(14),
@@ -109,6 +135,8 @@ class _PayScreenState extends State<PayScreen> {
               const SizedBox(width: 14),
               SizedBox(width: 320, child: _right(p)),
             ],
+          ),
+        ),
           ),
         ),
       ),
@@ -147,11 +175,18 @@ class _PayScreenState extends State<PayScreen> {
           Container(
             padding: const EdgeInsets.all(5),
             decoration: BoxDecoration(color: p.w04, borderRadius: BorderRadius.circular(20)),
-            child: Row(
+            child: GridView.count(
+              crossAxisCount: 3,
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: 2.6,
               children: [
-                _methodTab(p, 'cash', 'نقدًا', Icons.payments_outlined),
-                _methodTab(p, 'card', 'بطاقة', Icons.credit_card),
-                _methodTab(p, 'split', 'تقسيم', Icons.call_split),
+                for (final id in _tabs)
+                  id == 'split'
+                      ? _methodTab(p, id, 'تقسيم', Icons.call_split)
+                      : _methodTab(p, id, _methodLabels[id]!.$1, _methodLabels[id]!.$2),
               ],
             ),
           ),
@@ -209,11 +244,15 @@ class _PayScreenState extends State<PayScreen> {
                 ),
               ],
             ),
-          if (_method == 'card')
+          if (_method != 'cash' && _method != 'split')
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'أدخل المبلغ على ماكينة البطاقات، وبعد نجاح العملية اضغط «تأكيد الدفع».',
+                switch (_method) {
+                  'card' => 'أدخل المبلغ على ماكينة البطاقات، وبعد نجاح العملية اضغط «تأكيد الدفع».',
+                  'due' => 'يُسجَّل المبلغ دَينًا على الطلب، ويُحصَّل لاحقًا من الطلبات.',
+                  _ => 'تأكد من وصول التحويل بالمبلغ كاملًا، ثم اضغط «تأكيد الدفع».',
+                },
                 style: T.small.copyWith(color: p.t4, fontSize: 14.5, height: 1.8),
               ),
             ),
@@ -221,13 +260,13 @@ class _PayScreenState extends State<PayScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 4),
               child: Text(
-                'ادفع جزءًا نقدًا والباقي بالبطاقة، أو قسّم الحساب على أكثر من شخص.',
+                'قسّم الحساب بالتساوي على أكثر من شخص، ويدفع كل واحد بطريقته.',
                 style: T.small.copyWith(color: p.t4, fontSize: 14.5, height: 1.8),
               ),
             ),
           const Spacer(),
           _ConfirmButton(
-            label: 'تأكيد الدفع وطباعة الإيصال',
+            label: _method == 'split' ? 'تقسيم الحساب' : 'تأكيد الدفع وطباعة الإيصال',
             enabled: (_method == 'cash' ? _received : widget.due).minor > 0,
             onTap: _confirm,
           ),
@@ -238,32 +277,34 @@ class _PayScreenState extends State<PayScreen> {
 
   Widget _methodTab(Palette p, String id, String label, IconData icon) {
     final active = _method == id;
-    return Expanded(
-      child: Tappable(
+    return Tappable(
         onTap: () => setState(() => _method = id),
         child: MouseRegion(
           cursor: SystemMouseCursors.click,
           child: Container(
             height: 50,
             decoration: BoxDecoration(
-              color: active ? Palette.accent : Colors.transparent,
+              color: active ? p.inv : Colors.transparent,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(icon, size: 19, color: active ? const Color(0xFF0A0A0B) : p.t4),
+                Icon(icon, size: 19, color: active ? p.invText : p.t4),
                 const SizedBox(width: 8),
-                Text(label,
-                    style: T.label.copyWith(
-                        color: active ? const Color(0xFF0A0A0B) : p.t4,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w500)),
+                Flexible(
+                  child: Text(label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: T.label.copyWith(
+                          color: active ? p.invText : p.t4,
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w500)),
+                ),
               ],
             ),
           ),
         ),
-      ),
     );
   }
 
@@ -303,16 +344,21 @@ class _PayScreenState extends State<PayScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 2.9,
             children: [
               for (final amount in _quick)
                 _QuickAmount(
-                  label: amount.minor == widget.due.minor
-                      ? 'المبلغ بالظبط'
-                      : amount.format(),
-                  onTap: () => setState(() => _tendered = amount.toApi()),
+                  label: amount.minor == widget.due.minor ? 'المبلغ بالضبط' : amount.format(),
+                  onTap: () => setState(() {
+                    _method = 'cash';
+                    _tendered = amount.toApi();
+                  }),
                 ),
             ],
           ),
@@ -368,7 +414,7 @@ class _Keypad extends StatelessWidget {
     ('7', '7'),
     ('8', '8'),
     ('9', '9'),
-    ('.', '.'),
+    ('00', '00'),
     ('0', '0'),
     ('⌫', 'back'),
   ];
@@ -440,11 +486,11 @@ class _ConfirmButton extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Icon(Icons.print_outlined,
-                  size: 20, color: enabled ? const Color(0xFF0A0A0B) : p.t4),
+                  size: 20, color: enabled ? Palette.onAccent : p.t4),
               const SizedBox(width: 10),
               Text(label,
                   style: T.label.copyWith(
-                      color: enabled ? const Color(0xFF0A0A0B) : p.t4,
+                      color: enabled ? Palette.onAccent : p.t4,
                       fontSize: 17,
                       fontWeight: FontWeight.w600)),
             ],

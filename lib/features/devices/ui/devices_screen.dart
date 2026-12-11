@@ -444,7 +444,7 @@ class _NodeCard extends StatelessWidget {
     final ink = _ink(p, node.tone);
     final isServer = node.id == 'server';
     final (boxColor, iconColor) = node.isHub
-        ? (Palette.accent, const Color(0xFF0A0A0B))
+        ? (Palette.accent, Palette.onAccent)
         : isServer
             ? (const Color(0xFF3B82F6).withValues(alpha: 0.14), const Color(0xFF2563EB))
             : node.tone == PillTone.good

@@ -209,7 +209,7 @@ class KotConfirmationView extends StatelessWidget {
                     height: 48,
                     fontSize: 13,
                     color: Palette.accent,
-                    foreground: const Color(0xFF0A0A0B),
+                    foreground: Palette.onAccent,
                     onTap: busy ? null : onDone,
                   ),
                 ),

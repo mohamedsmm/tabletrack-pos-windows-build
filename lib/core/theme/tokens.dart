@@ -76,6 +76,8 @@ class Palette extends ThemeExtension<Palette> {
   static const Color accent = Color(0xFF087E8B);
   static const Color accentSoft = Color(0xFF2A97A3);
   static const Color accentLight = Color(0xFF8FCFD5);
+  // Text and icons on the accent: white reads on the teal where the old orange needed black.
+  static const Color onAccent = Color(0xFFFFFFFF);
 
   static const Palette light = Palette(
     isDark: false,
@@ -114,25 +116,25 @@ class Palette extends ThemeExtension<Palette> {
 
   static const Palette dark = Palette(
     isDark: true,
-    bg: Color(0xFF061719),
-    panel: Color(0xFF0C2226),
-    card: Color(0xFF122C31),
-    raised: Color(0xFF0F272B),
-    sunken: Color(0xFF091D20),
-    off: Color(0xFF1C3A3F),
-    t1: Color(0xFFF1F8F7),
-    t2: Color(0xFFDDEBEA),
-    t3: Color(0xFFC6DBDA),
-    t4: Color(0xFF9DB6B7),
-    t5: Color(0xFF6F8C8F),
-    inv: Color(0xFFF1F8F7),
-    invText: Color(0xFF061719),
-    invBox: Color(0xFF061719),
-    invSoft: Color(0xFF4A6A6E),
+    bg: Color(0xFF0A0A0B),
+    panel: Color(0xFF141416),
+    card: Color(0xFF1B1B1F),
+    raised: Color(0xFF18181B),
+    sunken: Color(0xFF111113),
+    off: Color(0xFF27272A),
+    t1: Color(0xFFF4F4F5),
+    t2: Color(0xFFE4E4E7),
+    t3: Color(0xFFD4D4D8),
+    t4: Color(0xFFA1A1AA),
+    t5: Color(0xFF71717A),
+    inv: Color(0xFFF4F4F5),
+    invText: Color(0xFF0A0A0B),
+    invBox: Color(0xFF0A0A0B),
+    invSoft: Color(0xFF52525B),
     good: Color(0xFF4ADE80),
     bad: Color(0xFFFCA5A5),
-    av1: Color(0xFF2B4A4F),
-    av2: Color(0xFF1B3539),
+    av1: Color(0xFF3B3B42),
+    av2: Color(0xFF26262B),
     w03: Color(0x08FFFFFF),
     w04: Color(0x0AFFFFFF),
     w05: Color(0x0DFFFFFF),

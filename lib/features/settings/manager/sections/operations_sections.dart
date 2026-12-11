@@ -12,6 +12,8 @@ import '../../../delivery/domain/models.dart';
 import '../../../orders/domain/models.dart';
 import '../../../printers/data/printers_repository.dart';
 import '../../../printers/domain/models.dart';
+import '../../../taxes/domain/models.dart';
+import 'taxes_section.dart';
 
 /// أنواع الطلبات: the list the sale screen offers. The dashboard owns it, so
 /// this page reports it and the manager can see what the till will offer.
@@ -45,65 +47,86 @@ class OrderTypesSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = Palette.of(context);
     final types = ref.watch(orderTypesProvider);
+    final settings = ref.watch(taxSettingsProvider).value ?? TaxSettings.none;
+    return types.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => EmptyState(message: 'تعذّر تحميل أنواع الطلبات: $error'),
+      data: (list) => OrderTypesView(types: list, settings: settings),
+    );
+  }
+}
+
+class OrderTypesView extends StatelessWidget {
+  const OrderTypesView({super.key, required this.types, this.settings = TaxSettings.none});
+
+  final List<OrderType> types;
+
+  /// When the tax settings are in hand, each type shows whether a service
+  /// charge applies to it — the reason a manager opens this page.
+  final TaxSettings settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
     return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CardBox(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+      child: CardBox(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Text('أنواع الطلبات', style: T.label.copyWith(color: p.t1)),
-                    const Spacer(),
-                    const StatusPill(label: 'تُعدّل من لوحة التحكم', tone: PillTone.neutral),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'هذه الأنواع تظهر على شاشة البيع، والرسوم المرتبطة بكل نوع تُحسب في الفاتورة.',
-                  style: T.tiny.copyWith(color: p.t4, fontSize: 11),
-                ),
-                const SizedBox(height: 6),
-                types.when(
-                  loading: () => const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 18),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (error, _) => EmptyState(message: 'تعذّر تحميل أنواع الطلبات: $error'),
-                  data: (list) => list.isEmpty
-                      ? const EmptyState(message: 'لا توجد أنواع طلبات على هذا الفرع.')
-                      : Column(
-                          children: [
-                            for (final type in list)
-                              _Hairline(
-                                last: type == list.last,
-                                child: Row(
-                                  children: [
-                                    Icon(Icons.receipt_long_outlined, size: 16, color: p.t4),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(type.name, style: T.small.copyWith(color: p.t1)),
-                                    ),
-                                    if (type.slug.isNotEmpty)
-                                      StatusPill(label: type.slug, tone: PillTone.neutral, height: 21, fontSize: 10),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                ),
+                Text('أنواع الطلبات', style: T.label.copyWith(color: p.t1)),
+                const Spacer(),
+                const StatusPill(label: 'تُعدّل من لوحة التحكم', tone: PillTone.neutral),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              'هذه الأنواع تظهر على شاشة البيع، والرسوم المرتبطة بكل نوع تُحسب في الفاتورة.',
+              style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+            ),
+            const SizedBox(height: 6),
+            if (types.isEmpty)
+              const EmptyState(message: 'لا توجد أنواع طلبات على هذا الفرع.')
+            else
+              Column(
+                children: [
+                  for (final type in types)
+                    _Hairline(
+                      last: type == types.last,
+                      child: Row(
+                        children: [
+                          Icon(Icons.receipt_long_outlined, size: 16, color: p.t4),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(type.name, style: T.small.copyWith(color: p.t1)),
+                          ),
+                          StatusPill(
+                            label: _orderTypeCharge(settings, type.slug),
+                            tone: _orderTypeCharge(settings, type.slug) == 'بدون رسوم'
+                                ? PillTone.neutral
+                                : PillTone.info,
+                            height: 21,
+                            fontSize: 10,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
+}
+
+String _orderTypeCharge(TaxSettings settings, String slug) {
+  final charges = settings.charges.where((charge) => charge.orderTypes.contains(slug));
+  if (charges.isEmpty) return 'بدون رسوم';
+  return charges.map((charge) => charge.name).join(' · ');
 }
 
 class KitchensSection extends ConsumerWidget {
@@ -111,80 +134,87 @@ class KitchensSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = Palette.of(context);
     final data = ref.watch(kitchensProvider);
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CardBox(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Text('محطات المطبخ', style: T.label.copyWith(color: p.t1)),
-                    const Spacer(),
-                    const StatusPill(label: 'تُعدّل من لوحة التحكم', tone: PillTone.neutral),
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'كل محطة تستلم تذاكرها على طابعة. بدون ربط، التذكرة تروح على الطابعة الافتراضية.',
-                  style: T.tiny.copyWith(color: p.t4, fontSize: 11),
-                ),
-                const SizedBox(height: 6),
-                data.when(
-                  loading: () => const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 18),
-                    child: Center(child: CircularProgressIndicator()),
-                  ),
-                  error: (error, _) => EmptyState(message: 'تعذّر تحميل محطات المطبخ: $error'),
-                  data: (value) {
-                    if (value.kitchens.isEmpty) {
-                      return const EmptyState(message: 'لا توجد محطات مطبخ على هذا الفرع.');
-                    }
-                    String? printerName(int? id) {
-                      if (id == null) return null;
-                      for (final printer in value.printers) {
-                        if (printer.id == id) return printer.name;
-                      }
-                      return null;
-                    }
+    return data.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (error, _) => EmptyState(message: 'تعذّر تحميل محطات المطبخ: $error'),
+      data: (value) => KitchensView(kitchens: value.kitchens, printers: value.printers),
+    );
+  }
+}
 
-                    return Column(
-                      children: [
-                        for (final kitchen in value.kitchens)
-                          _Hairline(
-                            last: kitchen == value.kitchens.last,
-                            child: Row(
-                              children: [
-                                Icon(Icons.soup_kitchen_outlined, size: 16, color: p.t4),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(kitchen.name, style: T.small.copyWith(color: p.t1)),
-                                ),
-                                if (kitchen.isDefault)
-                                  const StatusPill(label: 'افتراضية', tone: PillTone.info, height: 21, fontSize: 10),
-                                const SizedBox(width: 6),
-                                StatusPill(
-                                  label: printerName(kitchen.printerId) ?? 'بدون طابعة',
-                                  tone: printerName(kitchen.printerId) == null ? PillTone.warn : PillTone.good,
-                                  height: 21,
-                                  fontSize: 10,
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
-                    );
-                  },
-                ),
+class KitchensView extends StatelessWidget {
+  const KitchensView({super.key, required this.kitchens, required this.printers});
+
+  final List<Kitchen> kitchens;
+  final List<BranchPrinter> printers;
+
+  String? _printerName(int? id) {
+    if (id == null) return null;
+    for (final printer in printers) {
+      if (printer.id == id) return printer.name;
+    }
+    return null;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return SingleChildScrollView(
+      child: CardBox(
+        padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Text('محطات المطبخ', style: T.label.copyWith(color: p.t1)),
+                const Spacer(),
+                const StatusPill(label: 'تُعدّل من لوحة التحكم', tone: PillTone.neutral),
               ],
             ),
-          ),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              'كل محطة تستلم تذاكرها على طابعة. بدون ربط، التذكرة تروح على الطابعة الافتراضية.',
+              style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+            ),
+            const SizedBox(height: 6),
+            if (kitchens.isEmpty)
+              const EmptyState(message: 'لا توجد محطات مطبخ على هذا الفرع.')
+            else
+              Column(
+                children: [
+                  for (final kitchen in kitchens)
+                    _Hairline(
+                      last: kitchen == kitchens.last,
+                      child: Row(
+                        children: [
+                          Icon(Icons.soup_kitchen_outlined, size: 16, color: p.t4),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(kitchen.name, style: T.small.copyWith(color: p.t1)),
+                          ),
+                          if (kitchen.isDefault)
+                            const StatusPill(
+                              label: 'افتراضية',
+                              tone: PillTone.info,
+                              height: 21,
+                              fontSize: 10,
+                            ),
+                          const SizedBox(width: 6),
+                          StatusPill(
+                            label: _printerName(kitchen.printerId) ?? 'بدون طابعة',
+                            tone: _printerName(kitchen.printerId) == null ? PillTone.warn : PillTone.good,
+                            height: 21,
+                            fontSize: 10,
+                          ),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -195,91 +225,99 @@ class DeliverySection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = Palette.of(context);
     final settings = ref.watch(deliverySettingsProvider);
     return settings.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => EmptyState(message: 'تعذّر تحميل إعدادات التوصيل: $error'),
-      data: (value) {
-        if (value == null) {
-          return const EmptyState(message: 'التوصيل غير مفعّل على هذا الفرع.');
-        }
-        final feeLabel = switch (value.feeType) {
-          'fixed' => 'رسم ثابت',
-          'per_km' || 'distance' => 'حسب المسافة',
-          'tier' || 'tiers' => 'شرائح مسافة',
-          _ => value.feeType,
-        };
-        return SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              CardBox(
-                padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+      data: (value) => DeliveryFeesView(settings: value),
+    );
+  }
+}
+
+class DeliveryFeesView extends StatelessWidget {
+  const DeliveryFeesView({super.key, required this.settings});
+
+  final DeliverySettings? settings;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final value = settings;
+    if (value == null) {
+      return const EmptyState(message: 'التوصيل غير مفعّل على هذا الفرع.');
+    }
+    final feeLabel = switch (value.feeType) {
+      'fixed' => 'رسم ثابت',
+      'per_km' || 'distance' => 'حسب المسافة',
+      'tier' || 'tiers' => 'شرائح مسافة',
+      _ => value.feeType,
+    };
+    return SingleChildScrollView(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          CardBox(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
                   children: [
-                    Row(
-                      children: [
-                        Text('رسوم التوصيل', style: T.label.copyWith(color: p.t1)),
-                        const Spacer(),
-                        StatusPill(label: feeLabel, tone: PillTone.info),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text('تُعدّل من لوحة التحكم، والكاشير يحصّلها كما هي.',
-                        style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
-                    const SizedBox(height: 6),
-                    _Hairline(
-                      child: _Fact(label: 'الرسم الثابت', amount: value.fixedFee),
-                    ),
-                    _Hairline(
-                      child: _Fact(label: 'سعر الكيلومتر', amount: value.perDistanceRate),
-                    ),
-                    if (value.freeOver != null)
-                      _Hairline(child: _Fact(label: 'مجاني فوق', amount: value.freeOver!)),
-                    _Hairline(
-                      last: true,
-                      child: Row(
-                        children: [
-                          Text('الوحدة', style: T.small.copyWith(color: p.t4, fontSize: 12.5)),
-                          const Spacer(),
-                          Text(value.unit, style: T.small.copyWith(color: p.t1, fontWeight: FontWeight.w500)),
-                        ],
-                      ),
-                    ),
+                    Text('رسوم التوصيل', style: T.label.copyWith(color: p.t1)),
+                    const Spacer(),
+                    StatusPill(label: feeLabel, tone: PillTone.info),
                   ],
                 ),
-              ),
-              if (value.tiers.isNotEmpty) ...[
-                const SizedBox(height: 12),
-                CardBox(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                const SizedBox(height: 4),
+                Text('تُعدّل من لوحة التحكم، والكاشير يحصّلها كما هي.',
+                    style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                const SizedBox(height: 6),
+                _Hairline(child: _Fact(label: 'الرسم الثابت', amount: value.fixedFee)),
+                _Hairline(child: _Fact(label: 'سعر الكيلومتر', amount: value.perDistanceRate)),
+                if (value.freeOver != null)
+                  _Hairline(child: _Fact(label: 'مجاني فوق', amount: value.freeOver!)),
+                _Hairline(
+                  last: true,
+                  child: Row(
                     children: [
-                      Text('شرائح المسافة', style: T.label.copyWith(color: p.t1)),
-                      const SizedBox(height: 6),
-                      for (final tier in value.tiers)
-                        _Hairline(
-                          last: tier == value.tiers.last,
-                          child: Row(
-                            children: [
-                              Text('من ${tier.from} إلى ${tier.to} كم',
-                                  style: T.small.copyWith(color: p.t3, fontSize: 12.5)),
-                              const Spacer(),
-                              MoneyText(tier.fee, style: T.small.copyWith(fontSize: 12.5, color: p.t1), symbol: true),
-                            ],
-                          ),
-                        ),
+                      Text('الوحدة', style: T.small.copyWith(color: p.t4, fontSize: 12.5)),
+                      const Spacer(),
+                      Text(value.unit,
+                          style: T.small.copyWith(color: p.t1, fontWeight: FontWeight.w500)),
                     ],
                   ),
                 ),
               ],
-            ],
+            ),
           ),
-        );
-      },
+          if (value.tiers.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            CardBox(
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text('شرائح المسافة', style: T.label.copyWith(color: p.t1)),
+                  const SizedBox(height: 6),
+                  for (final tier in value.tiers)
+                    _Hairline(
+                      last: tier == value.tiers.last,
+                      child: Row(
+                        children: [
+                          Text('من ${tier.from} إلى ${tier.to} كم',
+                              style: T.small.copyWith(color: p.t3, fontSize: 12.5)),
+                          const Spacer(),
+                          MoneyText(tier.fee,
+                              style: T.small.copyWith(fontSize: 12.5, color: p.t1), symbol: true),
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
     );
   }
 }

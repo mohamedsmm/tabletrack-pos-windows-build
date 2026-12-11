@@ -39,7 +39,11 @@ import 'features/sale/domain/sale_state.dart';
 import 'features/sale/ui/main_view.dart';
 import 'features/settings/manager/manager_overview.dart';
 import 'features/settings/manager/manager_shell.dart';
+import 'features/settings/manager/sections/operations_sections.dart';
 import 'features/settings/manager/sections/taxes_section.dart';
+import 'features/delivery/domain/models.dart';
+import 'features/orders/domain/models.dart';
+import 'features/printers/domain/models.dart';
 import 'features/taxes/domain/models.dart';
 import 'features/shift/domain/models.dart';
 import 'features/shift/ui/shift_view.dart';
@@ -100,7 +104,7 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
-        'settings' || 'settings-taxes' => 8,
+        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' => 8,
         'floor' => 1,
         'orders' => 2,
         'kitchen' => 3,
@@ -141,6 +145,27 @@ class _PreviewApp extends StatelessWidget {
               onEditTax: (_) {},
               onDeleteTax: (_) {},
             ),
+          ),
+        'settings-orders' => ManagerSettingsView(
+            selected: 'orderTypes',
+            onSelect: (_) {},
+            title: 'أنواع الطلبات',
+            subtitle: 'الأنواع المتاحة على شاشة البيع',
+            body: const OrderTypesView(types: _orderTypes, settings: _taxSettings),
+          ),
+        'settings-kitchens' => ManagerSettingsView(
+            selected: 'kitchens',
+            onSelect: (_) {},
+            title: 'محطات المطبخ',
+            subtitle: 'المحطات وطابعاتها',
+            body: const KitchensView(kitchens: _kitchens, printers: _kitchenPrinters),
+          ),
+        'settings-delivery' => ManagerSettingsView(
+            selected: 'delivery',
+            onSelect: (_) {},
+            title: 'التوصيل',
+            subtitle: 'الرسوم وشرائح المسافة',
+            body: const DeliveryFeesView(settings: _delivery),
           ),
         'receipt' => const ReceiptScreen(),
         'lock' => LockView(
@@ -1155,5 +1180,38 @@ const _taxSettings = TaxSettings(
       orderTypes: ['takeaway', 'dine_in'],
       isTaxable: true,
     ),
+  ],
+);
+
+
+const _orderTypes = [
+  OrderType(id: 1, slug: 'dine_in', name: 'صالة'),
+  OrderType(id: 2, slug: 'takeaway', name: 'تيك أواي'),
+  OrderType(id: 3, slug: 'delivery', name: 'توصيل'),
+  OrderType(id: 4, slug: 'pickup', name: 'استلام من الفرع'),
+];
+
+const _kitchenPrinters = [
+  BranchPrinter(id: 1, name: 'طابعة الكاشير', isDefault: true),
+  BranchPrinter(id: 2, name: 'طابعة المطبخ'),
+  BranchPrinter(id: 3, name: 'طابعة المشويات'),
+];
+
+const _kitchens = [
+  Kitchen(id: 1, name: 'المطبخ الرئيسي', isDefault: true, printerId: 2),
+  Kitchen(id: 2, name: 'المشويات', printerId: 3),
+  Kitchen(id: 3, name: 'المشروبات', printerId: null),
+];
+
+const _delivery = DeliverySettings(
+  feeType: 'fixed',
+  fixedFee: Money(1500),
+  perDistanceRate: Money(400),
+  unit: 'كم',
+  freeOver: Money(25000),
+  tiers: [
+    (from: 0, to: 3, fee: Money(1500)),
+    (from: 3, to: 6, fee: Money(2500)),
+    (from: 6, to: 10, fee: Money(4000)),
   ],
 );

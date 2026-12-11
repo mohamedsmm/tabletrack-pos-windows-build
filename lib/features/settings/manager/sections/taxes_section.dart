@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
-import '../../../../core/api/api_exception.dart';
 import '../../../../core/money.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/ui/admin_dialogs.dart';
@@ -235,68 +234,6 @@ class TaxesSectionView extends StatelessWidget {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                CardBox(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Row(
-                        children: [
-                          Text('رسوم الخدمة', style: T.label.copyWith(color: p.t1)),
-                          const SizedBox(width: 8),
-                          StatusPill(
-                            label: 'تُعدّل من لوحة التحكم',
-                            tone: PillTone.neutral,
-                            height: 22,
-                            fontSize: 10.5,
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      if (settings.charges.isEmpty)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 10),
-                          child: Text('لا توجد رسوم خدمة على هذا الفرع.',
-                              style: T.small.copyWith(color: p.t4)),
-                        ),
-                      for (final charge in settings.charges)
-                        _HairlineRow(
-                          last: charge == settings.charges.last,
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(charge.name, style: T.small.copyWith(color: p.t1)),
-                                    const SizedBox(height: 2),
-                                    Text(
-                                      charge.orderTypes.isEmpty
-                                          ? 'كل أنواع الطلبات'
-                                          : 'على: ${charge.orderTypes.map(_orderTypeLabel).join(' · ')}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: T.tiny.copyWith(color: p.t5, fontSize: 10.5),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                              if (charge.isTaxable)
-                                const StatusPill(label: 'تدخل في الضريبة', tone: PillTone.info, height: 21, fontSize: 10),
-                              const SizedBox(width: 6),
-                              Num(
-                                charge.type == 'percent'
-                                    ? '${charge.value}%'
-                                    : Money((charge.value * 100).round()).format(withSymbol: true),
-                                style: T.money.copyWith(fontSize: 15, color: p.t2),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
               ],
             );
     return LayoutBuilder(
@@ -397,15 +334,6 @@ class _ModeCard extends StatelessWidget {
   }
 }
 
-/// Order-type keys arrive from the server in English; the manager reads Arabic.
-String _orderTypeLabel(String key) => switch (key) {
-      'takeaway' => 'تيك أواي',
-      'dine_in' || 'dinein' => 'صالة',
-      'delivery' => 'توصيل',
-      'pickup' => 'استلام',
-      _ => key,
-    };
-
 class _PreviewCard extends StatelessWidget {
   const _PreviewCard({required this.settings});
 
@@ -427,6 +355,9 @@ class _PreviewCard extends StatelessWidget {
     return CardBox(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
+        // A short section stays short: the card takes its content's height
+        // instead of stretching down the whole canvas.
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(

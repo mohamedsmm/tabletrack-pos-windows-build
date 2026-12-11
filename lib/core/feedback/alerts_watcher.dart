@@ -1,6 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../features/orders/controllers/providers.dart';
+import '../../features/platforms/controllers/providers.dart';
+import '../../features/platforms/domain/models.dart';
 import 'app_sound.dart';
 
 final Set<int> _seenOnline = <int>{};
@@ -49,3 +51,29 @@ void watchKitchenReady(WidgetRef ref) {
     _readyPrimed = true;
   });
 }
+
+final Set<int> _seenPlatform = <int>{};
+bool _platformPrimed = false;
+
+// Rings for an order a delivery platform sent that the cashier has not seen yet.
+void watchPlatformOrders(WidgetRef ref) {
+  ref.listen(platformOrdersProvider, (previous, next) {
+    final orders = next.value;
+    if (orders == null) return;
+    final incoming = <int>{
+      for (final order in orders)
+        if (order.lane == PlatformLane.incoming) order.id,
+    };
+    if (_platformPrimed && incoming.difference(_seenPlatform).isNotEmpty) {
+      AppSound.play(AppCue.online);
+    }
+    _seenPlatform
+      ..clear()
+      ..addAll(incoming);
+    _platformPrimed = true;
+  });
+}
+
+// SUMMARY
+// Plays a sound when a new online order, a new delivery-platform order or a ready kitchen ticket appears; the first
+// load of each list only records what is already there.

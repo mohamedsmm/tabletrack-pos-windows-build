@@ -614,7 +614,7 @@ class SyncService {
           'printer_save' || 'staff_save' when payload['id'] == null =>
         _api.post(_pathFor(entry.kind, payload), body: body),
       'role_delete' || 'area_delete' || 'table_delete' || 'printer_delete' ||
-      'staff_delete' =>
+      'staff_delete' || 'menu_category_delete' || 'menu_item_delete' =>
         _api.delete(_pathFor(entry.kind, payload)),
       _ => _api.put(_pathFor(entry.kind, payload), body: body),
     };
@@ -691,6 +691,14 @@ class SyncService {
     'staff_save' =>
       payload['id'] == null ? '/pos/staff' : '/pos/staff/${payload['id']}',
     'staff_delete' => '/pos/staff/${payload['id']}',
+    'menu_category_save' =>
+      payload['id'] == null ? '/pos/categories' : '/pos/categories/${payload['id']}',
+    'menu_category_delete' => '/pos/categories/${payload['id']}',
+    'menu_category_reorder' => '/pos/categories/reorder',
+    'menu_item_save' =>
+      payload['id'] == null ? '/pos/items' : '/pos/items/${payload['id']}',
+    'menu_item_delete' => '/pos/items/${payload['id']}',
+    'menu_item_reorder' => '/pos/items/reorder',
     _ => '/pos/orders',
   };
 

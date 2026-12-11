@@ -84,6 +84,39 @@ class TaxRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// المنيو: أقسام وأصناف بتتعدّل من البرنامج، فبتتحفظ على الجهاز أولًا
+/// وتتزامن بـ/pos/categories و /pos/items. الصور تفضل رفع للسيرفر.
+class MenuCategoryRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get name => text()();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class MenuItemRows extends Table {
+  IntColumn get id => integer()();
+  IntColumn get categoryId => integer().nullable()();
+  IntColumn get menuId => integer().nullable()();
+  TextColumn get name => text()();
+  TextColumn get description => text().nullable()();
+  IntColumn get priceMinor => integer().withDefault(const Constant(0))();
+  BoolColumn get isAvailable => boolean().withDefault(const Constant(true))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// الموظفون: الاسم والإيميل والهاتف والدور كما وصلت من /pos/staff.
 /// كلمات المرور ورموز الدخول لا تُخزن هنا: تغييرها يحتاج اتصالًا بالسيرفر.
 class StaffRows extends Table {
@@ -364,6 +397,8 @@ class LicenseTokens extends Table {
     PaymentMethodRows,
     PrinterRows,
     StaffRows,
+    MenuCategoryRows,
+    MenuItemRows,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -379,7 +414,7 @@ class PosDatabase extends _$PosDatabase {
             () async => throw StateError('no local database in the browser')));
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -418,6 +453,10 @@ class PosDatabase extends _$PosDatabase {
           }
           if (from < 11) {
             await migrator.createTable(staffRows);
+          }
+          if (from < 12) {
+            await migrator.createTable(menuCategoryRows);
+            await migrator.createTable(menuItemRows);
           }
         },
         // Columns were added without a schema bump, so older tills lack them and every write to them failed.

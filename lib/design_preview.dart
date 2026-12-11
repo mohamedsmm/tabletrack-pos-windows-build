@@ -43,6 +43,7 @@ import 'features/settings/manager/sections/dashboard_managed_section.dart';
 import 'features/settings/manager/sections/floor_section.dart';
 import 'features/settings/manager/sections/roles_section.dart';
 import 'features/settings/manager/sections/simple_sections.dart';
+import 'features/menu/ui/menu_proof.dart';
 import 'features/settings/manager/sections/taxes_proof.dart';
 import 'features/settings/manager/manager_shell.dart';
 import 'features/settings/manager/sections/operations_sections.dart';
@@ -112,6 +113,7 @@ class _PreviewApp extends StatelessWidget {
   int _index(String name) => switch (name) {
         'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' || 'settings-areas' || 'settings-backup' || 'settings-exports' => 8,
         'settings-taxes-proof' || 'settings-taxes-proof-edit' => 8,
+        'settings-menu-proof' || 'settings-menu-proof-edit' => 9,
         'floor' => 1,
         'orders' => 2,
         'kitchen' => 3,
@@ -151,6 +153,15 @@ class _PreviewApp extends StatelessWidget {
               onAddTax: () {},
               onEditTax: (_) {},
               onDeleteTax: (_) {},
+            ),
+          ),
+        'settings-menu-proof' || 'settings-menu-proof-edit' => ManagerSettingsView(
+            selected: 'menu',
+            onSelect: (_) {},
+            title: 'المنيو',
+            subtitle: 'محفوظ على الجهاز',
+            body: MenuProofScreen(
+              mode: name == 'settings-menu-proof-edit' ? 'edit' : 'read',
             ),
           ),
         'settings-taxes-proof' || 'settings-taxes-proof-edit' => ManagerSettingsView(

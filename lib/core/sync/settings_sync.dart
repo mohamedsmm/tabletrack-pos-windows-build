@@ -18,7 +18,9 @@ class SettingsSync {
       'role_save', 'role_delete',
       'area_save', 'area_delete', 'table_save', 'table_delete',
       'printer_save', 'printer_delete',
-      'staff_save', 'staff_delete'};
+      'staff_save', 'staff_delete',
+      'menu_category_save', 'menu_category_delete', 'menu_category_reorder',
+      'menu_item_save', 'menu_item_delete', 'menu_item_reorder'};
 
   Future<void> applyReply(String kind, Map<String, dynamic> payload, Object? reply) async {
     switch (kind) {
@@ -182,6 +184,69 @@ class SettingsSync {
         if (id is int && id > 0) {
           await (_db.delete(_db.taxRows)..where((t) => t.id.equals(id))).go();
         }
+      case 'menu_category_save':
+        final localId = payload['local_id'];
+        final serverId = reply is Map && reply['data'] is Map ? reply['data']['id'] is int ? reply['data']['id'] as int : null : null;
+        if (localId is int && localId < 0 && serverId != null) {
+          final row = await (_db.select(_db.menuCategoryRows)..where((t) => t.id.equals(localId)))
+              .getSingleOrNull();
+          await (_db.delete(_db.menuCategoryRows)..where((t) => t.id.equals(localId))).go();
+          await _db.into(_db.menuCategoryRows).insertOnConflictUpdate(
+                MenuCategoryRowsCompanion.insert(
+                  id: Value(serverId),
+                  name: row?.name ?? (payload['category_name'] as String?) ?? '',
+                  sortOrder: Value(row?.sortOrder ?? 0),
+                  updatedAt: DateTime.now(),
+                ),
+              );
+        } else if (localId is int) {
+          await (_db.update(_db.menuCategoryRows)..where((t) => t.id.equals(localId))).write(
+                const MenuCategoryRowsCompanion(pendingSync: Value(false), lastError: Value(null)),
+              );
+        }
+      case 'menu_category_delete':
+        final id = payload['id'];
+        if (id is int && id > 0) {
+          await (_db.delete(_db.menuCategoryRows)..where((t) => t.id.equals(id))).go();
+        }
+      case 'menu_category_reorder':
+        await _db.update(_db.menuCategoryRows).write(
+              const MenuCategoryRowsCompanion(pendingSync: Value(false), lastError: Value(null)),
+            );
+      case 'menu_item_save':
+        final localId = payload['local_id'];
+        final serverId = reply is Map && reply['data'] is Map ? reply['data']['id'] is int ? reply['data']['id'] as int : null : null;
+        if (localId is int && localId < 0 && serverId != null) {
+          final row = await (_db.select(_db.menuItemRows)..where((t) => t.id.equals(localId)))
+              .getSingleOrNull();
+          await (_db.delete(_db.menuItemRows)..where((t) => t.id.equals(localId))).go();
+          await _db.into(_db.menuItemRows).insertOnConflictUpdate(
+                MenuItemRowsCompanion.insert(
+                  id: Value(serverId),
+                  categoryId: Value(row?.categoryId),
+                  menuId: Value(row?.menuId),
+                  name: row?.name ?? (payload['item_name'] as String?) ?? '',
+                  description: Value(row?.description),
+                  priceMinor: Value(row?.priceMinor ?? 0),
+                  isAvailable: Value(row?.isAvailable ?? true),
+                  sortOrder: Value(row?.sortOrder ?? 0),
+                  updatedAt: DateTime.now(),
+                ),
+              );
+        } else if (localId is int) {
+          await (_db.update(_db.menuItemRows)..where((t) => t.id.equals(localId))).write(
+                const MenuItemRowsCompanion(pendingSync: Value(false), lastError: Value(null)),
+              );
+        }
+      case 'menu_item_delete':
+        final id = payload['id'];
+        if (id is int && id > 0) {
+          await (_db.delete(_db.menuItemRows)..where((t) => t.id.equals(id))).go();
+        }
+      case 'menu_item_reorder':
+        await _db.update(_db.menuItemRows).write(
+              const MenuItemRowsCompanion(pendingSync: Value(false), lastError: Value(null)),
+            );
     }
   }
 
@@ -239,6 +304,20 @@ class SettingsSync {
         if (id is int) {
           await (_db.update(_db.taxRows)..where((t) => t.id.equals(id))).write(
                 TaxRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
+              );
+        }
+      case 'menu_category_save' || 'menu_category_delete' || 'menu_category_reorder':
+        final id = payload['id'] is int ? payload['id'] as int : payload['local_id'];
+        if (id is int) {
+          await (_db.update(_db.menuCategoryRows)..where((t) => t.id.equals(id))).write(
+                MenuCategoryRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
+              );
+        }
+      case 'menu_item_save' || 'menu_item_delete' || 'menu_item_reorder':
+        final id = payload['id'] is int ? payload['id'] as int : payload['local_id'];
+        if (id is int) {
+          await (_db.update(_db.menuItemRows)..where((t) => t.id.equals(id))).write(
+                MenuItemRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
               );
         }
     }

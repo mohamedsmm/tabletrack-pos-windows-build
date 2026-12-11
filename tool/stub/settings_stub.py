@@ -38,6 +38,18 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         path = self.path.split("?")[0]
+        if path.endswith("/multi-pos/check"):
+            return self._send(200, {"data": {"active": True}})
+        if path.endswith("/auth/pin-users"):
+            return self._send(200, {"data": [{"id": 1, "name": "أحمد", "branch_id": 1, "role": "manager"}]})
+        if path.endswith("/auth/me"):
+            return self._send(200, {"data": {"id": 1, "name": "أحمد", "email": "a@example.com"}})
+        if path.endswith("/platform/permissions"):
+            return self._send(200, {"data": ["Manage Settings", "Update Menu Item", "Show Staff Member"]})
+        if path.endswith("/platform/config"):
+            return self._send(200, {"data": {"name": "Test Kitchen", "currency": "EGP", "timezone": "Africa/Cairo"}})
+        if path.endswith("/platform/license"):
+            return self._send(200, {"data": {"state": "active", "pos_enabled": True, "package_name": "Growth"}})
         if path.endswith("/pos/tax-settings"):
             return self._send(200, payload("tax_settings"))
         if path.endswith("/pos/taxes"):
@@ -75,6 +87,19 @@ class Handler(BaseHTTPRequestHandler):
         global NEXT_ID
         path = self.path.split("?")[0]
         body = self._body()
+        if path.endswith("/multi-pos/activate"):
+            return self._send(200, {"data": {
+                "token": "stub-machine-token", "public_id": "STUB-1",
+                "restaurant_name": "Test Kitchen", "branch_name": "Main",
+                "restaurant_id": 1, "branch_id": 1}})
+        if path.endswith("/auth/pin-login"):
+            return self._send(200, {"data": {
+                "token": "stub-user-token",
+                "user": {"id": 1, "name": "أحمد", "email": "a@example.com", "branch_id": 1, "role": "manager"}}})
+        if path.endswith("/auth/login"):
+            return self._send(200, {"data": {
+                "token": "stub-user-token",
+                "user": {"id": 1, "name": "أحمد", "email": "a@example.com", "branch_id": 1, "role": "manager"}}})
         if path.endswith("/pos/taxes"):
             tax = {"id": NEXT_ID, "name": body.get("tax_name", ""), "percent": body.get("tax_percent", 0)}
             NEXT_ID += 1

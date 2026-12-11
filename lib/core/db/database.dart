@@ -84,6 +84,34 @@ class TaxRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// الصالات (areas) والطاولات: بيانات الإعداد اللي بتتعدّل من البرنامج،
+/// منفصلة عن حالة الطاولة اللحظية اللي بتيجي من الطلبات.
+class AreaRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get name => text()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class TableRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get code => text()();
+  IntColumn get areaId => integer().nullable()();
+  IntColumn get seats => integer().withDefault(const Constant(0))();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// الأدوار: الاسم والصلاحيات كما وصلت من GET /pos/roles. الصلاحيات بتتخزن
 /// كنص JSON عشان الشاشة تعرضها بدون إنترنت.
 class RoleRows extends Table {
@@ -233,6 +261,8 @@ class LicenseTokens extends Table {
     ReceiptSettingsRows,
     RestaurantProfileRows,
     RoleRows,
+    AreaRows,
+    TableRows,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -248,7 +278,7 @@ class PosDatabase extends _$PosDatabase {
             () async => throw StateError('no local database in the browser')));
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -267,6 +297,10 @@ class PosDatabase extends _$PosDatabase {
           }
           if (from < 5) {
             await migrator.createTable(roleRows);
+          }
+          if (from < 6) {
+            await migrator.createTable(areaRows);
+            await migrator.createTable(tableRows);
           }
         },
         // Columns were added without a schema bump, so older tills lack them and every write to them failed.

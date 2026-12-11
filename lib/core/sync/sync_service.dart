@@ -610,9 +610,11 @@ class SyncService {
     final body = Map<String, dynamic>.from(payload)..remove('local_id');
     return switch (entry.kind) {
       'tax_delete' => _api.delete(_pathFor(entry.kind, payload)),
-      'tax_save' || 'role_save' when payload['id'] == null =>
+      'tax_save' || 'role_save' || 'area_save' || 'table_save'
+          when payload['id'] == null =>
         _api.post(_pathFor(entry.kind, payload), body: body),
-      'role_delete' => _api.delete(_pathFor(entry.kind, payload)),
+      'role_delete' || 'area_delete' || 'table_delete' =>
+        _api.delete(_pathFor(entry.kind, payload)),
       _ => _api.put(_pathFor(entry.kind, payload), body: body),
     };
   }
@@ -676,6 +678,12 @@ class SyncService {
     'role_save' =>
       payload['id'] == null ? '/pos/roles' : '/pos/roles/${payload['id']}',
     'role_delete' => '/pos/roles/${payload['id']}',
+    'area_save' =>
+      payload['id'] == null ? '/pos/areas' : '/pos/areas/${payload['id']}',
+    'area_delete' => '/pos/areas/${payload['id']}',
+    'table_save' =>
+      payload['id'] == null ? '/pos/tables' : '/pos/tables/${payload['id']}',
+    'table_delete' => '/pos/tables/${payload['id']}',
     _ => '/pos/orders',
   };
 

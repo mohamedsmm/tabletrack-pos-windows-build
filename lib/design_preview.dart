@@ -39,6 +39,7 @@ import 'features/sale/domain/sale_state.dart';
 import 'features/sale/ui/main_view.dart';
 import 'features/settings/manager/manager_overview.dart';
 import 'features/staff/domain/models.dart';
+import 'features/settings/manager/sections/floor_section.dart';
 import 'features/settings/manager/sections/roles_section.dart';
 import 'features/settings/manager/sections/simple_sections.dart';
 import 'features/settings/manager/sections/taxes_proof.dart';
@@ -108,7 +109,7 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
-        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' => 8,
+        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' || 'settings-areas' => 8,
         'settings-taxes-proof' || 'settings-taxes-proof-edit' => 8,
         'floor' => 1,
         'orders' => 2,
@@ -180,6 +181,31 @@ class _PreviewApp extends StatelessWidget {
             title: 'التوصيل',
             subtitle: 'الرسوم وشرائح المسافة',
             body: const DeliveryFeesView(settings: _delivery),
+          ),
+        'settings-areas' => ManagerSettingsView(
+            selected: 'areas',
+            onSelect: (_) {},
+            title: 'الصالات والطاولات',
+            subtitle: 'تقسيم الصالة وعدد الكراسي',
+            body: AreasView(
+              areas: const [
+                Area(id: 1, name: 'الصالة الرئيسية'),
+                Area(id: 2, name: 'التراس'),
+                Area(id: 3, name: 'الدور الثاني'),
+              ],
+              tables: const [
+                PosTable(id: 1, code: 'T1', areaName: 'الصالة الرئيسية', areaId: 1, seats: 4),
+                PosTable(id: 2, code: 'T2', areaName: 'الصالة الرئيسية', areaId: 1, seats: 2),
+                PosTable(id: 3, code: 'T3', areaName: 'التراس', areaId: 2, seats: 6),
+                PosTable(id: 4, code: 'T4', areaName: 'الدور الثاني', areaId: 3, seats: 4),
+              ],
+              onAddArea: () {},
+              onEditArea: (_) {},
+              onDeleteArea: (_) {},
+              onAddTable: () {},
+              onEditTable: (_) {},
+              onDeleteTable: (_) {},
+            ),
           ),
         'settings-roles' => ManagerSettingsView(
             selected: 'roles',

@@ -51,6 +51,13 @@ const managerGroups = <ManagerGroup>[
   ]),
   ManagerGroup('التشغيل', [
     ManagerSection(
+      id: 'areas',
+      title: 'الصالات والطاولات',
+      subtitle: 'تقسيم الصالة وعدد الكراسي',
+      icon: Icons.table_restaurant_outlined,
+      permission: 'Show Table',
+    ),
+    ManagerSection(
       id: 'taxes',
       title: 'الضرائب والرسوم',
       subtitle: 'طريقة الحساب والنسب',

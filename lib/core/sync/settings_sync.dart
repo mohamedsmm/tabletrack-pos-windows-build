@@ -15,7 +15,8 @@ class SettingsSync {
 
   static const kinds = {'tax_settings', 'tax_save', 'tax_delete', 'receipt_settings',
       'restaurant_profile',
-      'role_save', 'role_delete'};
+      'role_save', 'role_delete',
+      'area_save', 'area_delete', 'table_save', 'table_delete'};
 
   Future<void> applyReply(String kind, Map<String, dynamic> payload, Object? reply) async {
     switch (kind) {
@@ -54,6 +55,52 @@ class SettingsSync {
         final id = payload['id'];
         if (id is int && id > 0) {
           await (_db.delete(_db.roleRows)..where((t) => t.id.equals(id))).go();
+        }
+      case 'area_save':
+        final localId = payload['local_id'];
+        final serverId = reply is Map && reply['data'] is Map ? reply['data']['id'] : null;
+        if (localId is int && serverId is int) {
+          await (_db.delete(_db.areaRows)..where((t) => t.id.equals(localId))).go();
+          await _db.into(_db.areaRows).insertOnConflictUpdate(
+                AreaRowsCompanion.insert(
+                  id: Value(serverId),
+                  name: (payload['area_name'] as String?) ?? '',
+                  updatedAt: DateTime.now(),
+                ),
+              );
+        } else {
+          await (_db.update(_db.areaRows)
+                ..where((t) => t.id.equals((payload['id'] as int?) ?? 0)))
+              .write(const AreaRowsCompanion(pendingSync: Value(false), lastError: Value(null)));
+        }
+      case 'table_save':
+        final localId = payload['local_id'];
+        final serverId = reply is Map && reply['data'] is Map ? reply['data']['id'] : null;
+        if (localId is int && serverId is int) {
+          await (_db.delete(_db.tableRows)..where((t) => t.id.equals(localId))).go();
+          await _db.into(_db.tableRows).insertOnConflictUpdate(
+                TableRowsCompanion.insert(
+                  id: Value(serverId),
+                  code: (payload['table_code'] as String?) ?? '',
+                  areaId: Value(payload['area_id'] as int?),
+                  seats: Value((payload['seating_capacity'] as int?) ?? 0),
+                  updatedAt: DateTime.now(),
+                ),
+              );
+        } else {
+          await (_db.update(_db.tableRows)
+                ..where((t) => t.id.equals((payload['id'] as int?) ?? 0)))
+              .write(const TableRowsCompanion(pendingSync: Value(false), lastError: Value(null)));
+        }
+      case 'area_delete':
+        final id = payload['id'];
+        if (id is int && id > 0) {
+          await (_db.delete(_db.areaRows)..where((t) => t.id.equals(id))).go();
+        }
+      case 'table_delete':
+        final id = payload['id'];
+        if (id is int && id > 0) {
+          await (_db.delete(_db.tableRows)..where((t) => t.id.equals(id))).go();
         }
       case 'tax_save':
         final localId = payload['local_id'];
@@ -103,6 +150,20 @@ class SettingsSync {
         if (id is int) {
           await (_db.update(_db.roleRows)..where((t) => t.id.equals(id))).write(
                 RoleRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
+              );
+        }
+      case 'area_save' || 'area_delete':
+        final id = payload['id'] is int ? payload['id'] as int : payload['local_id'];
+        if (id is int) {
+          await (_db.update(_db.areaRows)..where((t) => t.id.equals(id))).write(
+                AreaRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
+              );
+        }
+      case 'table_save' || 'table_delete':
+        final id = payload['id'] is int ? payload['id'] as int : payload['local_id'];
+        if (id is int) {
+          await (_db.update(_db.tableRows)..where((t) => t.id.equals(id))).write(
+                TableRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
               );
         }
       case 'tax_save' || 'tax_delete':

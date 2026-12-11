@@ -176,7 +176,11 @@ class _ManagerSettingsViewState extends State<ManagerSettingsView> {
           child: widget.framed
               ? Panel(
             padding: const EdgeInsets.fromLTRB(22, 18, 22, 18),
-            child: Column(
+            child: Align(
+              alignment: AlignmentDirectional.topCenter,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 820),
+                child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
@@ -201,6 +205,8 @@ class _ManagerSettingsViewState extends State<ManagerSettingsView> {
                 const SizedBox(height: 14),
                 Expanded(child: widget.body),
               ],
+                ),
+              ),
             ),
           )
               : widget.body,

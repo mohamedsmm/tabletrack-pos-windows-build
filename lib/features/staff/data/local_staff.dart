@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/database.dart';
+import '../../../core/sync/settings_sync.dart';
 import '../../../core/json.dart';
 import '../domain/models.dart';
 import 'staff_repository.dart';
@@ -131,6 +132,7 @@ class LocalStaff {
 
   Future<void> delete(int id) async {
     if (id < 0) {
+      await SettingsSync(_db).dropUnsent('staff_save', id);
       await (_db.delete(_db.staffRows)..where((t) => t.id.equals(id))).go();
       return;
     }

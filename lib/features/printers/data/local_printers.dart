@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/database.dart';
+import '../../../core/sync/settings_sync.dart';
 import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
 import '../../../core/printing/receipt.dart';
@@ -97,6 +98,7 @@ class LocalPrinters {
 
   Future<void> delete(int id) async {
     if (id < 0) {
+      await SettingsSync(_db).dropUnsent('printer_save', id);
       await (_db.delete(_db.printerRows)..where((t) => t.id.equals(id))).go();
       return;
     }

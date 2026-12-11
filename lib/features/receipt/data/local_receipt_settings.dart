@@ -78,7 +78,7 @@ class LocalReceiptSettings {
             payload: jsonEncode({
               'show_customer_name': next.showCustomer,
               'show_table_number': next.showTable,
-              'show_payments': next.showPayments,
+              'show_payment_details': next.showPayments,
             }),
             createdAt: DateTime.now(),
           ),

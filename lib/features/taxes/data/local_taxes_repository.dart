@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/database.dart';
+import '../../../core/sync/settings_sync.dart';
 import '../../../core/json.dart';
 import '../domain/models.dart';
 import 'taxes_repository.dart';
@@ -160,7 +161,7 @@ class LocalTaxesRepository {
   Future<void> deleteTax(int id) async {
     if (id < 0) {
       // لم يوصل للسيرفر بعد، فيكفي حذفه محليًا وإلغاء رفعه.
-      await (_db.delete(_db.outboxEntries)..where((t) => t.kind.equals('tax_save'))).go();
+      await SettingsSync(_db).dropUnsent('tax_save', id);
       await (_db.delete(_db.taxRows)..where((t) => t.id.equals(id))).go();
       return;
     }

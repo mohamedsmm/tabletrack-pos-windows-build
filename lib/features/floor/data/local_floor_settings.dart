@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/database.dart';
+import '../../../core/sync/settings_sync.dart';
 import '../../../core/json.dart';
 import '../domain/models.dart';
 
@@ -109,6 +110,7 @@ class LocalFloorSettings {
 
   Future<void> deleteArea(int id) async {
     if (id < 0) {
+      await SettingsSync(_db).dropUnsent('area_save', id);
       await (_db.delete(_db.areaRows)..where((t) => t.id.equals(id))).go();
       return;
     }
@@ -141,6 +143,7 @@ class LocalFloorSettings {
 
   Future<void> deleteTable(int id) async {
     if (id < 0) {
+      await SettingsSync(_db).dropUnsent('table_save', id);
       await (_db.delete(_db.tableRows)..where((t) => t.id.equals(id))).go();
       return;
     }

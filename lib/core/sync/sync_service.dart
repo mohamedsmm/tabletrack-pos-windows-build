@@ -553,7 +553,11 @@ class SyncService {
               ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
               ..limit(50))
             .get();
-    for (final entry in queued) {
+    for (final queuedEntry in queued) {
+      // Re-read: an earlier reply in this batch may have swapped a temporary id in it, or a delete dropped it.
+      final entry = await (_db.select(_db.outboxEntries)..where((t) => t.id.equals(queuedEntry.id)))
+          .getSingleOrNull();
+      if (entry == null || entry.status != 'pending') continue;
       try {
         final payload = Map<String, dynamic>.from(
           jsonDecode(entry.payload) as Map,
@@ -611,7 +615,8 @@ class SyncService {
     return switch (entry.kind) {
       'tax_delete' => _api.delete(_pathFor(entry.kind, payload)),
       'tax_save' || 'role_save' || 'area_save' || 'table_save' ||
-          'printer_save' || 'staff_save' when payload['id'] == null =>
+          'printer_save' || 'staff_save' || 'menu_category_save' ||
+          'menu_item_save' when payload['id'] == null =>
         _api.post(_pathFor(entry.kind, payload), body: body),
       'role_delete' || 'area_delete' || 'table_delete' || 'printer_delete' ||
       'staff_delete' || 'menu_category_delete' || 'menu_item_delete' =>

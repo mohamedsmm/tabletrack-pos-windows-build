@@ -22,7 +22,28 @@ class SettingsSync {
       'menu_category_save', 'menu_category_delete', 'menu_category_reorder',
       'menu_item_save', 'menu_item_delete', 'menu_item_reorder'};
 
+  // Which keys of which queued writes can hold a row's temporary id, by the kind that creates the row.
+  static const _references = <String, Map<String, List<String>>>{
+    'tax_save': {'tax_save': ['id', 'local_id'], 'tax_delete': ['id']},
+    'role_save': {'role_save': ['id', 'local_id'], 'role_delete': ['id'], 'staff_save': ['role_id']},
+    'area_save': {'area_save': ['id', 'local_id'], 'area_delete': ['id'], 'table_save': ['area_id']},
+    'table_save': {'table_save': ['id', 'local_id'], 'table_delete': ['id']},
+    'printer_save': {'printer_save': ['id', 'local_id'], 'printer_delete': ['id']},
+    'staff_save': {'staff_save': ['id', 'local_id'], 'staff_delete': ['id']},
+    'menu_category_save': {
+      'menu_category_save': ['id', 'local_id'],
+      'menu_category_delete': ['id'],
+      'menu_item_save': ['item_category_id'],
+    },
+    'menu_item_save': {'menu_item_save': ['id', 'local_id'], 'menu_item_delete': ['id']},
+  };
+
   Future<void> applyReply(String kind, Map<String, dynamic> payload, Object? reply) async {
+    final localId = payload['local_id'];
+    final serverId = reply is Map && reply['data'] is Map ? reply['data']['id'] : null;
+    if (localId is int && localId < 0 && serverId is int) {
+      await _adopt(kind, localId, serverId);
+    }
     switch (kind) {
       case 'tax_settings':
         await _db.update(_db.taxSettingsRows).write(
@@ -320,6 +341,51 @@ class SettingsSync {
                 MenuItemRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
               );
         }
+    }
+  }
+
+  Future<void> _adopt(String kind, int localId, int serverId) async {
+    final references = _references[kind];
+    if (references == null) return;
+    final waiting = await (_db.select(_db.outboxEntries)
+          ..where((t) => t.status.isIn(const ['pending', 'failed']) & t.kind.isIn(references.keys)))
+        .get();
+    for (final entry in waiting) {
+      final payload = Map<String, dynamic>.from(jsonDecode(entry.payload) as Map);
+      var changed = false;
+      for (final key in references[entry.kind]!) {
+        if (payload[key] != localId) continue;
+        payload[key] = serverId;
+        changed = true;
+      }
+      if (!changed) continue;
+      await (_db.update(_db.outboxEntries)..where((t) => t.id.equals(entry.id)))
+          .write(OutboxEntriesCompanion(payload: Value(jsonEncode(payload))));
+    }
+    switch (kind) {
+      case 'area_save':
+        await (_db.update(_db.tableRows)..where((t) => t.areaId.equals(localId)))
+            .write(TableRowsCompanion(areaId: Value(serverId)));
+      case 'role_save':
+        await (_db.update(_db.staffRows)..where((t) => t.roleId.equals(localId)))
+            .write(StaffRowsCompanion(roleId: Value(serverId)));
+      case 'menu_category_save':
+        await (_db.update(_db.menuItemRows)..where((t) => t.categoryId.equals(localId)))
+            .write(MenuItemRowsCompanion(categoryId: Value(serverId)));
+    }
+  }
+
+  // A row deleted before it ever reached the server takes its queued writes with it.
+  Future<void> dropUnsent(String createKind, int localId) async {
+    final references = _references[createKind]!;
+    final waiting = await (_db.select(_db.outboxEntries)
+          ..where((t) => t.status.isIn(const ['pending', 'failed']) & t.kind.isIn(references.keys)))
+        .get();
+    for (final entry in waiting) {
+      final payload = Map<String, dynamic>.from(jsonDecode(entry.payload) as Map);
+      final own = entry.kind == createKind || entry.kind.endsWith('_delete');
+      if (!own || (payload['id'] != localId && payload['local_id'] != localId)) continue;
+      await (_db.delete(_db.outboxEntries)..where((t) => t.id.equals(entry.id))).go();
     }
   }
 

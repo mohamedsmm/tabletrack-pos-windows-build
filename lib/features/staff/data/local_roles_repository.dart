@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/database.dart';
+import '../../../core/sync/settings_sync.dart';
 import '../../../core/json.dart';
 import '../domain/models.dart';
 
@@ -100,6 +101,7 @@ class LocalRolesRepository {
 
   Future<void> delete(int id) async {
     if (id < 0) {
+      await SettingsSync(_db).dropUnsent('role_save', id);
       await (_db.delete(_db.roleRows)..where((t) => t.id.equals(id))).go();
       return;
     }

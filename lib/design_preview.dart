@@ -38,6 +38,7 @@ import 'features/sale/domain/cart.dart';
 import 'features/sale/domain/sale_state.dart';
 import 'features/sale/ui/main_view.dart';
 import 'features/settings/manager/manager_overview.dart';
+import 'features/settings/manager/sections/taxes_proof.dart';
 import 'features/settings/manager/manager_shell.dart';
 import 'features/settings/manager/sections/operations_sections.dart';
 import 'features/settings/manager/sections/taxes_section.dart';
@@ -105,6 +106,7 @@ class _PreviewApp extends StatelessWidget {
 
   int _index(String name) => switch (name) {
         'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' => 8,
+        'settings-taxes-proof' || 'settings-taxes-proof-edit' => 8,
         'floor' => 1,
         'orders' => 2,
         'kitchen' => 3,
@@ -144,6 +146,15 @@ class _PreviewApp extends StatelessWidget {
               onAddTax: () {},
               onEditTax: (_) {},
               onDeleteTax: (_) {},
+            ),
+          ),
+        'settings-taxes-proof' || 'settings-taxes-proof-edit' => ManagerSettingsView(
+            selected: 'taxes',
+            onSelect: (_) {},
+            title: 'الضرائب والرسوم',
+            subtitle: 'محفوظة على الجهاز',
+            body: TaxesProofScreen(
+              mode: name == 'settings-taxes-proof-edit' ? 'edit' : 'read',
             ),
           ),
         'settings-orders' => ManagerSettingsView(

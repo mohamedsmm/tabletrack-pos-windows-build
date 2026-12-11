@@ -84,6 +84,21 @@ class TaxRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// إعدادات الإيصال: أي أجزاء الفاتورة تُطبع. صف واحد لكل فرع، ويتزامن
+/// بـPUT /platform/receipt-settings.
+class ReceiptSettingsRows extends Table {
+  IntColumn get branchId => integer()();
+  BoolColumn get showCustomer => boolean().withDefault(const Constant(true))();
+  BoolColumn get showTable => boolean().withDefault(const Constant(true))();
+  BoolColumn get showPayments => boolean().withDefault(const Constant(true))();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {branchId};
+}
+
 /// Every write that must reach the server goes here first, then the sync worker
 /// drains it in order.
 class OutboxEntries extends Table {
@@ -185,6 +200,7 @@ class LicenseTokens extends Table {
     LicenseTokens,
     TaxSettingsRows,
     TaxRows,
+    ReceiptSettingsRows,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -200,7 +216,7 @@ class PosDatabase extends _$PosDatabase {
             () async => throw StateError('no local database in the browser')));
 
   @override
-  int get schemaVersion => 2;
+  int get schemaVersion => 3;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -210,6 +226,9 @@ class PosDatabase extends _$PosDatabase {
           if (from < 2) {
             await migrator.createTable(taxSettingsRows);
             await migrator.createTable(taxRows);
+          }
+          if (from < 3) {
+            await migrator.createTable(receiptSettingsRows);
           }
         },
         // Columns were added without a schema bump, so older tills lack them and every write to them failed.

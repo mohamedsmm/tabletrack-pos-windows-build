@@ -183,8 +183,13 @@ class _PreviewApp extends StatelessWidget {
             onSelect: (_) {},
             title: 'الإيصال',
             subtitle: 'ما يظهر على الفاتورة',
-            body: const ReceiptOptionsView(
-              options: ReceiptOptions(showCustomer: true, showTable: true, showPayments: false),
+            body: ReceiptOptionsView(
+              options: const ReceiptOptions(
+                showCustomer: true,
+                showTable: true,
+                showPayments: false,
+              ),
+              onToggle: (_, __) {},
             ),
           ),
         'receipt' => const ReceiptScreen(),

@@ -4983,6 +4983,482 @@ class TaxRowsCompanion extends UpdateCompanion<TaxRow> {
   }
 }
 
+class $ReceiptSettingsRowsTable extends ReceiptSettingsRows
+    with TableInfo<$ReceiptSettingsRowsTable, ReceiptSettingsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $ReceiptSettingsRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _branchIdMeta = const VerificationMeta(
+    'branchId',
+  );
+  @override
+  late final GeneratedColumn<int> branchId = GeneratedColumn<int>(
+    'branch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _showCustomerMeta = const VerificationMeta(
+    'showCustomer',
+  );
+  @override
+  late final GeneratedColumn<bool> showCustomer = GeneratedColumn<bool>(
+    'show_customer',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("show_customer" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _showTableMeta = const VerificationMeta(
+    'showTable',
+  );
+  @override
+  late final GeneratedColumn<bool> showTable = GeneratedColumn<bool>(
+    'show_table',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("show_table" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _showPaymentsMeta = const VerificationMeta(
+    'showPayments',
+  );
+  @override
+  late final GeneratedColumn<bool> showPayments = GeneratedColumn<bool>(
+    'show_payments',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("show_payments" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _pendingSyncMeta = const VerificationMeta(
+    'pendingSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendingSync = GeneratedColumn<bool>(
+    'pending_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    branchId,
+    showCustomer,
+    showTable,
+    showPayments,
+    pendingSync,
+    lastError,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'receipt_settings_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<ReceiptSettingsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('branch_id')) {
+      context.handle(
+        _branchIdMeta,
+        branchId.isAcceptableOrUnknown(data['branch_id']!, _branchIdMeta),
+      );
+    }
+    if (data.containsKey('show_customer')) {
+      context.handle(
+        _showCustomerMeta,
+        showCustomer.isAcceptableOrUnknown(
+          data['show_customer']!,
+          _showCustomerMeta,
+        ),
+      );
+    }
+    if (data.containsKey('show_table')) {
+      context.handle(
+        _showTableMeta,
+        showTable.isAcceptableOrUnknown(data['show_table']!, _showTableMeta),
+      );
+    }
+    if (data.containsKey('show_payments')) {
+      context.handle(
+        _showPaymentsMeta,
+        showPayments.isAcceptableOrUnknown(
+          data['show_payments']!,
+          _showPaymentsMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pending_sync')) {
+      context.handle(
+        _pendingSyncMeta,
+        pendingSync.isAcceptableOrUnknown(
+          data['pending_sync']!,
+          _pendingSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {branchId};
+  @override
+  ReceiptSettingsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return ReceiptSettingsRow(
+      branchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}branch_id'],
+      )!,
+      showCustomer: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}show_customer'],
+      )!,
+      showTable: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}show_table'],
+      )!,
+      showPayments: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}show_payments'],
+      )!,
+      pendingSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending_sync'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $ReceiptSettingsRowsTable createAlias(String alias) {
+    return $ReceiptSettingsRowsTable(attachedDatabase, alias);
+  }
+}
+
+class ReceiptSettingsRow extends DataClass
+    implements Insertable<ReceiptSettingsRow> {
+  final int branchId;
+  final bool showCustomer;
+  final bool showTable;
+  final bool showPayments;
+  final bool pendingSync;
+  final String? lastError;
+  final DateTime updatedAt;
+  const ReceiptSettingsRow({
+    required this.branchId,
+    required this.showCustomer,
+    required this.showTable,
+    required this.showPayments,
+    required this.pendingSync,
+    this.lastError,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['branch_id'] = Variable<int>(branchId);
+    map['show_customer'] = Variable<bool>(showCustomer);
+    map['show_table'] = Variable<bool>(showTable);
+    map['show_payments'] = Variable<bool>(showPayments);
+    map['pending_sync'] = Variable<bool>(pendingSync);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  ReceiptSettingsRowsCompanion toCompanion(bool nullToAbsent) {
+    return ReceiptSettingsRowsCompanion(
+      branchId: Value(branchId),
+      showCustomer: Value(showCustomer),
+      showTable: Value(showTable),
+      showPayments: Value(showPayments),
+      pendingSync: Value(pendingSync),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory ReceiptSettingsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return ReceiptSettingsRow(
+      branchId: serializer.fromJson<int>(json['branchId']),
+      showCustomer: serializer.fromJson<bool>(json['showCustomer']),
+      showTable: serializer.fromJson<bool>(json['showTable']),
+      showPayments: serializer.fromJson<bool>(json['showPayments']),
+      pendingSync: serializer.fromJson<bool>(json['pendingSync']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'branchId': serializer.toJson<int>(branchId),
+      'showCustomer': serializer.toJson<bool>(showCustomer),
+      'showTable': serializer.toJson<bool>(showTable),
+      'showPayments': serializer.toJson<bool>(showPayments),
+      'pendingSync': serializer.toJson<bool>(pendingSync),
+      'lastError': serializer.toJson<String?>(lastError),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  ReceiptSettingsRow copyWith({
+    int? branchId,
+    bool? showCustomer,
+    bool? showTable,
+    bool? showPayments,
+    bool? pendingSync,
+    Value<String?> lastError = const Value.absent(),
+    DateTime? updatedAt,
+  }) => ReceiptSettingsRow(
+    branchId: branchId ?? this.branchId,
+    showCustomer: showCustomer ?? this.showCustomer,
+    showTable: showTable ?? this.showTable,
+    showPayments: showPayments ?? this.showPayments,
+    pendingSync: pendingSync ?? this.pendingSync,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  ReceiptSettingsRow copyWithCompanion(ReceiptSettingsRowsCompanion data) {
+    return ReceiptSettingsRow(
+      branchId: data.branchId.present ? data.branchId.value : this.branchId,
+      showCustomer: data.showCustomer.present
+          ? data.showCustomer.value
+          : this.showCustomer,
+      showTable: data.showTable.present ? data.showTable.value : this.showTable,
+      showPayments: data.showPayments.present
+          ? data.showPayments.value
+          : this.showPayments,
+      pendingSync: data.pendingSync.present
+          ? data.pendingSync.value
+          : this.pendingSync,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptSettingsRow(')
+          ..write('branchId: $branchId, ')
+          ..write('showCustomer: $showCustomer, ')
+          ..write('showTable: $showTable, ')
+          ..write('showPayments: $showPayments, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    branchId,
+    showCustomer,
+    showTable,
+    showPayments,
+    pendingSync,
+    lastError,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is ReceiptSettingsRow &&
+          other.branchId == this.branchId &&
+          other.showCustomer == this.showCustomer &&
+          other.showTable == this.showTable &&
+          other.showPayments == this.showPayments &&
+          other.pendingSync == this.pendingSync &&
+          other.lastError == this.lastError &&
+          other.updatedAt == this.updatedAt);
+}
+
+class ReceiptSettingsRowsCompanion extends UpdateCompanion<ReceiptSettingsRow> {
+  final Value<int> branchId;
+  final Value<bool> showCustomer;
+  final Value<bool> showTable;
+  final Value<bool> showPayments;
+  final Value<bool> pendingSync;
+  final Value<String?> lastError;
+  final Value<DateTime> updatedAt;
+  const ReceiptSettingsRowsCompanion({
+    this.branchId = const Value.absent(),
+    this.showCustomer = const Value.absent(),
+    this.showTable = const Value.absent(),
+    this.showPayments = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  ReceiptSettingsRowsCompanion.insert({
+    this.branchId = const Value.absent(),
+    this.showCustomer = const Value.absent(),
+    this.showTable = const Value.absent(),
+    this.showPayments = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    required DateTime updatedAt,
+  }) : updatedAt = Value(updatedAt);
+  static Insertable<ReceiptSettingsRow> custom({
+    Expression<int>? branchId,
+    Expression<bool>? showCustomer,
+    Expression<bool>? showTable,
+    Expression<bool>? showPayments,
+    Expression<bool>? pendingSync,
+    Expression<String>? lastError,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (branchId != null) 'branch_id': branchId,
+      if (showCustomer != null) 'show_customer': showCustomer,
+      if (showTable != null) 'show_table': showTable,
+      if (showPayments != null) 'show_payments': showPayments,
+      if (pendingSync != null) 'pending_sync': pendingSync,
+      if (lastError != null) 'last_error': lastError,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  ReceiptSettingsRowsCompanion copyWith({
+    Value<int>? branchId,
+    Value<bool>? showCustomer,
+    Value<bool>? showTable,
+    Value<bool>? showPayments,
+    Value<bool>? pendingSync,
+    Value<String?>? lastError,
+    Value<DateTime>? updatedAt,
+  }) {
+    return ReceiptSettingsRowsCompanion(
+      branchId: branchId ?? this.branchId,
+      showCustomer: showCustomer ?? this.showCustomer,
+      showTable: showTable ?? this.showTable,
+      showPayments: showPayments ?? this.showPayments,
+      pendingSync: pendingSync ?? this.pendingSync,
+      lastError: lastError ?? this.lastError,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (branchId.present) {
+      map['branch_id'] = Variable<int>(branchId.value);
+    }
+    if (showCustomer.present) {
+      map['show_customer'] = Variable<bool>(showCustomer.value);
+    }
+    if (showTable.present) {
+      map['show_table'] = Variable<bool>(showTable.value);
+    }
+    if (showPayments.present) {
+      map['show_payments'] = Variable<bool>(showPayments.value);
+    }
+    if (pendingSync.present) {
+      map['pending_sync'] = Variable<bool>(pendingSync.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('ReceiptSettingsRowsCompanion(')
+          ..write('branchId: $branchId, ')
+          ..write('showCustomer: $showCustomer, ')
+          ..write('showTable: $showTable, ')
+          ..write('showPayments: $showPayments, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PosDatabase extends GeneratedDatabase {
   _$PosDatabase(QueryExecutor e) : super(e);
   $PosDatabaseManager get managers => $PosDatabaseManager(this);
@@ -5003,6 +5479,8 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     this,
   );
   late final $TaxRowsTable taxRows = $TaxRowsTable(this);
+  late final $ReceiptSettingsRowsTable receiptSettingsRows =
+      $ReceiptSettingsRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5019,6 +5497,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     licenseTokens,
     taxSettingsRows,
     taxRows,
+    receiptSettingsRows,
   ];
 }
 
@@ -7703,6 +8182,271 @@ typedef $$TaxRowsTableProcessedTableManager =
       TaxRow,
       PrefetchHooks Function()
     >;
+typedef $$ReceiptSettingsRowsTableCreateCompanionBuilder =
+    ReceiptSettingsRowsCompanion Function({
+      Value<int> branchId,
+      Value<bool> showCustomer,
+      Value<bool> showTable,
+      Value<bool> showPayments,
+      Value<bool> pendingSync,
+      Value<String?> lastError,
+      required DateTime updatedAt,
+    });
+typedef $$ReceiptSettingsRowsTableUpdateCompanionBuilder =
+    ReceiptSettingsRowsCompanion Function({
+      Value<int> branchId,
+      Value<bool> showCustomer,
+      Value<bool> showTable,
+      Value<bool> showPayments,
+      Value<bool> pendingSync,
+      Value<String?> lastError,
+      Value<DateTime> updatedAt,
+    });
+
+class $$ReceiptSettingsRowsTableFilterComposer
+    extends Composer<_$PosDatabase, $ReceiptSettingsRowsTable> {
+  $$ReceiptSettingsRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get branchId => $composableBuilder(
+    column: $table.branchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get showCustomer => $composableBuilder(
+    column: $table.showCustomer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get showTable => $composableBuilder(
+    column: $table.showTable,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get showPayments => $composableBuilder(
+    column: $table.showPayments,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$ReceiptSettingsRowsTableOrderingComposer
+    extends Composer<_$PosDatabase, $ReceiptSettingsRowsTable> {
+  $$ReceiptSettingsRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get branchId => $composableBuilder(
+    column: $table.branchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get showCustomer => $composableBuilder(
+    column: $table.showCustomer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get showTable => $composableBuilder(
+    column: $table.showTable,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get showPayments => $composableBuilder(
+    column: $table.showPayments,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$ReceiptSettingsRowsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $ReceiptSettingsRowsTable> {
+  $$ReceiptSettingsRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get branchId =>
+      $composableBuilder(column: $table.branchId, builder: (column) => column);
+
+  GeneratedColumn<bool> get showCustomer => $composableBuilder(
+    column: $table.showCustomer,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get showTable =>
+      $composableBuilder(column: $table.showTable, builder: (column) => column);
+
+  GeneratedColumn<bool> get showPayments => $composableBuilder(
+    column: $table.showPayments,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$ReceiptSettingsRowsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $ReceiptSettingsRowsTable,
+          ReceiptSettingsRow,
+          $$ReceiptSettingsRowsTableFilterComposer,
+          $$ReceiptSettingsRowsTableOrderingComposer,
+          $$ReceiptSettingsRowsTableAnnotationComposer,
+          $$ReceiptSettingsRowsTableCreateCompanionBuilder,
+          $$ReceiptSettingsRowsTableUpdateCompanionBuilder,
+          (
+            ReceiptSettingsRow,
+            BaseReferences<
+              _$PosDatabase,
+              $ReceiptSettingsRowsTable,
+              ReceiptSettingsRow
+            >,
+          ),
+          ReceiptSettingsRow,
+          PrefetchHooks Function()
+        > {
+  $$ReceiptSettingsRowsTableTableManager(
+    _$PosDatabase db,
+    $ReceiptSettingsRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$ReceiptSettingsRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$ReceiptSettingsRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$ReceiptSettingsRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> branchId = const Value.absent(),
+                Value<bool> showCustomer = const Value.absent(),
+                Value<bool> showTable = const Value.absent(),
+                Value<bool> showPayments = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => ReceiptSettingsRowsCompanion(
+                branchId: branchId,
+                showCustomer: showCustomer,
+                showTable: showTable,
+                showPayments: showPayments,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> branchId = const Value.absent(),
+                Value<bool> showCustomer = const Value.absent(),
+                Value<bool> showTable = const Value.absent(),
+                Value<bool> showPayments = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                required DateTime updatedAt,
+              }) => ReceiptSettingsRowsCompanion.insert(
+                branchId: branchId,
+                showCustomer: showCustomer,
+                showTable: showTable,
+                showPayments: showPayments,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$ReceiptSettingsRowsTable, ReceiptSettingsRow>(
+                    table,
+                  ),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $ReceiptSettingsRowsTable,
+                    ReceiptSettingsRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$ReceiptSettingsRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $ReceiptSettingsRowsTable,
+      ReceiptSettingsRow,
+      $$ReceiptSettingsRowsTableFilterComposer,
+      $$ReceiptSettingsRowsTableOrderingComposer,
+      $$ReceiptSettingsRowsTableAnnotationComposer,
+      $$ReceiptSettingsRowsTableCreateCompanionBuilder,
+      $$ReceiptSettingsRowsTableUpdateCompanionBuilder,
+      (
+        ReceiptSettingsRow,
+        BaseReferences<
+          _$PosDatabase,
+          $ReceiptSettingsRowsTable,
+          ReceiptSettingsRow
+        >,
+      ),
+      ReceiptSettingsRow,
+      PrefetchHooks Function()
+    >;
 
 class $PosDatabaseManager {
   final _$PosDatabase _db;
@@ -7729,4 +8473,6 @@ class $PosDatabaseManager {
       $$TaxSettingsRowsTableTableManager(_db, _db.taxSettingsRows);
   $$TaxRowsTableTableManager get taxRows =>
       $$TaxRowsTableTableManager(_db, _db.taxRows);
+  $$ReceiptSettingsRowsTableTableManager get receiptSettingsRows =>
+      $$ReceiptSettingsRowsTableTableManager(_db, _db.receiptSettingsRows);
 }

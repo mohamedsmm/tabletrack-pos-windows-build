@@ -9,6 +9,7 @@ import '../../../../core/theme/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../../delivery/data/delivery_repository.dart';
 import '../../data/local_catalog_settings.dart';
+import '../../../delivery/data/local_delivery_settings.dart';
 import '../../../delivery/domain/models.dart';
 import '../../../orders/domain/models.dart';
 import '../../../printers/data/printers_repository.dart';
@@ -41,10 +42,10 @@ final kitchensProvider =
     });
 
 final deliverySettingsProvider = FutureProvider.autoDispose<DeliverySettings?>(
-  (ref) => DeliveryRepository(
-    ref.read(servicesProvider).api,
-    KvCache(ref.read(servicesProvider).db),
-  ).settings(),
+  (ref) {
+    final services = ref.read(servicesProvider);
+    return LocalDeliverySettings(services.db, services.api).load();
+  },
 );
 
 class OrderTypesSection extends ConsumerWidget {

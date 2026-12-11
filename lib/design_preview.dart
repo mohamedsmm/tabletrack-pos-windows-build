@@ -39,6 +39,7 @@ import 'features/sale/domain/sale_state.dart';
 import 'features/sale/ui/main_view.dart';
 import 'features/settings/manager/manager_overview.dart';
 import 'features/staff/domain/models.dart';
+import 'features/settings/manager/sections/dashboard_managed_section.dart';
 import 'features/settings/manager/sections/floor_section.dart';
 import 'features/settings/manager/sections/roles_section.dart';
 import 'features/settings/manager/sections/simple_sections.dart';
@@ -109,7 +110,7 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
-        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' || 'settings-areas' || 'settings-backup' => 8,
+        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' || 'settings-areas' || 'settings-backup' || 'settings-exports' => 8,
         'settings-taxes-proof' || 'settings-taxes-proof-edit' => 8,
         'floor' => 1,
         'orders' => 2,
@@ -181,6 +182,21 @@ class _PreviewApp extends StatelessWidget {
             title: 'التوصيل',
             subtitle: 'الرسوم وشرائح المسافة',
             body: const DeliveryFeesView(settings: _delivery),
+          ),
+        'settings-exports' => ManagerSettingsView(
+            selected: 'exports',
+            onSelect: (_) {},
+            title: 'التصدير والاستيراد',
+            subtitle: 'ملفات CSV للبيانات',
+            body: const DashboardManagedSection(
+              title: 'التصدير والاستيراد',
+              summary: 'تصدير أقسام البيانات إلى ملف CSV، واستيرادها مرة أخرى بعد مراجعتها.',
+              items: [
+                'التصدير يشمل الأصناف، الموظفين، العملاء والطلبات حسب القسم المختار.',
+                'الاستيراد يمر بمراجعة قبل التطبيق، فلا يدخل شيء بالخطأ.',
+                'الملفات تُنزّل وتُرفع من لوحة التحكم.',
+              ],
+            ),
           ),
         'settings-backup' => ManagerSettingsView(
             selected: 'backup',

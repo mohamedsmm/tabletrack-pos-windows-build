@@ -22,6 +22,7 @@ import 'manager_sections.dart';
 import 'manager_shell.dart';
 import 'sections/device_sync_section.dart';
 import 'sections/operations_sections.dart';
+import 'sections/dashboard_managed_section.dart';
 import 'sections/floor_section.dart';
 import 'sections/roles_section.dart';
 import 'sections/simple_sections.dart';
@@ -162,6 +163,47 @@ class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
         'payments' => const PaymentMethodsScreen(),
         'printers' => const PrintersScreen(),
         'areas' => const AreasSection(),
+        'languages' => const DashboardManagedSection(
+          title: 'اللغات والعملات',
+          summary: 'لغة واجهة البرنامج وعملة الفرع التي تظهر على الفواتير.',
+          items: [
+            'اللغة والعملة الحاليتان تصلان مع بيانات الفرع عند المزامنة.',
+            'إضافة لغة أو عملة جديدة تتم من لوحة التحكم.',
+          ],
+        ),
+        'exports' => const DashboardManagedSection(
+          title: 'التصدير والاستيراد',
+          summary: 'تصدير أقسام البيانات إلى ملف CSV، واستيرادها مرة أخرى بعد مراجعتها.',
+          items: [
+            'التصدير يشمل الأصناف، الموظفين، العملاء والطلبات حسب القسم المختار.',
+            'الاستيراد يمر بمراجعة قبل التطبيق، فلا يدخل شيء بالخطأ.',
+            'الملفات تُنزّل وتُرفع من لوحة التحكم.',
+          ],
+        ),
+        'notifications' => const DashboardManagedSection(
+          title: 'الإشعارات',
+          summary: 'تنبيهات الطلبات الجديدة والورديات تصل إلى هذا الجهاز.',
+          items: [
+            'تسجيل الجهاز لاستقبال الإشعارات يتم من لوحة التحكم.',
+            'الإشعارات المرسلة من الإدارة تُقرأ من لوحة التحكم أيضًا.',
+          ],
+        ),
+        'policies' => const DashboardManagedSection(
+          title: 'السياسات',
+          summary: 'قواعد الخصم والموافقات التي تحكم عمل الكاشير.',
+          items: [
+            'أي خصم يحتاج موافقة، ومن يستطيع الموافقة.',
+            'حدود الخصم والإلغاء، وما يحتاج مراجعة بعد الوردية.',
+          ],
+        ),
+        'myPin' => const DashboardManagedSection(
+          title: 'رمز الدخول الخاص بي',
+          summary: 'رمز الموظف الذي يُستخدم لفتح البرنامج على هذا الجهاز.',
+          items: [
+            'الرمز الحالي يُدار من لوحة التحكم.',
+            'تغيير الرمز من البرنامج يفتح بعد اعتماد شكل الطلب من الخادم.',
+          ],
+        ),
         'roles' => const RolesSection(),
         'staff' => const StaffScreen(),
         'devices' => const DevicesScreen(),

@@ -3,11 +3,16 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/json.dart';
+import '../data/local_payment_methods.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 
+/// طرق الدفع من جدول الجهاز، ويُحدَّث من السيرفر لما يرد.
 final paymentMethodsProvider = FutureProvider.autoDispose<List<Map<String, dynamic>>>(
-  (ref) async => asMapList(await ref.read(servicesProvider).api.get('/pos/payment-methods')),
+  (ref) async {
+    final services = ref.read(servicesProvider);
+    return LocalPaymentMethods(services.db, services.api).load();
+  },
 );
 
 class PaymentMethodsScreen extends ConsumerWidget {

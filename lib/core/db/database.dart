@@ -84,6 +84,37 @@ class TaxRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// طرق الدفع: تُقرأ من السيرفر وتُخزن على الجهاز كما وصلت، فشاشة الدفع
+/// تفتح بدون إنترنت. لا يوجد مسار كتابة، فالتفعيل من لوحة التحكم.
+class PaymentMethodRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get name => text()();
+  TextColumn get key => text().nullable()();
+  BoolColumn get isDue => boolean().withDefault(const Constant(false))();
+  TextColumn get rawJson => text()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+/// إعدادات التوصيل: صف واحد لكل فرع، بيتخزن على الجهاز عشان شاشة التوصيل
+/// تفتح بدون إنترنت. لا يوجد مسار كتابة، فمفيش طابور رفع.
+class DeliverySettingsRows extends Table {
+  IntColumn get branchId => integer()();
+  TextColumn get feeType => text().withDefault(const Constant('fixed'))();
+  IntColumn get fixedFeeMinor => integer().withDefault(const Constant(0))();
+  IntColumn get perDistanceRateMinor => integer().withDefault(const Constant(0))();
+  TextColumn get unit => text().withDefault(const Constant('km'))();
+  IntColumn get freeOverMinor => integer().nullable()();
+  TextColumn get tiersJson => text().nullable()();
+  BoolColumn get enabled => boolean().withDefault(const Constant(false))();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {branchId};
+}
+
 /// أنواع الطلبات ومحطات المطبخ: تُقرأ من السيرفر مرة وتُخزن على الجهاز،
 /// فالشاشة تفتح بدون إنترنت. لا يوجد مسار كتابة لها، فهي للقراءة فقط.
 class OrderTypeRows extends Table {
@@ -289,6 +320,8 @@ class LicenseTokens extends Table {
     TableRows,
     OrderTypeRows,
     KitchenRows,
+    DeliverySettingsRows,
+    PaymentMethodRows,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -304,7 +337,7 @@ class PosDatabase extends _$PosDatabase {
             () async => throw StateError('no local database in the browser')));
 
   @override
-  int get schemaVersion => 7;
+  int get schemaVersion => 9;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -331,6 +364,12 @@ class PosDatabase extends _$PosDatabase {
           if (from < 7) {
             await migrator.createTable(orderTypeRows);
             await migrator.createTable(kitchenRows);
+          }
+          if (from < 8) {
+            await migrator.createTable(deliverySettingsRows);
+          }
+          if (from < 9) {
+            await migrator.createTable(paymentMethodRows);
           }
         },
         // Columns were added without a schema bump, so older tills lack them and every write to them failed.

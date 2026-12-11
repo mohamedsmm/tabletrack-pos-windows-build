@@ -51,6 +51,13 @@ const managerGroups = <ManagerGroup>[
   ]),
   ManagerGroup('التشغيل', [
     ManagerSection(
+      id: 'languages',
+      title: 'اللغات والعملات',
+      subtitle: 'لغة البرنامج وعملة الفرع',
+      icon: Icons.translate,
+      permission: 'Show Settings',
+    ),
+    ManagerSection(
       id: 'areas',
       title: 'الصالات والطاولات',
       subtitle: 'تقسيم الصالة وعدد الكراسي',
@@ -131,6 +138,34 @@ const managerGroups = <ManagerGroup>[
       subtitle: 'التجربة والترخيص والتجديد',
       icon: Icons.verified_outlined,
       permission: 'Manage Settings',
+    ),
+    ManagerSection(
+      id: 'exports',
+      title: 'التصدير والاستيراد',
+      subtitle: 'ملفات CSV للبيانات',
+      icon: Icons.swap_vert,
+      permission: 'Show Reports',
+    ),
+    ManagerSection(
+      id: 'notifications',
+      title: 'الإشعارات',
+      subtitle: 'تنبيهات هذا الجهاز',
+      icon: Icons.notifications_none,
+      permission: 'Show Settings',
+    ),
+    ManagerSection(
+      id: 'policies',
+      title: 'السياسات',
+      subtitle: 'قواعد الخصم والموافقات',
+      icon: Icons.gavel_outlined,
+      permission: 'Show Settings',
+    ),
+    ManagerSection(
+      id: 'myPin',
+      title: 'رمز الدخول الخاص بي',
+      subtitle: 'تغيير رمز الموظف',
+      icon: Icons.password_outlined,
+      permission: 'Show Settings',
     ),
     ManagerSection(
       id: 'sync',

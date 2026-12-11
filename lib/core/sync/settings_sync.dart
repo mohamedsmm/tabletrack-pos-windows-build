@@ -16,7 +16,8 @@ class SettingsSync {
   static const kinds = {'tax_settings', 'tax_save', 'tax_delete', 'receipt_settings',
       'restaurant_profile',
       'role_save', 'role_delete',
-      'area_save', 'area_delete', 'table_save', 'table_delete'};
+      'area_save', 'area_delete', 'table_save', 'table_delete',
+      'printer_save', 'printer_delete'};
 
   Future<void> applyReply(String kind, Map<String, dynamic> payload, Object? reply) async {
     switch (kind) {
@@ -102,6 +103,33 @@ class SettingsSync {
         if (id is int && id > 0) {
           await (_db.delete(_db.tableRows)..where((t) => t.id.equals(id))).go();
         }
+      case 'printer_save':
+        final localId = payload['local_id'];
+        final serverId = reply is Map && reply['data'] is Map ? reply['data']['id'] : null;
+        if (localId is int && serverId is int) {
+          await (_db.delete(_db.printerRows)..where((t) => t.id.equals(localId))).go();
+          await _db.into(_db.printerRows).insertOnConflictUpdate(
+                PrinterRowsCompanion.insert(
+                  id: Value(serverId),
+                  name: (payload['name'] as String?) ?? '',
+                  paper: Value((payload['print_format'] as String?) ?? 'thermal80mm'),
+                  kitchenIdsJson: Value(jsonEncode(payload['kitchen_ids'] ?? const [])),
+                  isDefault: Value(payload['is_default'] == true),
+                  isActive: Value(payload['is_active'] != false),
+                  opensDrawer: Value(payload['opens_cash_drawer'] == true),
+                  updatedAt: DateTime.now(),
+                ),
+              );
+        } else {
+          await (_db.update(_db.printerRows)
+                ..where((t) => t.id.equals((payload['id'] as int?) ?? 0)))
+              .write(const PrinterRowsCompanion(pendingSync: Value(false), lastError: Value(null)));
+        }
+      case 'printer_delete':
+        final id = payload['id'];
+        if (id is int && id > 0) {
+          await (_db.delete(_db.printerRows)..where((t) => t.id.equals(id))).go();
+        }
       case 'tax_save':
         final localId = payload['local_id'];
         final server = reply is Map ? reply['data'] : null;
@@ -164,6 +192,13 @@ class SettingsSync {
         if (id is int) {
           await (_db.update(_db.tableRows)..where((t) => t.id.equals(id))).write(
                 TableRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
+              );
+        }
+      case 'printer_save' || 'printer_delete':
+        final id = payload['id'] is int ? payload['id'] as int : payload['local_id'];
+        if (id is int) {
+          await (_db.update(_db.printerRows)..where((t) => t.id.equals(id))).write(
+                PrinterRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
               );
         }
       case 'tax_save' || 'tax_delete':

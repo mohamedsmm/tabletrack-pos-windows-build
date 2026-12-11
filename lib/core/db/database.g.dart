@@ -8929,6 +8929,666 @@ class PaymentMethodRowsCompanion extends UpdateCompanion<PaymentMethodRow> {
   }
 }
 
+class $PrinterRowsTable extends PrinterRows
+    with TableInfo<$PrinterRowsTable, PrinterRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PrinterRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _paperMeta = const VerificationMeta('paper');
+  @override
+  late final GeneratedColumn<String> paper = GeneratedColumn<String>(
+    'paper',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('thermal80mm'),
+  );
+  static const VerificationMeta _kitchenIdsJsonMeta = const VerificationMeta(
+    'kitchenIdsJson',
+  );
+  @override
+  late final GeneratedColumn<String> kitchenIdsJson = GeneratedColumn<String>(
+    'kitchen_ids_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _isDefaultMeta = const VerificationMeta(
+    'isDefault',
+  );
+  @override
+  late final GeneratedColumn<bool> isDefault = GeneratedColumn<bool>(
+    'is_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_default" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _isActiveMeta = const VerificationMeta(
+    'isActive',
+  );
+  @override
+  late final GeneratedColumn<bool> isActive = GeneratedColumn<bool>(
+    'is_active',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_active" IN (0, 1))',
+    ),
+    defaultValue: const Constant(true),
+  );
+  static const VerificationMeta _opensDrawerMeta = const VerificationMeta(
+    'opensDrawer',
+  );
+  @override
+  late final GeneratedColumn<bool> opensDrawer = GeneratedColumn<bool>(
+    'opens_drawer',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("opens_drawer" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _pendingSyncMeta = const VerificationMeta(
+    'pendingSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendingSync = GeneratedColumn<bool>(
+    'pending_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    paper,
+    kitchenIdsJson,
+    isDefault,
+    isActive,
+    opensDrawer,
+    deleted,
+    pendingSync,
+    lastError,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'printer_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PrinterRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('paper')) {
+      context.handle(
+        _paperMeta,
+        paper.isAcceptableOrUnknown(data['paper']!, _paperMeta),
+      );
+    }
+    if (data.containsKey('kitchen_ids_json')) {
+      context.handle(
+        _kitchenIdsJsonMeta,
+        kitchenIdsJson.isAcceptableOrUnknown(
+          data['kitchen_ids_json']!,
+          _kitchenIdsJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('is_default')) {
+      context.handle(
+        _isDefaultMeta,
+        isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
+      );
+    }
+    if (data.containsKey('is_active')) {
+      context.handle(
+        _isActiveMeta,
+        isActive.isAcceptableOrUnknown(data['is_active']!, _isActiveMeta),
+      );
+    }
+    if (data.containsKey('opens_drawer')) {
+      context.handle(
+        _opensDrawerMeta,
+        opensDrawer.isAcceptableOrUnknown(
+          data['opens_drawer']!,
+          _opensDrawerMeta,
+        ),
+      );
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('pending_sync')) {
+      context.handle(
+        _pendingSyncMeta,
+        pendingSync.isAcceptableOrUnknown(
+          data['pending_sync']!,
+          _pendingSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PrinterRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PrinterRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      paper: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}paper'],
+      )!,
+      kitchenIdsJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kitchen_ids_json'],
+      ),
+      isDefault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_default'],
+      )!,
+      isActive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_active'],
+      )!,
+      opensDrawer: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}opens_drawer'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      pendingSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending_sync'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $PrinterRowsTable createAlias(String alias) {
+    return $PrinterRowsTable(attachedDatabase, alias);
+  }
+}
+
+class PrinterRow extends DataClass implements Insertable<PrinterRow> {
+  final int id;
+  final String name;
+  final String paper;
+  final String? kitchenIdsJson;
+  final bool isDefault;
+  final bool isActive;
+  final bool opensDrawer;
+  final bool deleted;
+  final bool pendingSync;
+  final String? lastError;
+  final DateTime updatedAt;
+  const PrinterRow({
+    required this.id,
+    required this.name,
+    required this.paper,
+    this.kitchenIdsJson,
+    required this.isDefault,
+    required this.isActive,
+    required this.opensDrawer,
+    required this.deleted,
+    required this.pendingSync,
+    this.lastError,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['paper'] = Variable<String>(paper);
+    if (!nullToAbsent || kitchenIdsJson != null) {
+      map['kitchen_ids_json'] = Variable<String>(kitchenIdsJson);
+    }
+    map['is_default'] = Variable<bool>(isDefault);
+    map['is_active'] = Variable<bool>(isActive);
+    map['opens_drawer'] = Variable<bool>(opensDrawer);
+    map['deleted'] = Variable<bool>(deleted);
+    map['pending_sync'] = Variable<bool>(pendingSync);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  PrinterRowsCompanion toCompanion(bool nullToAbsent) {
+    return PrinterRowsCompanion(
+      id: Value(id),
+      name: Value(name),
+      paper: Value(paper),
+      kitchenIdsJson: kitchenIdsJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(kitchenIdsJson),
+      isDefault: Value(isDefault),
+      isActive: Value(isActive),
+      opensDrawer: Value(opensDrawer),
+      deleted: Value(deleted),
+      pendingSync: Value(pendingSync),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory PrinterRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PrinterRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      paper: serializer.fromJson<String>(json['paper']),
+      kitchenIdsJson: serializer.fromJson<String?>(json['kitchenIdsJson']),
+      isDefault: serializer.fromJson<bool>(json['isDefault']),
+      isActive: serializer.fromJson<bool>(json['isActive']),
+      opensDrawer: serializer.fromJson<bool>(json['opensDrawer']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      pendingSync: serializer.fromJson<bool>(json['pendingSync']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'paper': serializer.toJson<String>(paper),
+      'kitchenIdsJson': serializer.toJson<String?>(kitchenIdsJson),
+      'isDefault': serializer.toJson<bool>(isDefault),
+      'isActive': serializer.toJson<bool>(isActive),
+      'opensDrawer': serializer.toJson<bool>(opensDrawer),
+      'deleted': serializer.toJson<bool>(deleted),
+      'pendingSync': serializer.toJson<bool>(pendingSync),
+      'lastError': serializer.toJson<String?>(lastError),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  PrinterRow copyWith({
+    int? id,
+    String? name,
+    String? paper,
+    Value<String?> kitchenIdsJson = const Value.absent(),
+    bool? isDefault,
+    bool? isActive,
+    bool? opensDrawer,
+    bool? deleted,
+    bool? pendingSync,
+    Value<String?> lastError = const Value.absent(),
+    DateTime? updatedAt,
+  }) => PrinterRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    paper: paper ?? this.paper,
+    kitchenIdsJson: kitchenIdsJson.present
+        ? kitchenIdsJson.value
+        : this.kitchenIdsJson,
+    isDefault: isDefault ?? this.isDefault,
+    isActive: isActive ?? this.isActive,
+    opensDrawer: opensDrawer ?? this.opensDrawer,
+    deleted: deleted ?? this.deleted,
+    pendingSync: pendingSync ?? this.pendingSync,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  PrinterRow copyWithCompanion(PrinterRowsCompanion data) {
+    return PrinterRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      paper: data.paper.present ? data.paper.value : this.paper,
+      kitchenIdsJson: data.kitchenIdsJson.present
+          ? data.kitchenIdsJson.value
+          : this.kitchenIdsJson,
+      isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+      isActive: data.isActive.present ? data.isActive.value : this.isActive,
+      opensDrawer: data.opensDrawer.present
+          ? data.opensDrawer.value
+          : this.opensDrawer,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      pendingSync: data.pendingSync.present
+          ? data.pendingSync.value
+          : this.pendingSync,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PrinterRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('paper: $paper, ')
+          ..write('kitchenIdsJson: $kitchenIdsJson, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('isActive: $isActive, ')
+          ..write('opensDrawer: $opensDrawer, ')
+          ..write('deleted: $deleted, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    paper,
+    kitchenIdsJson,
+    isDefault,
+    isActive,
+    opensDrawer,
+    deleted,
+    pendingSync,
+    lastError,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PrinterRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.paper == this.paper &&
+          other.kitchenIdsJson == this.kitchenIdsJson &&
+          other.isDefault == this.isDefault &&
+          other.isActive == this.isActive &&
+          other.opensDrawer == this.opensDrawer &&
+          other.deleted == this.deleted &&
+          other.pendingSync == this.pendingSync &&
+          other.lastError == this.lastError &&
+          other.updatedAt == this.updatedAt);
+}
+
+class PrinterRowsCompanion extends UpdateCompanion<PrinterRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<String> paper;
+  final Value<String?> kitchenIdsJson;
+  final Value<bool> isDefault;
+  final Value<bool> isActive;
+  final Value<bool> opensDrawer;
+  final Value<bool> deleted;
+  final Value<bool> pendingSync;
+  final Value<String?> lastError;
+  final Value<DateTime> updatedAt;
+  const PrinterRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.paper = const Value.absent(),
+    this.kitchenIdsJson = const Value.absent(),
+    this.isDefault = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.opensDrawer = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  PrinterRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.paper = const Value.absent(),
+    this.kitchenIdsJson = const Value.absent(),
+    this.isDefault = const Value.absent(),
+    this.isActive = const Value.absent(),
+    this.opensDrawer = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    required DateTime updatedAt,
+  }) : name = Value(name),
+       updatedAt = Value(updatedAt);
+  static Insertable<PrinterRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<String>? paper,
+    Expression<String>? kitchenIdsJson,
+    Expression<bool>? isDefault,
+    Expression<bool>? isActive,
+    Expression<bool>? opensDrawer,
+    Expression<bool>? deleted,
+    Expression<bool>? pendingSync,
+    Expression<String>? lastError,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (paper != null) 'paper': paper,
+      if (kitchenIdsJson != null) 'kitchen_ids_json': kitchenIdsJson,
+      if (isDefault != null) 'is_default': isDefault,
+      if (isActive != null) 'is_active': isActive,
+      if (opensDrawer != null) 'opens_drawer': opensDrawer,
+      if (deleted != null) 'deleted': deleted,
+      if (pendingSync != null) 'pending_sync': pendingSync,
+      if (lastError != null) 'last_error': lastError,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  PrinterRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<String>? paper,
+    Value<String?>? kitchenIdsJson,
+    Value<bool>? isDefault,
+    Value<bool>? isActive,
+    Value<bool>? opensDrawer,
+    Value<bool>? deleted,
+    Value<bool>? pendingSync,
+    Value<String?>? lastError,
+    Value<DateTime>? updatedAt,
+  }) {
+    return PrinterRowsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      paper: paper ?? this.paper,
+      kitchenIdsJson: kitchenIdsJson ?? this.kitchenIdsJson,
+      isDefault: isDefault ?? this.isDefault,
+      isActive: isActive ?? this.isActive,
+      opensDrawer: opensDrawer ?? this.opensDrawer,
+      deleted: deleted ?? this.deleted,
+      pendingSync: pendingSync ?? this.pendingSync,
+      lastError: lastError ?? this.lastError,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (paper.present) {
+      map['paper'] = Variable<String>(paper.value);
+    }
+    if (kitchenIdsJson.present) {
+      map['kitchen_ids_json'] = Variable<String>(kitchenIdsJson.value);
+    }
+    if (isDefault.present) {
+      map['is_default'] = Variable<bool>(isDefault.value);
+    }
+    if (isActive.present) {
+      map['is_active'] = Variable<bool>(isActive.value);
+    }
+    if (opensDrawer.present) {
+      map['opens_drawer'] = Variable<bool>(opensDrawer.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (pendingSync.present) {
+      map['pending_sync'] = Variable<bool>(pendingSync.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PrinterRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('paper: $paper, ')
+          ..write('kitchenIdsJson: $kitchenIdsJson, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('isActive: $isActive, ')
+          ..write('opensDrawer: $opensDrawer, ')
+          ..write('deleted: $deleted, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PosDatabase extends GeneratedDatabase {
   _$PosDatabase(QueryExecutor e) : super(e);
   $PosDatabaseManager get managers => $PosDatabaseManager(this);
@@ -8962,6 +9622,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
       $DeliverySettingsRowsTable(this);
   late final $PaymentMethodRowsTable paymentMethodRows =
       $PaymentMethodRowsTable(this);
+  late final $PrinterRowsTable printerRows = $PrinterRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -8987,6 +9648,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     kitchenRows,
     deliverySettingsRows,
     paymentMethodRows,
+    printerRows,
   ];
 }
 
@@ -13856,6 +14518,329 @@ typedef $$PaymentMethodRowsTableProcessedTableManager =
       PaymentMethodRow,
       PrefetchHooks Function()
     >;
+typedef $$PrinterRowsTableCreateCompanionBuilder =
+    PrinterRowsCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<String> paper,
+      Value<String?> kitchenIdsJson,
+      Value<bool> isDefault,
+      Value<bool> isActive,
+      Value<bool> opensDrawer,
+      Value<bool> deleted,
+      Value<bool> pendingSync,
+      Value<String?> lastError,
+      required DateTime updatedAt,
+    });
+typedef $$PrinterRowsTableUpdateCompanionBuilder =
+    PrinterRowsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<String> paper,
+      Value<String?> kitchenIdsJson,
+      Value<bool> isDefault,
+      Value<bool> isActive,
+      Value<bool> opensDrawer,
+      Value<bool> deleted,
+      Value<bool> pendingSync,
+      Value<String?> lastError,
+      Value<DateTime> updatedAt,
+    });
+
+class $$PrinterRowsTableFilterComposer
+    extends Composer<_$PosDatabase, $PrinterRowsTable> {
+  $$PrinterRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get paper => $composableBuilder(
+    column: $table.paper,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kitchenIdsJson => $composableBuilder(
+    column: $table.kitchenIdsJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get opensDrawer => $composableBuilder(
+    column: $table.opensDrawer,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PrinterRowsTableOrderingComposer
+    extends Composer<_$PosDatabase, $PrinterRowsTable> {
+  $$PrinterRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get paper => $composableBuilder(
+    column: $table.paper,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kitchenIdsJson => $composableBuilder(
+    column: $table.kitchenIdsJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isActive => $composableBuilder(
+    column: $table.isActive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get opensDrawer => $composableBuilder(
+    column: $table.opensDrawer,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PrinterRowsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $PrinterRowsTable> {
+  $$PrinterRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get paper =>
+      $composableBuilder(column: $table.paper, builder: (column) => column);
+
+  GeneratedColumn<String> get kitchenIdsJson => $composableBuilder(
+    column: $table.kitchenIdsJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  GeneratedColumn<bool> get isActive =>
+      $composableBuilder(column: $table.isActive, builder: (column) => column);
+
+  GeneratedColumn<bool> get opensDrawer => $composableBuilder(
+    column: $table.opensDrawer,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$PrinterRowsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $PrinterRowsTable,
+          PrinterRow,
+          $$PrinterRowsTableFilterComposer,
+          $$PrinterRowsTableOrderingComposer,
+          $$PrinterRowsTableAnnotationComposer,
+          $$PrinterRowsTableCreateCompanionBuilder,
+          $$PrinterRowsTableUpdateCompanionBuilder,
+          (
+            PrinterRow,
+            BaseReferences<_$PosDatabase, $PrinterRowsTable, PrinterRow>,
+          ),
+          PrinterRow,
+          PrefetchHooks Function()
+        > {
+  $$PrinterRowsTableTableManager(_$PosDatabase db, $PrinterRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PrinterRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PrinterRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PrinterRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> paper = const Value.absent(),
+                Value<String?> kitchenIdsJson = const Value.absent(),
+                Value<bool> isDefault = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+                Value<bool> opensDrawer = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => PrinterRowsCompanion(
+                id: id,
+                name: name,
+                paper: paper,
+                kitchenIdsJson: kitchenIdsJson,
+                isDefault: isDefault,
+                isActive: isActive,
+                opensDrawer: opensDrawer,
+                deleted: deleted,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<String> paper = const Value.absent(),
+                Value<String?> kitchenIdsJson = const Value.absent(),
+                Value<bool> isDefault = const Value.absent(),
+                Value<bool> isActive = const Value.absent(),
+                Value<bool> opensDrawer = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                required DateTime updatedAt,
+              }) => PrinterRowsCompanion.insert(
+                id: id,
+                name: name,
+                paper: paper,
+                kitchenIdsJson: kitchenIdsJson,
+                isDefault: isDefault,
+                isActive: isActive,
+                opensDrawer: opensDrawer,
+                deleted: deleted,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PrinterRowsTable, PrinterRow>(table),
+                  BaseReferences<_$PosDatabase, $PrinterRowsTable, PrinterRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PrinterRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $PrinterRowsTable,
+      PrinterRow,
+      $$PrinterRowsTableFilterComposer,
+      $$PrinterRowsTableOrderingComposer,
+      $$PrinterRowsTableAnnotationComposer,
+      $$PrinterRowsTableCreateCompanionBuilder,
+      $$PrinterRowsTableUpdateCompanionBuilder,
+      (
+        PrinterRow,
+        BaseReferences<_$PosDatabase, $PrinterRowsTable, PrinterRow>,
+      ),
+      PrinterRow,
+      PrefetchHooks Function()
+    >;
 
 class $PosDatabaseManager {
   final _$PosDatabase _db;
@@ -13900,4 +14885,6 @@ class $PosDatabaseManager {
       $$DeliverySettingsRowsTableTableManager(_db, _db.deliverySettingsRows);
   $$PaymentMethodRowsTableTableManager get paymentMethodRows =>
       $$PaymentMethodRowsTableTableManager(_db, _db.paymentMethodRows);
+  $$PrinterRowsTableTableManager get printerRows =>
+      $$PrinterRowsTableTableManager(_db, _db.printerRows);
 }

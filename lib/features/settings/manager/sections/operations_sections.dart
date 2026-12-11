@@ -9,6 +9,7 @@ import '../../../../core/theme/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../../delivery/data/delivery_repository.dart';
 import '../../data/local_catalog_settings.dart';
+import '../../../printers/data/local_printers.dart';
 import '../../../delivery/data/local_delivery_settings.dart';
 import '../../../delivery/domain/models.dart';
 import '../../../orders/domain/models.dart';
@@ -35,9 +36,8 @@ final kitchensProvider =
       ({List<Kitchen> kitchens, List<BranchPrinter> printers})
     >((ref) async {
       final services = ref.read(servicesProvider);
-      final repo = PrintersRepository(services.api, KvCache(services.db));
       final kitchens = await LocalCatalogSettings(services.db, services.api).kitchens();
-      final printers = await repo.printers(cached: true);
+      final printers = await LocalPrinters(services.db, services.api).printers(cached: true);
       return (kitchens: kitchens, printers: printers);
     });
 

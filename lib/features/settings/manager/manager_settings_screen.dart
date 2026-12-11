@@ -22,6 +22,7 @@ import 'manager_sections.dart';
 import 'manager_shell.dart';
 import 'sections/device_sync_section.dart';
 import 'sections/operations_sections.dart';
+import '../../printers/data/local_printers.dart';
 import 'sections/dashboard_managed_section.dart';
 import 'sections/floor_section.dart';
 import 'sections/roles_section.dart';
@@ -47,7 +48,7 @@ final managerOverviewProvider = FutureProvider.autoDispose<ManagerOverviewData>(
   final taxes = await safe(() => TaxesRepository(api).settings());
   final staff = await safe(() => StaffRepository(api).members());
   final payments = await safe(() async => asMapList(await api.get('/pos/payment-methods')));
-  final printers = await safe(() => PrintersRepository(api, KvCache(services.db)).printers(cached: true));
+  final printers = await safe(() => LocalPrinters(services.db, api).printers(cached: true));
   final machines = await safe(() async => asMapList(await api.get('/pos/multi-pos/machines')));
   final plan = await safe(() => ref.read(packagesProvider.future));
   final counts = await safe(() => ref.read(syncCountsProvider.future));

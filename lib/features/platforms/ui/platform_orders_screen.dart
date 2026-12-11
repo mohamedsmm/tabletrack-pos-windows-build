@@ -53,12 +53,13 @@ class PlatformOrdersScreen extends ConsumerWidget {
                 StatusPill(label: '${link.providerName} · متصل', tone: PillTone.good, dot: true),
                 const SizedBox(width: 8),
               ],
-              SoftButton(
-                label: active.isEmpty ? 'ربط تطبيق' : 'ربط التطبيقات',
-                icon: Icons.link,
-                height: 40,
-                onTap: onOpenLinks,
-              ),
+              if (ref.watch(sessionProvider).can('Manage Settings'))
+                SoftButton(
+                  label: active.isEmpty ? 'ربط تطبيق' : 'ربط التطبيقات',
+                  icon: Icons.link,
+                  height: 40,
+                  onTap: onOpenLinks,
+                ),
             ],
           ),
           const SizedBox(height: 10),

@@ -147,11 +147,14 @@ class ManagerSettingsScreen extends ConsumerStatefulWidget {
 
 class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
   late String _selected = widget.initialSection;
+  Set<String> _allowed = const {};
+
+  void _open(String id) => setState(() => _selected = id);
 
   static const _hosted = {'menu', 'payments', 'platforms', 'printers', 'staff', 'devices', 'license'};
 
   Widget _body(String id) => switch (id) {
-        'overview' => _OverviewSection(onOpen: (id) => setState(() => _selected = id)),
+        'overview' => _OverviewSection(onOpen: _open, allowed: _allowed),
         'taxes' => const TaxesSection(),
         'restaurant' => const RestaurantSection(),
         'orderTypes' => const OrderTypesSection(),
@@ -211,7 +214,7 @@ class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
         'staff' => const StaffScreen(),
         'devices' => const DevicesScreen(),
         'license' => const LicenseScreen(),
-        _ => _OverviewSection(onOpen: (id) => setState(() => _selected = id)),
+        _ => _OverviewSection(onOpen: _open, allowed: _allowed),
       };
 
   @override
@@ -219,12 +222,22 @@ class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
     final session = ref.watch(sessionProvider);
     final overview = ref.watch(managerOverviewProvider).value;
 
-    final allowed = <String>{
+    final allowed = _allowed = <String>{
       for (final group in managerGroups)
         for (final section in group.sections)
           if (section.permission == null || session.can(section.permission!)) section.id,
     };
-    if (!allowed.contains(_selected)) _selected = 'overview';
+    if (!allowed.contains(_selected)) {
+      final denied = managerSection(_selected);
+      _selected = 'overview';
+      if (denied != null) {
+        // Said out loud: a section the user may not open used to fall back to the overview without a word.
+        Future.microtask(() => ref.read(noticeProvider.notifier).show(
+              'لا تملك صلاحية فتح «${denied.title}». اطلب من مدير المطعم صلاحية ${denied.permission}.',
+              isError: true,
+            ));
+      }
+    }
 
     final section = managerSection(_selected) ?? managerSections.first;
     final badges = <String, ({String label, PillTone tone})>{};
@@ -239,7 +252,7 @@ class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
 
     return ManagerSettingsView(
       selected: _selected,
-      onSelect: (id) => setState(() => _selected = id),
+      onSelect: _open,
       title: section.title,
       subtitle: section.subtitle,
       allowed: allowed,
@@ -251,9 +264,10 @@ class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
 }
 
 class _OverviewSection extends ConsumerWidget {
-  const _OverviewSection({required this.onOpen});
+  const _OverviewSection({required this.onOpen, required this.allowed});
 
   final ValueChanged<String> onOpen;
+  final Set<String> allowed;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -261,7 +275,7 @@ class _OverviewSection extends ConsumerWidget {
     return overview.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => EmptyState(message: 'تعذّر تحميل حالة المطعم: $error'),
-      data: (data) => ManagerOverviewView(data: data, onOpen: onOpen),
+      data: (data) => ManagerOverviewView(data: data, onOpen: onOpen, allowed: allowed),
     );
   }
 }

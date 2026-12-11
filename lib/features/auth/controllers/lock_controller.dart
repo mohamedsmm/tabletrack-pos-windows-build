@@ -238,13 +238,16 @@ class LockController extends Notifier<LockScreenState> {
     // came back 401, which kept the till from loading the menu.
     services.api.userToken = signed.token;
     trace('api user token set');
+    final permissions = signed.permissions.isNotEmpty
+        ? (roles: signed.roles, permissions: signed.permissions)
+        : await _cachedPermissions(signed.id);
     final session = ref.read(sessionProvider).copyWith(
           userToken: signed.token,
           userId: signed.id,
           userName: name,
           userEmail: signed.email,
-          roles: signed.roles,
-          permissions: signed.permissions,
+          roles: permissions?.roles ?? signed.roles,
+          permissions: permissions?.permissions ?? const [],
         );
     trace('session update start');
     await ref
@@ -257,6 +260,7 @@ class LockController extends Notifier<LockScreenState> {
     // till, and /platform/config has answered in tens of seconds. The cashier
     // gets the sale screen now; these fill in behind them.
     unawaited(_loadHeaderContext());
+    unawaited(_loadPermissions(signed.id));
 
     // A shift must be open before the till can sell.
     try {
@@ -275,8 +279,8 @@ class LockController extends Notifier<LockScreenState> {
     }
   }
 
-  /// Fills the header names, timezone, currency and permissions after the till
-  /// is already open. Every step is optional and bounded.
+  /// Fills the header names, timezone and currency after the till is already
+  /// open. Every step is optional and bounded.
   Future<void> _loadHeaderContext() async {
     try {
       trace('config start');
@@ -298,39 +302,46 @@ class LockController extends Notifier<LockScreenState> {
                 ref.read(sessionProvider).currency,
           );
       await ref.read(sessionProvider.notifier).update(session);
+      ref.read(connectivityProvider.notifier).markOnline();
+    } catch (error) {
+      trace('header context failed: $error');
+    }
+  }
+
+  // Kept per staff member, so one person's list is never handed to the next one on this device.
+  String _permissionsKey(int? userId) => 'platform.permissions.$userId';
+
+  Future<({List<String> roles, List<String> permissions})?> _cachedPermissions(int? userId) async {
+    final cached = await KvCache(ref.read(servicesProvider).db).read(_permissionsKey(userId));
+    final list = cached is Map ? cached['permissions'] : null;
+    if (list is! List || list.isEmpty) return null;
+    final roles = cached['roles'];
+    return (
+      roles: [if (roles is List) for (final role in roles) '$role'],
+      permissions: [for (final permission in list) '$permission'],
+    );
+  }
+
+  /// Refreshes the signed-in staff member's permissions on its own, so a slow
+  /// /platform/config can no longer leave the till with none.
+  Future<void> _loadPermissions(int? userId) async {
+    try {
       trace('permissions start');
       final perms = await _auth.permissions().timeout(const Duration(seconds: 30));
       trace('permissions done');
-      final cache = KvCache(ref.read(servicesProvider).db);
-      if (perms == null) {
-        // The list could not be read. Keep the last one this device saw instead
-        // of writing an empty one, which now means "no permission at all".
-        final cached = await cache.read('platform.permissions');
-        final list = cached is Map ? cached['permissions'] : null;
-        final roles = cached is Map ? cached['roles'] : null;
-        if (list is List && list.isNotEmpty) {
-          await ref.read(sessionProvider.notifier).update(
-                ref.read(sessionProvider).copyWith(
-                      roles: [if (roles is List) for (final role in roles) '$role'],
-                      permissions: [for (final permission in list) '$permission'],
-                    ),
-              );
-        }
-        return;
-      }
-      await cache.write('platform.permissions', {
+      // Unreadable: the list from sign-in or the last one for this person stands.
+      if (perms == null) return;
+      if (ref.read(sessionProvider).userId != userId) return;
+      await KvCache(ref.read(servicesProvider).db).write(_permissionsKey(userId), {
         'roles': perms.roles,
         'permissions': perms.permissions,
       });
       await ref.read(sessionProvider.notifier).update(
-            ref.read(sessionProvider).copyWith(
-                  roles: perms.roles,
-                  permissions: perms.permissions,
-                ),
+            ref.read(sessionProvider).copyWith(roles: perms.roles, permissions: perms.permissions),
           );
       ref.read(connectivityProvider.notifier).markOnline();
     } catch (error) {
-      trace('header context failed: $error');
+      trace('permissions failed: $error');
     }
   }
 

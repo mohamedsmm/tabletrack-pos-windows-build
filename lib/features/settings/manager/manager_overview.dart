@@ -99,10 +99,12 @@ class ManagerAlert {
 }
 
 class ManagerOverviewView extends StatelessWidget {
-  const ManagerOverviewView({super.key, required this.data, required this.onOpen});
+  const ManagerOverviewView({super.key, required this.data, required this.onOpen, this.allowed});
 
   final ManagerOverviewData data;
   final ValueChanged<String> onOpen;
+  // Null shows every section; the till passes the ones this staff member may open.
+  final Set<String>? allowed;
 
   @override
   Widget build(BuildContext context) {
@@ -110,7 +112,7 @@ class ManagerOverviewView extends StatelessWidget {
     final cards = [
       for (final group in managerGroups)
         for (final section in group.sections)
-          if (section.id != 'overview') section,
+          if (section.id != 'overview' && (allowed?.contains(section.id) ?? true)) section,
     ];
     final main = Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

@@ -303,7 +303,7 @@ class SaleController extends Notifier<SaleState> {
 
   void setPax(int pax) => state = state.copyWith(pax: pax < 1 ? 1 : pax);
 
-  void setCustomer(Customer? customer) => customer == null
+  void setCustomer(Customer? customer) => state = customer == null
       ? state.copyWith(clearCustomer: true)
       : state.copyWith(customer: customer);
 

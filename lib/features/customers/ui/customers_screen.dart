@@ -7,6 +7,7 @@ import '../../../core/json.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../domain/models.dart';
+import '../../sale/controllers/sale_controller.dart';
 import 'customers_view.dart';
 import 'new_customer_dialog.dart';
 
@@ -33,7 +34,9 @@ final customersProvider = FutureProvider<List<Customer>>((ref) async {
 });
 
 class CustomersScreen extends ConsumerWidget {
-  const CustomersScreen({super.key});
+  const CustomersScreen({super.key, required this.onOpenSale});
+
+  final VoidCallback onOpenSale;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -48,6 +51,12 @@ class CustomersScreen extends ConsumerWidget {
       onQuery: controller.setQuery,
       onSort: controller.setSort,
       onRefresh: () => ref.invalidate(customersProvider),
+      onNewOrder: ref.read(sessionProvider).can('Create Order')
+          ? (customer) {
+              ref.read(saleProvider.notifier).setCustomer(customer);
+              onOpenSale();
+            }
+          : null,
       onNewCustomer: () async {
         if (await askNewCustomer(context)) ref.invalidate(customersProvider);
       },

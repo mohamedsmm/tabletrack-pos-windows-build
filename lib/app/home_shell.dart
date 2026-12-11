@@ -220,7 +220,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       case PosPage.platformLinks:
         return const ManagerSettingsScreen(initialSection: 'platforms');
       case PosPage.customers:
-        return const CustomersScreen();
+        return CustomersScreen(onOpenSale: () => setState(() => _page = PosPage.sale));
       case PosPage.reports:
         return const ReportsScreen();
       case PosPage.shift:
@@ -289,6 +289,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                       .read(sessionProvider.notifier)
                       .setTheme(!session.themeDark),
                   onLock: () => ref.read(sessionProvider.notifier).signOut(),
+                  // The design's avatar switches cashier, the same as locking the till.
+                  onUserTap: () => ref.read(sessionProvider.notifier).signOut(),
                 ),
                 const SizedBox(width: 8),
                 Expanded(

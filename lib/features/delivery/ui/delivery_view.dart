@@ -347,7 +347,7 @@ class _DeliveryCardState extends State<_DeliveryCard> {
                 ),
                 child: Text(
                   widget.stage == 0
-                      ? 'تم التسليم للطيار'
+                      ? 'جاهز للاستلام'
                       : widget.stage == 1
                           ? 'تعيين طيار'
                           : 'تم التسليم',

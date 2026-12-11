@@ -22,6 +22,7 @@ import 'manager_sections.dart';
 import 'manager_shell.dart';
 import 'sections/device_sync_section.dart';
 import 'sections/operations_sections.dart';
+import 'sections/roles_section.dart';
 import 'sections/simple_sections.dart';
 import 'sections/taxes_section.dart';
 
@@ -159,6 +160,7 @@ class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
         'menu' => const MenuEditorScreen(),
         'payments' => const PaymentMethodsScreen(),
         'printers' => const PrintersScreen(),
+        'roles' => const RolesSection(),
         'staff' => const StaffScreen(),
         'devices' => const DevicesScreen(),
         'license' => const LicenseScreen(),

@@ -96,6 +96,13 @@ const managerGroups = <ManagerGroup>[
   ]),
   ManagerGroup('الفريق', [
     ManagerSection(
+      id: 'roles',
+      title: 'الأدوار',
+      subtitle: 'أسماء الأدوار وعدد الموظفين',
+      icon: Icons.shield_outlined,
+      permission: 'Show Staff Member',
+    ),
+    ManagerSection(
       id: 'staff',
       title: 'الموظفون والصلاحيات',
       subtitle: 'الإضافة والتعديل والأكواد',

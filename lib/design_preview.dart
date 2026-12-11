@@ -38,6 +38,8 @@ import 'features/sale/domain/cart.dart';
 import 'features/sale/domain/sale_state.dart';
 import 'features/sale/ui/main_view.dart';
 import 'features/settings/manager/manager_overview.dart';
+import 'features/staff/domain/models.dart';
+import 'features/settings/manager/sections/roles_section.dart';
 import 'features/settings/manager/sections/simple_sections.dart';
 import 'features/settings/manager/sections/taxes_proof.dart';
 import 'features/settings/manager/manager_shell.dart';
@@ -106,7 +108,7 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
-        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' => 8,
+        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' => 8,
         'settings-taxes-proof' || 'settings-taxes-proof-edit' => 8,
         'floor' => 1,
         'orders' => 2,
@@ -178,6 +180,22 @@ class _PreviewApp extends StatelessWidget {
             title: 'التوصيل',
             subtitle: 'الرسوم وشرائح المسافة',
             body: const DeliveryFeesView(settings: _delivery),
+          ),
+        'settings-roles' => ManagerSettingsView(
+            selected: 'roles',
+            onSelect: (_) {},
+            title: 'الأدوار',
+            subtitle: 'أسماء الأدوار وعدد الموظفين',
+            body: RolesView(
+              roles: [
+                StaffRole(id: 1, name: 'مدير', usersCount: 2, permissions: ['a', 'b', 'c', 'd', 'e', 'f']),
+                StaffRole(id: 2, name: 'كاشير', usersCount: 7, permissions: ['a', 'b', 'c']),
+                StaffRole(id: 3, name: 'ويتر', usersCount: 3),
+              ],
+              onAdd: () {},
+              onEdit: (_) {},
+              onDelete: (_) {},
+            ),
           ),
         'settings-profile' => ManagerSettingsView(
             selected: 'profile',

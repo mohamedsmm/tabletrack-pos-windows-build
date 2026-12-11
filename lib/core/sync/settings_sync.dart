@@ -14,7 +14,8 @@ class SettingsSync {
   final PosDatabase _db;
 
   static const kinds = {'tax_settings', 'tax_save', 'tax_delete', 'receipt_settings',
-      'restaurant_profile'};
+      'restaurant_profile',
+      'role_save', 'role_delete'};
 
   Future<void> applyReply(String kind, Map<String, dynamic> payload, Object? reply) async {
     switch (kind) {
@@ -30,6 +31,30 @@ class SettingsSync {
         await _db.update(_db.restaurantProfileRows).write(
               const RestaurantProfileRowsCompanion(pendingSync: Value(false), lastError: Value(null)),
             );
+      case 'role_save':
+        final localId = payload['local_id'];
+        final server = reply is Map ? reply['data'] : null;
+        final serverId = server is Map ? server['id'] : null;
+        if (localId is int && serverId is int) {
+          await (_db.delete(_db.roleRows)..where((t) => t.id.equals(localId))).go();
+          await _db.into(_db.roleRows).insertOnConflictUpdate(
+                RoleRowsCompanion.insert(
+                  id: Value(serverId),
+                  name: (payload['name'] as String?) ?? '',
+                  permissionsJson: Value(jsonEncode(payload['permissions'] ?? const [])),
+                  updatedAt: DateTime.now(),
+                ),
+              );
+        } else {
+          await (_db.update(_db.roleRows)
+                ..where((t) => t.id.equals((payload['id'] as int?) ?? 0)))
+              .write(const RoleRowsCompanion(pendingSync: Value(false), lastError: Value(null)));
+        }
+      case 'role_delete':
+        final id = payload['id'];
+        if (id is int && id > 0) {
+          await (_db.delete(_db.roleRows)..where((t) => t.id.equals(id))).go();
+        }
       case 'tax_save':
         final localId = payload['local_id'];
         final server = reply is Map ? reply['data'] : null;
@@ -73,6 +98,13 @@ class SettingsSync {
         await _db.update(_db.restaurantProfileRows).write(
               RestaurantProfileRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
             );
+      case 'role_save' || 'role_delete':
+        final id = payload['id'] is int ? payload['id'] as int : payload['local_id'];
+        if (id is int) {
+          await (_db.update(_db.roleRows)..where((t) => t.id.equals(id))).write(
+                RoleRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
+              );
+        }
       case 'tax_save' || 'tax_delete':
         final id = payload['id'] is int ? payload['id'] as int : payload['local_id'];
         if (id is int) {

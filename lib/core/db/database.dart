@@ -84,6 +84,22 @@ class TaxRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// الأدوار: الاسم والصلاحيات كما وصلت من GET /pos/roles. الصلاحيات بتتخزن
+/// كنص JSON عشان الشاشة تعرضها بدون إنترنت.
+class RoleRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get name => text()();
+  IntColumn get usersCount => integer().withDefault(const Constant(0))();
+  TextColumn get permissionsJson => text().nullable()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// ملف المطعم: الاسم اللي بيتعدّل من البرنامج، مع كامل الكائن اللي رجع من
 /// GET /pos/restaurant عشان الـPUT يرجّعه بنفس شكله ويغيّر الاسم فقط.
 class RestaurantProfileRows extends Table {
@@ -216,6 +232,7 @@ class LicenseTokens extends Table {
     TaxRows,
     ReceiptSettingsRows,
     RestaurantProfileRows,
+    RoleRows,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -231,7 +248,7 @@ class PosDatabase extends _$PosDatabase {
             () async => throw StateError('no local database in the browser')));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -247,6 +264,9 @@ class PosDatabase extends _$PosDatabase {
           }
           if (from < 4) {
             await migrator.createTable(restaurantProfileRows);
+          }
+          if (from < 5) {
+            await migrator.createTable(roleRows);
           }
         },
         // Columns were added without a schema bump, so older tills lack them and every write to them failed.

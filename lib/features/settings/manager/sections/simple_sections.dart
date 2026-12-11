@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../app/providers.dart';
 import '../../../../core/config/app_config.dart';
 import '../../../../core/db/database.dart';
+import '../../../../core/db/kv_cache.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../../license/controllers/packages_controller.dart';
@@ -191,54 +192,115 @@ class RestaurantProfileView extends StatelessWidget {
 }
 
 /// النسخ الاحتياطي: the device database is the only copy of the orders taken
-/// offline, so this section exists on its own.
+/// offline, so this section exists on its own and works with no server.
 class BackupSection extends ConsumerWidget {
   const BackupSection({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final last = ref.watch(lastBackupProvider).value;
+    return BackupView(last: last, card: const DatabaseBackupCard());
+  }
+}
+
+/// عرض القسم بلا حالة، عشان يتصوّر لوحده.
+class BackupView extends StatelessWidget {
+  const BackupView({super.key, required this.card, this.last});
+
+  final Widget card;
+  final LastBackup? last;
+
+  @override
+  Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          CardBox(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('نسخة قاعدة البيانات', style: T.label.copyWith(color: p.t1)),
-                const SizedBox(height: 4),
-                Text(
-                  'تحفظ نسخة من قاعدة بيانات الجهاز: الطلبات والورديات والمدفوعات المسجّلة محليًا. '
-                  'خذ نسخة قبل أي تحديث للبرنامج.',
-                  style: T.small.copyWith(color: p.t4, fontSize: 12, height: 1.5),
+    final saved = last;
+    return Align(
+      alignment: AlignmentDirectional.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CardBox(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Text('نسخة قاعدة البيانات', style: T.label.copyWith(color: p.t1)),
+                        const Spacer(),
+                        StatusPill(
+                          label: saved == null ? 'لا توجد نسخة' : 'محفوظة على الجهاز',
+                          tone: saved == null ? PillTone.warn : PillTone.good,
+                          dot: true,
+                          height: 22,
+                          fontSize: 10.5,
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      saved == null
+                          ? 'لم تُؤخذ نسخة من قاعدة الجهاز بعد. خذ نسخة قبل أي تحديث للبرنامج.'
+                          : 'آخر نسخة: ${_stamp(saved.at)}',
+                      style: T.small.copyWith(color: p.t4, fontSize: 12),
+                    ),
+                    if (saved != null) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        saved.path,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textDirection: TextDirection.ltr,
+                        style: T.tiny.copyWith(color: p.t5, fontSize: 10.5),
+                      ),
+                    ],
+                    const SizedBox(height: 12),
+                    card,
+                  ],
                 ),
-                const SizedBox(height: 12),
-                const DatabaseBackupCard(),
-              ],
-            ),
-          ),
-          const SizedBox(height: 12),
-          CardBox(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-            child: Row(
-              children: [
-                Icon(Icons.cloud_outlined, size: 18, color: p.t4),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'النسخة على السيرفر والاستعادة منها تتم من لوحة التحكم، ومنها أيضًا تصدير واستيراد البيانات.',
-                    style: T.small.copyWith(color: p.t4, fontSize: 12),
-                  ),
+              ),
+              const SizedBox(height: 12),
+              CardBox(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 18, color: p.t4),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'النسخة تُحفظ على الجهاز وتُسترجع منه بدون إنترنت. النسخ على السيرفر والتصدير والاستيراد تتم من لوحة التحكم.',
+                        style: T.small.copyWith(color: p.t4, fontSize: 12),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-        ],
+        ),
       ),
     );
   }
+}
+
+typedef LastBackup = ({String path, DateTime at});
+
+/// آخر نسخة احتياطية كما سُجلت على الجهاز.
+final lastBackupProvider = FutureProvider.autoDispose<LastBackup?>((ref) async {
+  final services = ref.read(servicesProvider);
+  final saved = await KvCache(services.db).read('backup.last');
+  if (saved is! Map) return null;
+  final at = DateTime.tryParse('${saved['at'] ?? ''}');
+  if (at == null) return null;
+  return (path: '${saved['path'] ?? ''}', at: at);
+});
+
+String _stamp(DateTime at) {
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${at.year}-${two(at.month)}-${two(at.day)} ${two(at.hour)}:${two(at.minute)}';
 }
 
 /// عن البرنامج: the facts support asks for first.

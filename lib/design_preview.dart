@@ -109,7 +109,7 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
-        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' || 'settings-areas' => 8,
+        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' || 'settings-areas' || 'settings-backup' => 8,
         'settings-taxes-proof' || 'settings-taxes-proof-edit' => 8,
         'floor' => 1,
         'orders' => 2,
@@ -181,6 +181,28 @@ class _PreviewApp extends StatelessWidget {
             title: 'التوصيل',
             subtitle: 'الرسوم وشرائح المسافة',
             body: const DeliveryFeesView(settings: _delivery),
+          ),
+        'settings-backup' => ManagerSettingsView(
+            selected: 'backup',
+            onSelect: (_) {},
+            title: 'النسخ الاحتياطي',
+            subtitle: 'نسخة من قاعدة بيانات الجهاز',
+            body: BackupView(
+              last: (path: r'D:\backups\tabletrack-pos-20261211-0210.sqlite', at: DateTime(2026, 12, 11, 2, 10)),
+              card: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0x0F000000),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('قاعدة بيانات الجهاز', style: T.small)),
+                    SoftButton(label: 'نسخة الآن', icon: Icons.save_outlined, onTap: () {}),
+                  ],
+                ),
+              ),
+            ),
           ),
         'settings-areas' => ManagerSettingsView(
             selected: 'areas',

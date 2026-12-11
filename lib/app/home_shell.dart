@@ -20,6 +20,9 @@ import '../features/menu/ui/menu_editor_screen.dart';
 import '../features/orders/controllers/providers.dart';
 import '../features/orders/ui/orders_screen.dart';
 import '../features/payments/ui/payment_methods_screen.dart';
+import '../features/platforms/controllers/providers.dart';
+import '../features/platforms/ui/platform_links_screen.dart';
+import '../features/platforms/ui/platform_orders_screen.dart';
 import '../features/receipt/ui/receipt_screen.dart';
 import '../features/reports/ui/reports_screen.dart';
 import '../features/sale/ui/main_screen.dart';
@@ -35,6 +38,8 @@ enum PosPage {
   orders,
   kitchen,
   delivery,
+  platformOrders,
+  platformLinks,
   customers,
   reports,
   shift,
@@ -71,6 +76,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     (PosPage.orders, Icons.receipt_outlined, 'الطلبات', null),
     (PosPage.kitchen, Icons.kitchen_outlined, 'المطبخ', 'Manage KOT'),
     (PosPage.delivery, Icons.delivery_dining_outlined, 'التوصيل', 'Show Delivery Executive'),
+    (PosPage.platformOrders, Icons.phone_iphone, 'التطبيقات', 'Show Order'),
     (PosPage.customers, Icons.people_outline, 'العملاء', 'Show Customer'),
     (PosPage.reports, Icons.bar_chart, 'التقارير', 'Show Reports'),
     (PosPage.shift, Icons.savings_outlined, 'الوردية', 'Open Cash Register'),
@@ -85,6 +91,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       _refresh(_page);
       // Kept fresh off its page too: it is what rings for a new online order.
       ref.invalidate(ordersProvider);
+      if (ref.read(sessionProvider).can('Show Order')) ref.invalidate(platformOrdersProvider);
     });
     _resetLockTimer();
     Future.microtask(_sync);
@@ -100,6 +107,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     ref.read(openTableOrdersProvider);
     if (session.can('Manage KOT')) ref.read(kitchenProvider);
     if (session.can('Show Delivery Executive')) ref.read(deliveryOrdersProvider);
+    if (session.can('Show Order')) ref.read(platformOrdersProvider);
   }
 
   // The page keeps showing what it has while the new answer loads behind it.
@@ -118,6 +126,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       case PosPage.delivery:
         ref.invalidate(deliveryOrdersProvider);
         ref.invalidate(deliveryExecutivesProvider);
+      case PosPage.platformOrders:
+        ref.invalidate(platformLinksProvider);
       case PosPage.customers:
         ref.invalidate(customersProvider);
       case PosPage.reports:
@@ -198,6 +208,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         return const KitchenScreen();
       case PosPage.delivery:
         return const DeliveryScreen();
+      case PosPage.platformOrders:
+        return PlatformOrdersScreen(onOpenLinks: () => setState(() => _page = PosPage.platformLinks));
+      case PosPage.platformLinks:
+        return const PlatformLinksScreen();
       case PosPage.customers:
         return const CustomersScreen();
       case PosPage.reports:
@@ -229,6 +243,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
               'taxes' => PosPage.taxes,
               'payments' => PosPage.payments,
               'lan' => PosPage.lan,
+              'platforms' => PosPage.platformLinks,
               'sync' => PosPage.settings,
               _ => PosPage.settings,
             };
@@ -240,6 +255,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   @override
   Widget build(BuildContext context) {
     watchOnlineOrders(ref);
+    watchPlatformOrders(ref);
     final p = Palette.of(context);
     final session = ref.watch(sessionProvider);
     final online = ref.watch(connectivityProvider);

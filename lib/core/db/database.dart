@@ -84,6 +84,30 @@ class TaxRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// أنواع الطلبات ومحطات المطبخ: تُقرأ من السيرفر مرة وتُخزن على الجهاز،
+/// فالشاشة تفتح بدون إنترنت. لا يوجد مسار كتابة لها، فهي للقراءة فقط.
+class OrderTypeRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get slug => text()();
+  TextColumn get name => text()();
+  TextColumn get type => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
+class KitchenRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get name => text()();
+  BoolColumn get isDefault => boolean().withDefault(const Constant(false))();
+  IntColumn get printerId => integer().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// الصالات (areas) والطاولات: بيانات الإعداد اللي بتتعدّل من البرنامج،
 /// منفصلة عن حالة الطاولة اللحظية اللي بتيجي من الطلبات.
 class AreaRows extends Table {
@@ -263,6 +287,8 @@ class LicenseTokens extends Table {
     RoleRows,
     AreaRows,
     TableRows,
+    OrderTypeRows,
+    KitchenRows,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -278,7 +304,7 @@ class PosDatabase extends _$PosDatabase {
             () async => throw StateError('no local database in the browser')));
 
   @override
-  int get schemaVersion => 6;
+  int get schemaVersion => 7;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -301,6 +327,10 @@ class PosDatabase extends _$PosDatabase {
           if (from < 6) {
             await migrator.createTable(areaRows);
             await migrator.createTable(tableRows);
+          }
+          if (from < 7) {
+            await migrator.createTable(orderTypeRows);
+            await migrator.createTable(kitchenRows);
           }
         },
         // Columns were added without a schema bump, so older tills lack them and every write to them failed.

@@ -7289,6 +7289,689 @@ class TableRowsCompanion extends UpdateCompanion<TableRow> {
   }
 }
 
+class $OrderTypeRowsTable extends OrderTypeRows
+    with TableInfo<$OrderTypeRowsTable, OrderTypeRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $OrderTypeRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _slugMeta = const VerificationMeta('slug');
+  @override
+  late final GeneratedColumn<String> slug = GeneratedColumn<String>(
+    'slug',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _typeMeta = const VerificationMeta('type');
+  @override
+  late final GeneratedColumn<String> type = GeneratedColumn<String>(
+    'type',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, slug, name, type, updatedAt];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'order_type_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<OrderTypeRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('slug')) {
+      context.handle(
+        _slugMeta,
+        slug.isAcceptableOrUnknown(data['slug']!, _slugMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_slugMeta);
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('type')) {
+      context.handle(
+        _typeMeta,
+        type.isAcceptableOrUnknown(data['type']!, _typeMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  OrderTypeRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return OrderTypeRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      slug: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}slug'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      type: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}type'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $OrderTypeRowsTable createAlias(String alias) {
+    return $OrderTypeRowsTable(attachedDatabase, alias);
+  }
+}
+
+class OrderTypeRow extends DataClass implements Insertable<OrderTypeRow> {
+  final int id;
+  final String slug;
+  final String name;
+  final String? type;
+  final DateTime updatedAt;
+  const OrderTypeRow({
+    required this.id,
+    required this.slug,
+    required this.name,
+    this.type,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['slug'] = Variable<String>(slug);
+    map['name'] = Variable<String>(name);
+    if (!nullToAbsent || type != null) {
+      map['type'] = Variable<String>(type);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  OrderTypeRowsCompanion toCompanion(bool nullToAbsent) {
+    return OrderTypeRowsCompanion(
+      id: Value(id),
+      slug: Value(slug),
+      name: Value(name),
+      type: type == null && nullToAbsent ? const Value.absent() : Value(type),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory OrderTypeRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return OrderTypeRow(
+      id: serializer.fromJson<int>(json['id']),
+      slug: serializer.fromJson<String>(json['slug']),
+      name: serializer.fromJson<String>(json['name']),
+      type: serializer.fromJson<String?>(json['type']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'slug': serializer.toJson<String>(slug),
+      'name': serializer.toJson<String>(name),
+      'type': serializer.toJson<String?>(type),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  OrderTypeRow copyWith({
+    int? id,
+    String? slug,
+    String? name,
+    Value<String?> type = const Value.absent(),
+    DateTime? updatedAt,
+  }) => OrderTypeRow(
+    id: id ?? this.id,
+    slug: slug ?? this.slug,
+    name: name ?? this.name,
+    type: type.present ? type.value : this.type,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  OrderTypeRow copyWithCompanion(OrderTypeRowsCompanion data) {
+    return OrderTypeRow(
+      id: data.id.present ? data.id.value : this.id,
+      slug: data.slug.present ? data.slug.value : this.slug,
+      name: data.name.present ? data.name.value : this.name,
+      type: data.type.present ? data.type.value : this.type,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OrderTypeRow(')
+          ..write('id: $id, ')
+          ..write('slug: $slug, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, slug, name, type, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is OrderTypeRow &&
+          other.id == this.id &&
+          other.slug == this.slug &&
+          other.name == this.name &&
+          other.type == this.type &&
+          other.updatedAt == this.updatedAt);
+}
+
+class OrderTypeRowsCompanion extends UpdateCompanion<OrderTypeRow> {
+  final Value<int> id;
+  final Value<String> slug;
+  final Value<String> name;
+  final Value<String?> type;
+  final Value<DateTime> updatedAt;
+  const OrderTypeRowsCompanion({
+    this.id = const Value.absent(),
+    this.slug = const Value.absent(),
+    this.name = const Value.absent(),
+    this.type = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  OrderTypeRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required String slug,
+    required String name,
+    this.type = const Value.absent(),
+    required DateTime updatedAt,
+  }) : slug = Value(slug),
+       name = Value(name),
+       updatedAt = Value(updatedAt);
+  static Insertable<OrderTypeRow> custom({
+    Expression<int>? id,
+    Expression<String>? slug,
+    Expression<String>? name,
+    Expression<String>? type,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (slug != null) 'slug': slug,
+      if (name != null) 'name': name,
+      if (type != null) 'type': type,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  OrderTypeRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? slug,
+    Value<String>? name,
+    Value<String?>? type,
+    Value<DateTime>? updatedAt,
+  }) {
+    return OrderTypeRowsCompanion(
+      id: id ?? this.id,
+      slug: slug ?? this.slug,
+      name: name ?? this.name,
+      type: type ?? this.type,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (slug.present) {
+      map['slug'] = Variable<String>(slug.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (type.present) {
+      map['type'] = Variable<String>(type.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('OrderTypeRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('slug: $slug, ')
+          ..write('name: $name, ')
+          ..write('type: $type, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $KitchenRowsTable extends KitchenRows
+    with TableInfo<$KitchenRowsTable, KitchenRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $KitchenRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _isDefaultMeta = const VerificationMeta(
+    'isDefault',
+  );
+  @override
+  late final GeneratedColumn<bool> isDefault = GeneratedColumn<bool>(
+    'is_default',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("is_default" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _printerIdMeta = const VerificationMeta(
+    'printerId',
+  );
+  @override
+  late final GeneratedColumn<int> printerId = GeneratedColumn<int>(
+    'printer_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    isDefault,
+    printerId,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'kitchen_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<KitchenRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('is_default')) {
+      context.handle(
+        _isDefaultMeta,
+        isDefault.isAcceptableOrUnknown(data['is_default']!, _isDefaultMeta),
+      );
+    }
+    if (data.containsKey('printer_id')) {
+      context.handle(
+        _printerIdMeta,
+        printerId.isAcceptableOrUnknown(data['printer_id']!, _printerIdMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  KitchenRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return KitchenRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      isDefault: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}is_default'],
+      )!,
+      printerId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}printer_id'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $KitchenRowsTable createAlias(String alias) {
+    return $KitchenRowsTable(attachedDatabase, alias);
+  }
+}
+
+class KitchenRow extends DataClass implements Insertable<KitchenRow> {
+  final int id;
+  final String name;
+  final bool isDefault;
+  final int? printerId;
+  final DateTime updatedAt;
+  const KitchenRow({
+    required this.id,
+    required this.name,
+    required this.isDefault,
+    this.printerId,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['is_default'] = Variable<bool>(isDefault);
+    if (!nullToAbsent || printerId != null) {
+      map['printer_id'] = Variable<int>(printerId);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  KitchenRowsCompanion toCompanion(bool nullToAbsent) {
+    return KitchenRowsCompanion(
+      id: Value(id),
+      name: Value(name),
+      isDefault: Value(isDefault),
+      printerId: printerId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(printerId),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory KitchenRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return KitchenRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      isDefault: serializer.fromJson<bool>(json['isDefault']),
+      printerId: serializer.fromJson<int?>(json['printerId']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'isDefault': serializer.toJson<bool>(isDefault),
+      'printerId': serializer.toJson<int?>(printerId),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  KitchenRow copyWith({
+    int? id,
+    String? name,
+    bool? isDefault,
+    Value<int?> printerId = const Value.absent(),
+    DateTime? updatedAt,
+  }) => KitchenRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    isDefault: isDefault ?? this.isDefault,
+    printerId: printerId.present ? printerId.value : this.printerId,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  KitchenRow copyWithCompanion(KitchenRowsCompanion data) {
+    return KitchenRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      isDefault: data.isDefault.present ? data.isDefault.value : this.isDefault,
+      printerId: data.printerId.present ? data.printerId.value : this.printerId,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KitchenRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('printerId: $printerId, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, name, isDefault, printerId, updatedAt);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is KitchenRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.isDefault == this.isDefault &&
+          other.printerId == this.printerId &&
+          other.updatedAt == this.updatedAt);
+}
+
+class KitchenRowsCompanion extends UpdateCompanion<KitchenRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<bool> isDefault;
+  final Value<int?> printerId;
+  final Value<DateTime> updatedAt;
+  const KitchenRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.isDefault = const Value.absent(),
+    this.printerId = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  KitchenRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    this.isDefault = const Value.absent(),
+    this.printerId = const Value.absent(),
+    required DateTime updatedAt,
+  }) : name = Value(name),
+       updatedAt = Value(updatedAt);
+  static Insertable<KitchenRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<bool>? isDefault,
+    Expression<int>? printerId,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (isDefault != null) 'is_default': isDefault,
+      if (printerId != null) 'printer_id': printerId,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  KitchenRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<bool>? isDefault,
+    Value<int?>? printerId,
+    Value<DateTime>? updatedAt,
+  }) {
+    return KitchenRowsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      isDefault: isDefault ?? this.isDefault,
+      printerId: printerId ?? this.printerId,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (isDefault.present) {
+      map['is_default'] = Variable<bool>(isDefault.value);
+    }
+    if (printerId.present) {
+      map['printer_id'] = Variable<int>(printerId.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('KitchenRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('isDefault: $isDefault, ')
+          ..write('printerId: $printerId, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PosDatabase extends GeneratedDatabase {
   _$PosDatabase(QueryExecutor e) : super(e);
   $PosDatabaseManager get managers => $PosDatabaseManager(this);
@@ -7316,6 +7999,8 @@ abstract class _$PosDatabase extends GeneratedDatabase {
   late final $RoleRowsTable roleRows = $RoleRowsTable(this);
   late final $AreaRowsTable areaRows = $AreaRowsTable(this);
   late final $TableRowsTable tableRows = $TableRowsTable(this);
+  late final $OrderTypeRowsTable orderTypeRows = $OrderTypeRowsTable(this);
+  late final $KitchenRowsTable kitchenRows = $KitchenRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -7337,6 +8022,8 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     roleRows,
     areaRows,
     tableRows,
+    orderTypeRows,
+    kitchenRows,
   ];
 }
 
@@ -11262,6 +11949,412 @@ typedef $$TableRowsTableProcessedTableManager =
       TableRow,
       PrefetchHooks Function()
     >;
+typedef $$OrderTypeRowsTableCreateCompanionBuilder =
+    OrderTypeRowsCompanion Function({
+      Value<int> id,
+      required String slug,
+      required String name,
+      Value<String?> type,
+      required DateTime updatedAt,
+    });
+typedef $$OrderTypeRowsTableUpdateCompanionBuilder =
+    OrderTypeRowsCompanion Function({
+      Value<int> id,
+      Value<String> slug,
+      Value<String> name,
+      Value<String?> type,
+      Value<DateTime> updatedAt,
+    });
+
+class $$OrderTypeRowsTableFilterComposer
+    extends Composer<_$PosDatabase, $OrderTypeRowsTable> {
+  $$OrderTypeRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get slug => $composableBuilder(
+    column: $table.slug,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$OrderTypeRowsTableOrderingComposer
+    extends Composer<_$PosDatabase, $OrderTypeRowsTable> {
+  $$OrderTypeRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get slug => $composableBuilder(
+    column: $table.slug,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get type => $composableBuilder(
+    column: $table.type,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$OrderTypeRowsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $OrderTypeRowsTable> {
+  $$OrderTypeRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get slug =>
+      $composableBuilder(column: $table.slug, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get type =>
+      $composableBuilder(column: $table.type, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$OrderTypeRowsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $OrderTypeRowsTable,
+          OrderTypeRow,
+          $$OrderTypeRowsTableFilterComposer,
+          $$OrderTypeRowsTableOrderingComposer,
+          $$OrderTypeRowsTableAnnotationComposer,
+          $$OrderTypeRowsTableCreateCompanionBuilder,
+          $$OrderTypeRowsTableUpdateCompanionBuilder,
+          (
+            OrderTypeRow,
+            BaseReferences<_$PosDatabase, $OrderTypeRowsTable, OrderTypeRow>,
+          ),
+          OrderTypeRow,
+          PrefetchHooks Function()
+        > {
+  $$OrderTypeRowsTableTableManager(_$PosDatabase db, $OrderTypeRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$OrderTypeRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$OrderTypeRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$OrderTypeRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> slug = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String?> type = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => OrderTypeRowsCompanion(
+                id: id,
+                slug: slug,
+                name: name,
+                type: type,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String slug,
+                required String name,
+                Value<String?> type = const Value.absent(),
+                required DateTime updatedAt,
+              }) => OrderTypeRowsCompanion.insert(
+                id: id,
+                slug: slug,
+                name: name,
+                type: type,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$OrderTypeRowsTable, OrderTypeRow>(table),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $OrderTypeRowsTable,
+                    OrderTypeRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$OrderTypeRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $OrderTypeRowsTable,
+      OrderTypeRow,
+      $$OrderTypeRowsTableFilterComposer,
+      $$OrderTypeRowsTableOrderingComposer,
+      $$OrderTypeRowsTableAnnotationComposer,
+      $$OrderTypeRowsTableCreateCompanionBuilder,
+      $$OrderTypeRowsTableUpdateCompanionBuilder,
+      (
+        OrderTypeRow,
+        BaseReferences<_$PosDatabase, $OrderTypeRowsTable, OrderTypeRow>,
+      ),
+      OrderTypeRow,
+      PrefetchHooks Function()
+    >;
+typedef $$KitchenRowsTableCreateCompanionBuilder =
+    KitchenRowsCompanion Function({
+      Value<int> id,
+      required String name,
+      Value<bool> isDefault,
+      Value<int?> printerId,
+      required DateTime updatedAt,
+    });
+typedef $$KitchenRowsTableUpdateCompanionBuilder =
+    KitchenRowsCompanion Function({
+      Value<int> id,
+      Value<String> name,
+      Value<bool> isDefault,
+      Value<int?> printerId,
+      Value<DateTime> updatedAt,
+    });
+
+class $$KitchenRowsTableFilterComposer
+    extends Composer<_$PosDatabase, $KitchenRowsTable> {
+  $$KitchenRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get printerId => $composableBuilder(
+    column: $table.printerId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$KitchenRowsTableOrderingComposer
+    extends Composer<_$PosDatabase, $KitchenRowsTable> {
+  $$KitchenRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get isDefault => $composableBuilder(
+    column: $table.isDefault,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get printerId => $composableBuilder(
+    column: $table.printerId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$KitchenRowsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $KitchenRowsTable> {
+  $$KitchenRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<bool> get isDefault =>
+      $composableBuilder(column: $table.isDefault, builder: (column) => column);
+
+  GeneratedColumn<int> get printerId =>
+      $composableBuilder(column: $table.printerId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$KitchenRowsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $KitchenRowsTable,
+          KitchenRow,
+          $$KitchenRowsTableFilterComposer,
+          $$KitchenRowsTableOrderingComposer,
+          $$KitchenRowsTableAnnotationComposer,
+          $$KitchenRowsTableCreateCompanionBuilder,
+          $$KitchenRowsTableUpdateCompanionBuilder,
+          (
+            KitchenRow,
+            BaseReferences<_$PosDatabase, $KitchenRowsTable, KitchenRow>,
+          ),
+          KitchenRow,
+          PrefetchHooks Function()
+        > {
+  $$KitchenRowsTableTableManager(_$PosDatabase db, $KitchenRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$KitchenRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$KitchenRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$KitchenRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<bool> isDefault = const Value.absent(),
+                Value<int?> printerId = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => KitchenRowsCompanion(
+                id: id,
+                name: name,
+                isDefault: isDefault,
+                printerId: printerId,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                Value<bool> isDefault = const Value.absent(),
+                Value<int?> printerId = const Value.absent(),
+                required DateTime updatedAt,
+              }) => KitchenRowsCompanion.insert(
+                id: id,
+                name: name,
+                isDefault: isDefault,
+                printerId: printerId,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$KitchenRowsTable, KitchenRow>(table),
+                  BaseReferences<_$PosDatabase, $KitchenRowsTable, KitchenRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$KitchenRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $KitchenRowsTable,
+      KitchenRow,
+      $$KitchenRowsTableFilterComposer,
+      $$KitchenRowsTableOrderingComposer,
+      $$KitchenRowsTableAnnotationComposer,
+      $$KitchenRowsTableCreateCompanionBuilder,
+      $$KitchenRowsTableUpdateCompanionBuilder,
+      (
+        KitchenRow,
+        BaseReferences<_$PosDatabase, $KitchenRowsTable, KitchenRow>,
+      ),
+      KitchenRow,
+      PrefetchHooks Function()
+    >;
 
 class $PosDatabaseManager {
   final _$PosDatabase _db;
@@ -11298,4 +12391,8 @@ class $PosDatabaseManager {
       $$AreaRowsTableTableManager(_db, _db.areaRows);
   $$TableRowsTableTableManager get tableRows =>
       $$TableRowsTableTableManager(_db, _db.tableRows);
+  $$OrderTypeRowsTableTableManager get orderTypeRows =>
+      $$OrderTypeRowsTableTableManager(_db, _db.orderTypeRows);
+  $$KitchenRowsTableTableManager get kitchenRows =>
+      $$KitchenRowsTableTableManager(_db, _db.kitchenRows);
 }

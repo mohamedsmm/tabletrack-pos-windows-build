@@ -8,6 +8,7 @@ import '../../../../core/money.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../../delivery/data/delivery_repository.dart';
+import '../../data/local_catalog_settings.dart';
 import '../../../delivery/domain/models.dart';
 import '../../../orders/domain/models.dart';
 import '../../../printers/data/printers_repository.dart';
@@ -19,13 +20,12 @@ import 'taxes_section.dart';
 
 /// أنواع الطلبات: the list the sale screen offers. The dashboard owns it, so
 /// this page reports it and the manager can see what the till will offer.
+/// أنواع الطلبات من جدول الجهاز، ويُحدَّث من السيرفر لما يرد.
 final orderTypesProvider = FutureProvider.autoDispose<List<OrderType>>((
   ref,
 ) async {
-  final api = ref.read(servicesProvider).api;
-  return asMapList(await api.get('/pos/order-types', withMachine: true))
-      .map(OrderType.fromJson)
-      .toList();
+  final services = ref.read(servicesProvider);
+  return LocalCatalogSettings(services.db, services.api).orderTypes();
 });
 
 /// محطات المطبخ: every KOT station and the printer its tickets go to.
@@ -35,7 +35,7 @@ final kitchensProvider =
     >((ref) async {
       final services = ref.read(servicesProvider);
       final repo = PrintersRepository(services.api, KvCache(services.db));
-      final kitchens = await repo.kitchens();
+      final kitchens = await LocalCatalogSettings(services.db, services.api).kitchens();
       final printers = await repo.printers(cached: true);
       return (kitchens: kitchens, printers: printers);
     });
@@ -294,6 +294,7 @@ class _ExampleBillCard extends StatelessWidget {
     return CardBox(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
       child: Column(
+        mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
@@ -639,6 +640,7 @@ class KitchensView extends StatelessWidget {
           child: CardBox(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(
@@ -905,6 +907,7 @@ class DeliveryFeesView extends StatelessWidget {
           child: CardBox(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Row(

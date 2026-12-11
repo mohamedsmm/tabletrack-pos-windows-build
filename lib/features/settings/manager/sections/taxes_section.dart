@@ -236,26 +236,19 @@ class TaxesSectionView extends StatelessWidget {
                 ),
               ],
             );
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final preview = _PreviewCard(settings: settings);
-        if (constraints.maxWidth < 700) {
-          return SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [main, const SizedBox(height: 12), preview],
-            ),
-          );
-        }
-        return Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(child: SingleChildScrollView(child: main)),
-            const SizedBox(width: 12),
-            SizedBox(width: 320, child: preview),
-          ],
-        );
-      },
+    // عمود واحد بعرض محدود: القسم قصير، والعمود المقروء أصدق من كارتين
+    // قصيرين على طرف لوحة واسعة.
+    return Align(
+      alignment: AlignmentDirectional.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [main, const SizedBox(height: 12), _PreviewCard(settings: settings)],
+          ),
+        ),
+      ),
     );
   }
 }

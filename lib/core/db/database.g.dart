@@ -5459,6 +5459,425 @@ class ReceiptSettingsRowsCompanion extends UpdateCompanion<ReceiptSettingsRow> {
   }
 }
 
+class $RestaurantProfileRowsTable extends RestaurantProfileRows
+    with TableInfo<$RestaurantProfileRowsTable, RestaurantProfileRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $RestaurantProfileRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _branchIdMeta = const VerificationMeta(
+    'branchId',
+  );
+  @override
+  late final GeneratedColumn<int> branchId = GeneratedColumn<int>(
+    'branch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _payloadJsonMeta = const VerificationMeta(
+    'payloadJson',
+  );
+  @override
+  late final GeneratedColumn<String> payloadJson = GeneratedColumn<String>(
+    'payload_json',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _pendingSyncMeta = const VerificationMeta(
+    'pendingSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendingSync = GeneratedColumn<bool>(
+    'pending_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    branchId,
+    name,
+    payloadJson,
+    pendingSync,
+    lastError,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'restaurant_profile_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<RestaurantProfileRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('branch_id')) {
+      context.handle(
+        _branchIdMeta,
+        branchId.isAcceptableOrUnknown(data['branch_id']!, _branchIdMeta),
+      );
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('payload_json')) {
+      context.handle(
+        _payloadJsonMeta,
+        payloadJson.isAcceptableOrUnknown(
+          data['payload_json']!,
+          _payloadJsonMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_payloadJsonMeta);
+    }
+    if (data.containsKey('pending_sync')) {
+      context.handle(
+        _pendingSyncMeta,
+        pendingSync.isAcceptableOrUnknown(
+          data['pending_sync']!,
+          _pendingSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {branchId};
+  @override
+  RestaurantProfileRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return RestaurantProfileRow(
+      branchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}branch_id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      payloadJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}payload_json'],
+      )!,
+      pendingSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending_sync'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $RestaurantProfileRowsTable createAlias(String alias) {
+    return $RestaurantProfileRowsTable(attachedDatabase, alias);
+  }
+}
+
+class RestaurantProfileRow extends DataClass
+    implements Insertable<RestaurantProfileRow> {
+  final int branchId;
+  final String name;
+  final String payloadJson;
+  final bool pendingSync;
+  final String? lastError;
+  final DateTime updatedAt;
+  const RestaurantProfileRow({
+    required this.branchId,
+    required this.name,
+    required this.payloadJson,
+    required this.pendingSync,
+    this.lastError,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['branch_id'] = Variable<int>(branchId);
+    map['name'] = Variable<String>(name);
+    map['payload_json'] = Variable<String>(payloadJson);
+    map['pending_sync'] = Variable<bool>(pendingSync);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  RestaurantProfileRowsCompanion toCompanion(bool nullToAbsent) {
+    return RestaurantProfileRowsCompanion(
+      branchId: Value(branchId),
+      name: Value(name),
+      payloadJson: Value(payloadJson),
+      pendingSync: Value(pendingSync),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory RestaurantProfileRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return RestaurantProfileRow(
+      branchId: serializer.fromJson<int>(json['branchId']),
+      name: serializer.fromJson<String>(json['name']),
+      payloadJson: serializer.fromJson<String>(json['payloadJson']),
+      pendingSync: serializer.fromJson<bool>(json['pendingSync']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'branchId': serializer.toJson<int>(branchId),
+      'name': serializer.toJson<String>(name),
+      'payloadJson': serializer.toJson<String>(payloadJson),
+      'pendingSync': serializer.toJson<bool>(pendingSync),
+      'lastError': serializer.toJson<String?>(lastError),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  RestaurantProfileRow copyWith({
+    int? branchId,
+    String? name,
+    String? payloadJson,
+    bool? pendingSync,
+    Value<String?> lastError = const Value.absent(),
+    DateTime? updatedAt,
+  }) => RestaurantProfileRow(
+    branchId: branchId ?? this.branchId,
+    name: name ?? this.name,
+    payloadJson: payloadJson ?? this.payloadJson,
+    pendingSync: pendingSync ?? this.pendingSync,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  RestaurantProfileRow copyWithCompanion(RestaurantProfileRowsCompanion data) {
+    return RestaurantProfileRow(
+      branchId: data.branchId.present ? data.branchId.value : this.branchId,
+      name: data.name.present ? data.name.value : this.name,
+      payloadJson: data.payloadJson.present
+          ? data.payloadJson.value
+          : this.payloadJson,
+      pendingSync: data.pendingSync.present
+          ? data.pendingSync.value
+          : this.pendingSync,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RestaurantProfileRow(')
+          ..write('branchId: $branchId, ')
+          ..write('name: $name, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    branchId,
+    name,
+    payloadJson,
+    pendingSync,
+    lastError,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is RestaurantProfileRow &&
+          other.branchId == this.branchId &&
+          other.name == this.name &&
+          other.payloadJson == this.payloadJson &&
+          other.pendingSync == this.pendingSync &&
+          other.lastError == this.lastError &&
+          other.updatedAt == this.updatedAt);
+}
+
+class RestaurantProfileRowsCompanion
+    extends UpdateCompanion<RestaurantProfileRow> {
+  final Value<int> branchId;
+  final Value<String> name;
+  final Value<String> payloadJson;
+  final Value<bool> pendingSync;
+  final Value<String?> lastError;
+  final Value<DateTime> updatedAt;
+  const RestaurantProfileRowsCompanion({
+    this.branchId = const Value.absent(),
+    this.name = const Value.absent(),
+    this.payloadJson = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  RestaurantProfileRowsCompanion.insert({
+    this.branchId = const Value.absent(),
+    required String name,
+    required String payloadJson,
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    required DateTime updatedAt,
+  }) : name = Value(name),
+       payloadJson = Value(payloadJson),
+       updatedAt = Value(updatedAt);
+  static Insertable<RestaurantProfileRow> custom({
+    Expression<int>? branchId,
+    Expression<String>? name,
+    Expression<String>? payloadJson,
+    Expression<bool>? pendingSync,
+    Expression<String>? lastError,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (branchId != null) 'branch_id': branchId,
+      if (name != null) 'name': name,
+      if (payloadJson != null) 'payload_json': payloadJson,
+      if (pendingSync != null) 'pending_sync': pendingSync,
+      if (lastError != null) 'last_error': lastError,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  RestaurantProfileRowsCompanion copyWith({
+    Value<int>? branchId,
+    Value<String>? name,
+    Value<String>? payloadJson,
+    Value<bool>? pendingSync,
+    Value<String?>? lastError,
+    Value<DateTime>? updatedAt,
+  }) {
+    return RestaurantProfileRowsCompanion(
+      branchId: branchId ?? this.branchId,
+      name: name ?? this.name,
+      payloadJson: payloadJson ?? this.payloadJson,
+      pendingSync: pendingSync ?? this.pendingSync,
+      lastError: lastError ?? this.lastError,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (branchId.present) {
+      map['branch_id'] = Variable<int>(branchId.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (payloadJson.present) {
+      map['payload_json'] = Variable<String>(payloadJson.value);
+    }
+    if (pendingSync.present) {
+      map['pending_sync'] = Variable<bool>(pendingSync.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('RestaurantProfileRowsCompanion(')
+          ..write('branchId: $branchId, ')
+          ..write('name: $name, ')
+          ..write('payloadJson: $payloadJson, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PosDatabase extends GeneratedDatabase {
   _$PosDatabase(QueryExecutor e) : super(e);
   $PosDatabaseManager get managers => $PosDatabaseManager(this);
@@ -5481,6 +5900,8 @@ abstract class _$PosDatabase extends GeneratedDatabase {
   late final $TaxRowsTable taxRows = $TaxRowsTable(this);
   late final $ReceiptSettingsRowsTable receiptSettingsRows =
       $ReceiptSettingsRowsTable(this);
+  late final $RestaurantProfileRowsTable restaurantProfileRows =
+      $RestaurantProfileRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -5498,6 +5919,7 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     taxSettingsRows,
     taxRows,
     receiptSettingsRows,
+    restaurantProfileRows,
   ];
 }
 
@@ -8447,6 +8869,254 @@ typedef $$ReceiptSettingsRowsTableProcessedTableManager =
       ReceiptSettingsRow,
       PrefetchHooks Function()
     >;
+typedef $$RestaurantProfileRowsTableCreateCompanionBuilder =
+    RestaurantProfileRowsCompanion Function({
+      Value<int> branchId,
+      required String name,
+      required String payloadJson,
+      Value<bool> pendingSync,
+      Value<String?> lastError,
+      required DateTime updatedAt,
+    });
+typedef $$RestaurantProfileRowsTableUpdateCompanionBuilder =
+    RestaurantProfileRowsCompanion Function({
+      Value<int> branchId,
+      Value<String> name,
+      Value<String> payloadJson,
+      Value<bool> pendingSync,
+      Value<String?> lastError,
+      Value<DateTime> updatedAt,
+    });
+
+class $$RestaurantProfileRowsTableFilterComposer
+    extends Composer<_$PosDatabase, $RestaurantProfileRowsTable> {
+  $$RestaurantProfileRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get branchId => $composableBuilder(
+    column: $table.branchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$RestaurantProfileRowsTableOrderingComposer
+    extends Composer<_$PosDatabase, $RestaurantProfileRowsTable> {
+  $$RestaurantProfileRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get branchId => $composableBuilder(
+    column: $table.branchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$RestaurantProfileRowsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $RestaurantProfileRowsTable> {
+  $$RestaurantProfileRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get branchId =>
+      $composableBuilder(column: $table.branchId, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<String> get payloadJson => $composableBuilder(
+    column: $table.payloadJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$RestaurantProfileRowsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $RestaurantProfileRowsTable,
+          RestaurantProfileRow,
+          $$RestaurantProfileRowsTableFilterComposer,
+          $$RestaurantProfileRowsTableOrderingComposer,
+          $$RestaurantProfileRowsTableAnnotationComposer,
+          $$RestaurantProfileRowsTableCreateCompanionBuilder,
+          $$RestaurantProfileRowsTableUpdateCompanionBuilder,
+          (
+            RestaurantProfileRow,
+            BaseReferences<
+              _$PosDatabase,
+              $RestaurantProfileRowsTable,
+              RestaurantProfileRow
+            >,
+          ),
+          RestaurantProfileRow,
+          PrefetchHooks Function()
+        > {
+  $$RestaurantProfileRowsTableTableManager(
+    _$PosDatabase db,
+    $RestaurantProfileRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$RestaurantProfileRowsTableFilterComposer(
+                $db: db,
+                $table: table,
+              ),
+          createOrderingComposer: () =>
+              $$RestaurantProfileRowsTableOrderingComposer(
+                $db: db,
+                $table: table,
+              ),
+          createComputedFieldComposer: () =>
+              $$RestaurantProfileRowsTableAnnotationComposer(
+                $db: db,
+                $table: table,
+              ),
+          updateCompanionCallback:
+              ({
+                Value<int> branchId = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<String> payloadJson = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => RestaurantProfileRowsCompanion(
+                branchId: branchId,
+                name: name,
+                payloadJson: payloadJson,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> branchId = const Value.absent(),
+                required String name,
+                required String payloadJson,
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                required DateTime updatedAt,
+              }) => RestaurantProfileRowsCompanion.insert(
+                branchId: branchId,
+                name: name,
+                payloadJson: payloadJson,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<
+                    $RestaurantProfileRowsTable,
+                    RestaurantProfileRow
+                  >(table),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $RestaurantProfileRowsTable,
+                    RestaurantProfileRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$RestaurantProfileRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $RestaurantProfileRowsTable,
+      RestaurantProfileRow,
+      $$RestaurantProfileRowsTableFilterComposer,
+      $$RestaurantProfileRowsTableOrderingComposer,
+      $$RestaurantProfileRowsTableAnnotationComposer,
+      $$RestaurantProfileRowsTableCreateCompanionBuilder,
+      $$RestaurantProfileRowsTableUpdateCompanionBuilder,
+      (
+        RestaurantProfileRow,
+        BaseReferences<
+          _$PosDatabase,
+          $RestaurantProfileRowsTable,
+          RestaurantProfileRow
+        >,
+      ),
+      RestaurantProfileRow,
+      PrefetchHooks Function()
+    >;
 
 class $PosDatabaseManager {
   final _$PosDatabase _db;
@@ -8475,4 +9145,6 @@ class $PosDatabaseManager {
       $$TaxRowsTableTableManager(_db, _db.taxRows);
   $$ReceiptSettingsRowsTableTableManager get receiptSettingsRows =>
       $$ReceiptSettingsRowsTableTableManager(_db, _db.receiptSettingsRows);
+  $$RestaurantProfileRowsTableTableManager get restaurantProfileRows =>
+      $$RestaurantProfileRowsTableTableManager(_db, _db.restaurantProfileRows);
 }

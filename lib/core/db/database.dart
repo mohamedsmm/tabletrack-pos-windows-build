@@ -84,6 +84,20 @@ class TaxRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// ملف المطعم: الاسم اللي بيتعدّل من البرنامج، مع كامل الكائن اللي رجع من
+/// GET /pos/restaurant عشان الـPUT يرجّعه بنفس شكله ويغيّر الاسم فقط.
+class RestaurantProfileRows extends Table {
+  IntColumn get branchId => integer()();
+  TextColumn get name => text()();
+  TextColumn get payloadJson => text()();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {branchId};
+}
+
 /// إعدادات الإيصال: أي أجزاء الفاتورة تُطبع. صف واحد لكل فرع، ويتزامن
 /// بـPUT /platform/receipt-settings.
 class ReceiptSettingsRows extends Table {
@@ -201,6 +215,7 @@ class LicenseTokens extends Table {
     TaxSettingsRows,
     TaxRows,
     ReceiptSettingsRows,
+    RestaurantProfileRows,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -216,7 +231,7 @@ class PosDatabase extends _$PosDatabase {
             () async => throw StateError('no local database in the browser')));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -229,6 +244,9 @@ class PosDatabase extends _$PosDatabase {
           }
           if (from < 3) {
             await migrator.createTable(receiptSettingsRows);
+          }
+          if (from < 4) {
+            await migrator.createTable(restaurantProfileRows);
           }
         },
         // Columns were added without a schema bump, so older tills lack them and every write to them failed.

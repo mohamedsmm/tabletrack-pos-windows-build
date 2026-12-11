@@ -13,7 +13,8 @@ class SettingsSync {
 
   final PosDatabase _db;
 
-  static const kinds = {'tax_settings', 'tax_save', 'tax_delete', 'receipt_settings'};
+  static const kinds = {'tax_settings', 'tax_save', 'tax_delete', 'receipt_settings',
+      'restaurant_profile'};
 
   Future<void> applyReply(String kind, Map<String, dynamic> payload, Object? reply) async {
     switch (kind) {
@@ -24,6 +25,10 @@ class SettingsSync {
       case 'receipt_settings':
         await _db.update(_db.receiptSettingsRows).write(
               const ReceiptSettingsRowsCompanion(pendingSync: Value(false), lastError: Value(null)),
+            );
+      case 'restaurant_profile':
+        await _db.update(_db.restaurantProfileRows).write(
+              const RestaurantProfileRowsCompanion(pendingSync: Value(false), lastError: Value(null)),
             );
       case 'tax_save':
         final localId = payload['local_id'];
@@ -63,6 +68,10 @@ class SettingsSync {
       case 'receipt_settings':
         await _db.update(_db.receiptSettingsRows).write(
               ReceiptSettingsRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
+            );
+      case 'restaurant_profile':
+        await _db.update(_db.restaurantProfileRows).write(
+              RestaurantProfileRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
             );
       case 'tax_save' || 'tax_delete':
         final id = payload['id'] is int ? payload['id'] as int : payload['local_id'];

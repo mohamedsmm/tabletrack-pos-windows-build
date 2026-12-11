@@ -670,6 +670,7 @@ class SyncService {
         : '/pos/taxes/${payload['id']}',
     'tax_delete' => '/pos/taxes/${payload['id']}',
     'receipt_settings' => '/platform/receipt-settings',
+    'restaurant_profile' => '/pos/restaurant',
     _ => '/pos/orders',
   };
 

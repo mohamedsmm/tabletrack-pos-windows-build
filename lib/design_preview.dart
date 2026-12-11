@@ -38,6 +38,7 @@ import 'features/sale/domain/cart.dart';
 import 'features/sale/domain/sale_state.dart';
 import 'features/sale/ui/main_view.dart';
 import 'features/settings/manager/manager_overview.dart';
+import 'features/settings/manager/sections/simple_sections.dart';
 import 'features/settings/manager/sections/taxes_proof.dart';
 import 'features/settings/manager/manager_shell.dart';
 import 'features/settings/manager/sections/operations_sections.dart';
@@ -105,7 +106,7 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
-        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' => 8,
+        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' => 8,
         'settings-taxes-proof' || 'settings-taxes-proof-edit' => 8,
         'floor' => 1,
         'orders' => 2,
@@ -177,6 +178,25 @@ class _PreviewApp extends StatelessWidget {
             title: 'التوصيل',
             subtitle: 'الرسوم وشرائح المسافة',
             body: const DeliveryFeesView(settings: _delivery),
+          ),
+        'settings-profile' => ManagerSettingsView(
+            selected: 'profile',
+            onSelect: (_) {},
+            title: 'ملف المطعم',
+            subtitle: 'بيانات هذا الفرع',
+            body: RestaurantProfileView(
+              name: 'مطعم الكشري',
+              branchName: 'فرع السويس',
+              restaurantId: '12',
+              branchId: '3',
+              currency: 'ج.م',
+              timezone: 'Africa/Cairo',
+              language: 'العربية',
+              planName: 'الخطة السنوية',
+              planState: 'نشطة حتى 1 مارس 2027',
+              roles: const ['مدير', 'كاشير'],
+              onEditName: () {},
+            ),
           ),
         'settings-receipt' => ManagerSettingsView(
             selected: 'receipt',

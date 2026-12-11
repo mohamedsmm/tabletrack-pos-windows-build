@@ -3,90 +3,189 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../core/config/app_config.dart';
+import '../../../../core/db/database.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../../license/controllers/packages_controller.dart';
+import '../../../restaurant/data/local_restaurant_profile.dart';
 import '../../../settings/ui/database_backup_card.dart';
 
-/// ملف المطعم: what this installation belongs to. The restaurant record itself
-/// lives on the dashboard, so this page reports it rather than editing it.
+/// اسم المطعم من جدول الجهاز، مع ما لم يُرفع بعد.
+typedef LocalProfile = ({String name, int pending, String? error});
+
+final localProfileProvider = FutureProvider.autoDispose<LocalProfile>((ref) async {
+  final services = ref.read(servicesProvider);
+  final local = LocalRestaurantProfile(services.db, services.api);
+  try {
+    return (
+      name: await local.loadName(),
+      pending: await local.pendingCount(),
+      error: await local.lastError(),
+    );
+  } catch (_) {
+    return (name: ref.read(sessionProvider).restaurantName ?? '', pending: 0, error: null);
+  }
+});
+
+/// ملف المطعم: what this installation belongs to. The name is edited here and
+/// saved on the device first; the rest comes from the session the server filled.
 class RestaurantSection extends ConsumerWidget {
   const RestaurantSection({super.key});
 
+  Future<void> _rename(BuildContext context, WidgetRef ref, String current) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => _NameDialog(initial: current),
+    );
+    if (name == null || name.trim().isEmpty) return;
+    final services = ref.read(servicesProvider);
+    final notice = ref.read(noticeProvider.notifier);
+    try {
+      await LocalRestaurantProfile(services.db, services.api).saveName(name.trim());
+      notice.show('تم الحفظ على الجهاز.', isSuccess: true);
+    } catch (error) {
+      notice.show('تعذّر الحفظ: $error', isError: true);
+    }
+    ref.invalidate(localProfileProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final p = Palette.of(context);
     final session = ref.watch(sessionProvider);
     final plan = ref.watch(packagesProvider).value;
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Expanded(
-          child: SingleChildScrollView(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                CardBox(
-                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
-                  child: Column(
-                    children: [
-                      _Fact(label: 'المطعم', value: session.restaurantName ?? '—'),
-                      _Fact(label: 'الفرع', value: session.branchName ?? '—'),
-                      _Fact(label: 'رقم المطعم', value: '${session.restaurantId ?? '—'}'),
-                      _Fact(label: 'رقم الفرع', value: '${session.branchId ?? '—'}'),
-                      _Fact(label: 'العملة', value: session.currency ?? 'ج.م'),
-                      _Fact(label: 'المنطقة الزمنية', value: session.timezone ?? '—'),
-                      _Fact(label: 'لغة البرنامج', value: session.language == 'ar' ? 'العربية' : session.language, last: true),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                CardBox(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Row(
-                    children: [
-                      Icon(Icons.info_outline, size: 18, color: p.t4),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'اسم المطعم والفروع والعملة تُعدّل من لوحة التحكم، والبرنامج يحدّثها عند كل مزامنة.',
-                          style: T.small.copyWith(color: p.t4, fontSize: 12),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(width: 12),
-        SizedBox(
-          width: 320,
-          child: CardBox(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('الباقة', style: T.label.copyWith(color: p.t1)),
-                const SizedBox(height: 8),
-                Text(plan?.planName ?? 'غير معروفة', style: T.body.copyWith(color: p.t1)),
-                const SizedBox(height: 4),
-                Text(plan?.stateLabel ?? '', style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
-                const SizedBox(height: 10),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
+    final profile = ref.watch(localProfileProvider).value;
+    final name = (profile?.name.isNotEmpty ?? false)
+        ? profile!.name
+        : (session.restaurantName ?? '');
+    return RestaurantProfileView(
+      name: name,
+      branchName: session.branchName ?? '—',
+      restaurantId: '${session.restaurantId ?? '—'}',
+      branchId: '${session.branchId ?? '—'}',
+      currency: session.currency ?? 'ج.م',
+      timezone: session.timezone ?? '—',
+      language: session.language == 'ar' ? 'العربية' : session.language,
+      planName: plan?.planName ?? 'غير معروفة',
+      planState: plan?.stateLabel ?? '',
+      roles: session.roles,
+      pending: profile?.pending ?? 0,
+      error: profile?.error,
+      onEditName: () => _rename(context, ref, name),
+    );
+  }
+}
+
+/// عرض الملف بلا حالة، عشان يتصوّر ويتشاف لوحده.
+class RestaurantProfileView extends StatelessWidget {
+  const RestaurantProfileView({
+    super.key,
+    required this.name,
+    required this.branchName,
+    required this.restaurantId,
+    required this.branchId,
+    required this.currency,
+    required this.timezone,
+    required this.language,
+    required this.planName,
+    required this.planState,
+    required this.roles,
+    this.pending = 0,
+    this.error,
+    this.onEditName,
+  });
+
+  final String name;
+  final String branchName;
+  final String restaurantId;
+  final String branchId;
+  final String currency;
+  final String timezone;
+  final String language;
+  final String planName;
+  final String planState;
+  final List<String> roles;
+  final int pending;
+  final String? error;
+  final VoidCallback? onEditName;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Align(
+      alignment: AlignmentDirectional.topCenter,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              CardBox(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                child: Column(
                   children: [
-                    for (final role in session.roles)
-                      StatusPill(label: role, tone: PillTone.accent),
+                    _EditableFact(
+                      label: 'المطعم',
+                      value: name.isEmpty ? '—' : name,
+                      onEdit: onEditName ?? () {},
+                      pending: pending,
+                      error: error,
+                    ),
+                    _Fact(label: 'الفرع', value: branchName),
+                    _Fact(label: 'رقم المطعم', value: restaurantId),
+                    _Fact(label: 'رقم الفرع', value: branchId),
+                    _Fact(label: 'العملة', value: currency),
+                    _Fact(label: 'المنطقة الزمنية', value: timezone),
+                    _Fact(label: 'لغة البرنامج', value: language, last: true),
                   ],
                 ),
-              ],
-            ),
+              ),
+              const SizedBox(height: 12),
+              CardBox(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('الباقة', style: T.label.copyWith(color: p.t1)),
+                    const SizedBox(height: 8),
+                    Text(planName, style: T.body.copyWith(color: p.t1)),
+                    if (planState.isNotEmpty) ...[
+                      const SizedBox(height: 4),
+                      Text(planState, style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                    ],
+                    if (roles.isNotEmpty) ...[
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          for (final role in roles)
+                            StatusPill(label: role, tone: PillTone.accent),
+                        ],
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              CardBox(
+                padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline, size: 18, color: p.t4),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'اسم المطعم يُعدّل هنا ويُحفظ على الجهاز أولًا، والفروع والعملة من لوحة التحكم.',
+                        style: T.small.copyWith(color: p.t4, fontSize: 12),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-      ],
+      ),
     );
   }
 }
@@ -219,6 +318,102 @@ class _Fact extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+}
+
+/// صف قابل للتعديل: القيمة على اليمين، وقلم يفتح التعديل، وعلامة لو فيه
+/// تغيير محفوظ على الجهاز لم يُرفع.
+class _EditableFact extends StatelessWidget {
+  const _EditableFact({
+    required this.label,
+    required this.value,
+    required this.onEdit,
+    this.pending = 0,
+    this.error,
+  });
+
+  final String label;
+  final String value;
+  final VoidCallback onEdit;
+  final int pending;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: p.w06))),
+      child: Row(
+        children: [
+          Text(label, style: T.small.copyWith(color: p.t4, fontSize: 12.5)),
+          const SizedBox(width: 8),
+          if (pending > 0 || error != null)
+            StatusPill(
+              label: error != null ? 'لم تُزامن' : 'بانتظار المزامنة',
+              tone: error != null ? PillTone.bad : PillTone.warn,
+              dot: true,
+              height: 21,
+              fontSize: 10,
+            ),
+          const Spacer(),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: T.small.copyWith(color: p.t1, fontWeight: FontWeight.w500, fontSize: 12.5),
+            ),
+          ),
+          IconButton(
+            visualDensity: VisualDensity.compact,
+            icon: Icon(Icons.edit_outlined, size: 16, color: p.t3),
+            onPressed: onEdit,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _NameDialog extends StatefulWidget {
+  const _NameDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_NameDialog> createState() => _NameDialogState();
+}
+
+class _NameDialogState extends State<_NameDialog> {
+  late final TextEditingController _name = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('اسم المطعم'),
+      content: SizedBox(
+        width: 380,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [PosField(label: 'الاسم كما يظهر على الفاتورة', controller: _name)],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
+        TextButton(
+          onPressed: () => Navigator.pop(context, _name.text),
+          child: const Text('حفظ'),
+        ),
+      ],
     );
   }
 }

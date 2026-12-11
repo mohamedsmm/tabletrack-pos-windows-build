@@ -71,6 +71,10 @@ class MainScreen extends ConsumerWidget {
   }
 
   Future<void> _openDiscount(BuildContext context, WidgetRef ref) async {
+    if (!ref.read(sessionProvider).can('Add Discount on POS')) {
+      ref.read(noticeProvider.notifier).show('لا تملك صلاحية إضافة خصم.', isError: true);
+      return;
+    }
     final controller = ref.read(saleProvider.notifier);
     final state = ref.read(saleProvider);
     final value = await showDialog<Money>(

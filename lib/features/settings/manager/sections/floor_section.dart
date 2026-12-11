@@ -48,7 +48,14 @@ class AreasSection extends ConsumerWidget {
     ref.invalidate(localFloorProvider);
   }
 
+  bool _allowed(WidgetRef ref, String permission) {
+    if (ref.read(sessionProvider).can(permission)) return true;
+    ref.read(noticeProvider.notifier).show('لا تملك صلاحية تنفيذ هذا الإجراء.', isError: true);
+    return false;
+  }
+
   Future<void> _editArea(BuildContext context, WidgetRef ref, [Area? area]) async {
+    if (!_allowed(ref, area == null ? 'Create Area' : 'Update Area')) return;
     final name = await showDialog<String>(
       context: context,
       builder: (context) => _AreaDialog(initial: area?.name ?? ''),
@@ -58,6 +65,7 @@ class AreasSection extends ConsumerWidget {
   }
 
   Future<void> _deleteArea(BuildContext context, WidgetRef ref, Area area) async {
+    if (!_allowed(ref, 'Delete Area')) return;
     final confirmed = await askConfirm(
       context,
       title: 'حذف ${area.name}',
@@ -73,6 +81,7 @@ class AreasSection extends ConsumerWidget {
     List<Area> areas, [
     PosTable? table,
   ]) async {
+    if (!_allowed(ref, table == null ? 'Create Table' : 'Update Table')) return;
     final result = await showDialog<(String, int?, int)>(
       context: context,
       builder: (context) => _TableDialog(areas: areas, table: table),
@@ -90,6 +99,7 @@ class AreasSection extends ConsumerWidget {
   }
 
   Future<void> _deleteTable(BuildContext context, WidgetRef ref, PosTable table) async {
+    if (!_allowed(ref, 'Delete Table')) return;
     final confirmed = await askConfirm(
       context,
       title: 'حذف طاولة ${table.code}',

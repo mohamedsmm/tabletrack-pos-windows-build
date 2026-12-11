@@ -16,6 +16,10 @@ class PlatformOrderDialog extends ConsumerWidget {
 
   Future<void> _move(BuildContext context, WidgetRef ref, String status, {String? reason}) async {
     final notice = ref.read(noticeProvider.notifier);
+    if (!ref.read(sessionProvider).can('Update Order')) {
+      notice.show('لا تملك صلاحية تنفيذ هذا الإجراء.', isError: true);
+      return;
+    }
     try {
       await ref.read(platformsRepositoryProvider).setStatus(orderId, status, reason: reason);
       notice.show('تم تحديث الطلب.', isSuccess: true);

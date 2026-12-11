@@ -108,6 +108,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
     final orders = ref.watch(ordersProvider);
     final filter = ref.watch(ordersFilterProvider);
     final controller = ref.read(ordersFilterProvider.notifier);
+    final session = ref.watch(sessionProvider);
+    final canUpdate = session.can('Update Order');
     return OrdersView(
       orders: orders.value?.orders ?? const [],
       total: orders.value?.total ?? 0,
@@ -122,15 +124,17 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       onStatus: controller.setStatus,
       onSearch: controller.setSearch,
       onRefresh: () => ref.invalidate(ordersProvider),
-      onAccept: (order) => _setStatus(order, 'confirmed'),
-      onReject: _cancel,
-      onMarkReady: (order) => _setStatus(order, order.nextService!),
-      onCancel: _cancel,
-      onAddItems: (order) {
-        ref.read(saleProvider.notifier).startOnOrder(order);
-        widget.onOpenSale();
-      },
-      onRefund: _refund,
+      onAccept: canUpdate ? (order) => _setStatus(order, 'confirmed') : null,
+      onReject: canUpdate ? _cancel : null,
+      onMarkReady: canUpdate ? (order) => _setStatus(order, order.nextService!) : null,
+      onCancel: canUpdate ? _cancel : null,
+      onAddItems: canUpdate && session.can('Create Order')
+          ? (order) {
+              ref.read(saleProvider.notifier).startOnOrder(order);
+              widget.onOpenSale();
+            }
+          : null,
+      onRefund: session.can('Refund Payments') ? _refund : null,
       onPrint: (order) async {
         final notice = ref.read(noticeProvider.notifier);
         notice.show('جارٍ طباعة الطلب ${order.displayNumber}…');

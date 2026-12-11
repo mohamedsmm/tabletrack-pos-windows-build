@@ -60,6 +60,7 @@ class _PendingApprovalsBarState extends ConsumerState<PendingApprovalsBar> {
 
   @override
   Widget build(BuildContext context) {
+    if (!ref.watch(sessionProvider).can('Approve Cash Register')) return const SizedBox.shrink();
     final sessions = ref.watch(pendingApprovalsProvider).value ?? const [];
     if (sessions.isEmpty) return const SizedBox.shrink();
     final p = Palette.of(context);

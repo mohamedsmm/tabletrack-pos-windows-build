@@ -43,6 +43,10 @@ class _NewCustomerDialogState extends ConsumerState<_NewCustomerDialog> {
       _name.text.trim().isNotEmpty && _phone.text.trim().isNotEmpty && _code.text.trim().isNotEmpty;
 
   Future<void> _save() async {
+    if (!ref.read(sessionProvider).can('Create Customer')) {
+      setState(() => _error = 'لا تملك صلاحية إضافة عميل.');
+      return;
+    }
     setState(() {
       _busy = true;
       _error = null;

@@ -38,6 +38,10 @@ Future<bool> collectPayment(
   PosOrder order, {
   Money? share,
 }) async {
+  if (!ref.read(sessionProvider).can('Bill and Payment')) {
+    ref.read(noticeProvider.notifier).show('لا تملك صلاحية تحصيل الدفع.', isError: true);
+    return false;
+  }
   final result = await askPayment(context, order, due: share);
   if (result == null || !context.mounted) return false;
   // Sent as the share itself: the server would apply extra cash to the rest of the bill.

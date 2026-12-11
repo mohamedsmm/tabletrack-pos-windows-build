@@ -30,13 +30,21 @@ class _MenuEditorScreenState extends ConsumerState<MenuEditorScreen> {
     ref.read(noticeProvider.notifier).show(message, isError: !done, isSuccess: done);
   }
 
+  bool _allowed(String permission) {
+    if (ref.read(sessionProvider).can(permission)) return true;
+    ref.read(noticeProvider.notifier).show('لا تملك صلاحية تنفيذ هذا الإجراء.', isError: true);
+    return false;
+  }
+
   Future<void> _addCategory() async {
+    if (!_allowed('Create Item Category')) return;
     final name = await askText(context, title: 'قسم جديد', label: 'اسم القسم');
     if (name == null || name.isEmpty) return;
     _report(await _controller.addCategory(name));
   }
 
   Future<void> _renameCategory(int id) async {
+    if (!_allowed('Update Item Category')) return;
     final category = ref.read(menuEditorProvider).categories.firstWhere((c) => c.id == id);
     final name = await askText(
       context,
@@ -49,6 +57,7 @@ class _MenuEditorScreenState extends ConsumerState<MenuEditorScreen> {
   }
 
   Future<void> _deleteCategory(int id) async {
+    if (!_allowed('Delete Item Category')) return;
     final confirmed = await askConfirm(
       context,
       title: 'حذف القسم',
@@ -60,7 +69,7 @@ class _MenuEditorScreenState extends ConsumerState<MenuEditorScreen> {
 
   Future<void> _deleteItem() async {
     final id = ref.read(menuEditorProvider).draft?.id;
-    if (id == null) return;
+    if (id == null || !_allowed('Delete Menu Item')) return;
     final confirmed = await askConfirm(
       context,
       title: 'حذف الصنف',
@@ -89,15 +98,25 @@ class _MenuEditorScreenState extends ConsumerState<MenuEditorScreen> {
         error: state.error,
         onSelectCategory: _controller.selectCategory,
         onSelectItem: _controller.selectItem,
-        onAddItem: _controller.newItem,
+        onAddItem: () {
+          if (_allowed('Create Menu Item')) _controller.newItem();
+        },
         onAddCategory: _addCategory,
         onSearch: _controller.setSearch,
-        onSave: () async => _report(await _controller.saveDraft()),
+        onSave: () async {
+          final isNew = ref.read(menuEditorProvider).draft?.id == null;
+          if (!_allowed(isNew ? 'Create Menu Item' : 'Update Menu Item')) return;
+          _report(await _controller.saveDraft());
+        },
         onDelete: _deleteItem,
         onEditCategory: _renameCategory,
         onDeleteCategory: _deleteCategory,
-        onReorderCategories: _controller.reorderCategories,
-        onReorderItems: _controller.reorderItems,
+        onReorderCategories: (from, to) {
+          if (_allowed('Update Item Category')) _controller.reorderCategories(from, to);
+        },
+        onReorderItems: (from, to) {
+          if (_allowed('Update Menu Item')) _controller.reorderItems(from, to);
+        },
         onDraftChanged: _controller.updateDraft,
       ),
     );

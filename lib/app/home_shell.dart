@@ -64,9 +64,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   // The last field is the dashboard permission that opens the page; null is open to every signed-in user.
   static const _rail = <(PosPage, IconData, String, String?)>[
-    (PosPage.sale, Icons.point_of_sale_outlined, 'البيع', null),
-    (PosPage.floor, Icons.table_restaurant_outlined, 'الصالة', null),
-    (PosPage.orders, Icons.receipt_outlined, 'الطلبات', null),
+    (PosPage.sale, Icons.point_of_sale_outlined, 'البيع', 'Create Order'),
+    (PosPage.floor, Icons.table_restaurant_outlined, 'الصالة', 'Show Table'),
+    (PosPage.orders, Icons.receipt_outlined, 'الطلبات', 'Show Order'),
     (PosPage.kitchen, Icons.kitchen_outlined, 'المطبخ', 'Manage KOT'),
     (PosPage.delivery, Icons.delivery_dining_outlined, 'التوصيل', 'Show Delivery Executive'),
     (PosPage.platformOrders, Icons.phone_iphone, 'التطبيقات', 'Show Order'),
@@ -83,8 +83,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       _sync();
       _refresh(_page);
       // Kept fresh off its page too: it is what rings for a new online order.
-      ref.invalidate(ordersProvider);
-      if (ref.read(sessionProvider).can('Show Order')) ref.invalidate(platformOrdersProvider);
+      if (ref.read(sessionProvider).can('Show Order')) {
+        ref.invalidate(ordersProvider);
+        ref.invalidate(platformOrdersProvider);
+      }
     });
     _resetLockTimer();
     Future.microtask(_sync);
@@ -94,13 +96,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   // Loaded right after sign-in, so the busy pages open on data instead of a spinner.
   void _warmUp() {
     final session = ref.read(sessionProvider);
-    ref.read(ordersProvider);
-    ref.read(orderCountersProvider);
-    ref.read(tablesProvider);
-    ref.read(openTableOrdersProvider);
+    if (session.can('Show Order')) {
+      ref.read(ordersProvider);
+      ref.read(orderCountersProvider);
+      ref.read(platformOrdersProvider);
+    }
+    if (session.can('Show Table')) {
+      ref.read(tablesProvider);
+      ref.read(openTableOrdersProvider);
+    }
     if (session.can('Manage KOT')) ref.read(kitchenProvider);
     if (session.can('Show Delivery Executive')) ref.read(deliveryOrdersProvider);
-    if (session.can('Show Order')) ref.read(platformOrdersProvider);
   }
 
   // The page keeps showing what it has while the new answer loads behind it.
@@ -244,6 +250,10 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       for (final item in _rail)
         if (item.$4 == null || session.can(item.$4!)) item,
     ];
+    // A rail page the signed-in user may not open falls back to the first one they may.
+    if (_rail.any((item) => item.$1 == _page) && !rail.any((item) => item.$1 == _page)) {
+      _page = rail.first.$1;
+    }
 
     return GestureDetector(
       onTap: _resetLockTimer,

@@ -205,29 +205,39 @@ class FloorView extends StatelessWidget {
                     child: Text('الطاولة فارغة وجاهزة للاستخدام.',
                         style: T.small.copyWith(color: p.t5)),
                   ),
-                const SizedBox(height: 10),
-                PrimaryButton(
-                  label: 'إضافة أصناف للطلب',
-                  height: 44,
-                  onTap: () => onAddItems?.call(table),
-                ),
+                if (onAddItems != null) ...[
+                  const SizedBox(height: 10),
+                  PrimaryButton(
+                    label: 'إضافة أصناف للطلب',
+                    height: 44,
+                    onTap: () => onAddItems!(table),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(child: SoftButton(label: 'الحساب', height: 38, onTap: () => onBill?.call(table))),
-                    const SizedBox(width: 6),
-                    Expanded(child: SoftButton(label: 'تقسيم', height: 38, onTap: () => onSplit?.call(table))),
-                    const SizedBox(width: 6),
-                    Expanded(child: SoftButton(label: 'نقل', height: 38, onTap: () => onMove?.call(table))),
-                    const SizedBox(width: 6),
-                    Expanded(child: SoftButton(label: 'دمج', height: 38, onTap: () => onMerge?.call(table))),
+                    for (final (label, action) in [
+                      ('الحساب', onBill),
+                      ('تقسيم', onSplit),
+                      ('نقل', onMove),
+                      ('دمج', onMerge),
+                    ])
+                      if (action != null)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 6),
+                            child: SoftButton(label: label, height: 38, onTap: () => action(table)),
+                          ),
+                        ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                _DarkButton(
-                  label: 'تحصيل الحساب وتحرير الطاولة',
-                  onTap: () => onPay?.call(table),
-                ),
+                if (onPay != null) ...[
+                  const SizedBox(height: 8),
+                  _DarkButton(
+                    label: 'تحصيل الحساب وتحرير الطاولة',
+                    onTap: () => onPay!(table),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 SectionLabel('حجوزات اليوم'),
                 const SizedBox(height: 6),
@@ -558,11 +568,13 @@ class _CanvasState extends State<_Canvas> {
               if (table.id == online.tableId) widget.onSelect?.call(table);
             }
           }),
-          const SizedBox(width: 6),
-          SoftButton(
-              label: 'تمت الاستجابة',
-              height: 32,
-              onTap: () => widget.onAcknowledge?.call(online)),
+          if (widget.onAcknowledge != null) ...[
+            const SizedBox(width: 6),
+            SoftButton(
+                label: 'تمت الاستجابة',
+                height: 32,
+                onTap: () => widget.onAcknowledge!(online)),
+          ],
         ],
       ),
     );

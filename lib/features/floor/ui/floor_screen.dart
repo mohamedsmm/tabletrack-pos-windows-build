@@ -86,6 +86,9 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
     _order = order;
     _tables = enriched;
 
+    final session = ref.watch(sessionProvider);
+    final canUpdate = session.can('Update Order');
+    final canPay = session.can('Bill and Payment');
     return FloorView(
       tables: enriched,
       reservations: reservations.value ?? const [],
@@ -95,13 +98,13 @@ class _FloorScreenState extends ConsumerState<FloorScreen> {
       order: order,
       onlineOrder: online.value,
       onSelect: (table) => setState(() => _selectedId = table.id),
-      onAddItems: _addItems,
-      onPay: (table) => _withOrder(table, _pay),
-      onBill: (table) => _withOrder(table, _bill),
-      onSplit: (table) => _withOrder(table, _split),
-      onMove: (table) => _withOrder(table, _move),
-      onMerge: _merge,
-      onAcknowledge: _acknowledge,
+      onAddItems: session.can('Create Order') ? _addItems : null,
+      onPay: canPay ? (table) => _withOrder(table, _pay) : null,
+      onBill: canPay ? (table) => _withOrder(table, _bill) : null,
+      onSplit: canPay ? (table) => _withOrder(table, _split) : null,
+      onMove: canUpdate ? (table) => _withOrder(table, _move) : null,
+      onMerge: canUpdate ? _merge : null,
+      onAcknowledge: canUpdate ? _acknowledge : null,
       onRefresh: _reload,
     );
   }

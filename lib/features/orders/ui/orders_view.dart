@@ -297,18 +297,22 @@ class OrdersView extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(width: 10),
-          PrimaryButton(
-            label: 'قبول وإرسال للمطبخ',
-            height: 42,
-            onTap: () => onAccept?.call(order),
-          ),
-          const SizedBox(width: 6),
-          SoftButton(
-            label: 'رفض',
-            height: 42,
-            onTap: () => onReject?.call(order),
-          ),
+          if (onAccept != null) ...[
+            const SizedBox(width: 10),
+            PrimaryButton(
+              label: 'قبول وإرسال للمطبخ',
+              height: 42,
+              onTap: () => onAccept!(order),
+            ),
+          ],
+          if (onReject != null) ...[
+            const SizedBox(width: 6),
+            SoftButton(
+              label: 'رفض',
+              height: 42,
+              onTap: () => onReject!(order),
+            ),
+          ],
         ],
       ),
     );
@@ -438,12 +442,12 @@ class OrdersView extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 10),
-          if (order.nextService != null)
+          if (order.nextService != null && onMarkReady != null)
             PrimaryButton(
               label: order.nextServiceLabel,
               height: 48,
               expand: true,
-              onTap: () => onMarkReady?.call(order),
+              onTap: () => onMarkReady!(order),
             ),
           const SizedBox(height: 12),
           SectionLabel('تذاكر المطبخ'),

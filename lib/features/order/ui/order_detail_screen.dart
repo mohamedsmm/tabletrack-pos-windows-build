@@ -204,6 +204,9 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final order = _order;
+    final session = ref.watch(sessionProvider);
+    final canPay = session.can('Bill and Payment');
+    final canUpdate = session.can('Update Order');
     if (_loading) {
       return const Center(child: CircularProgressIndicator(strokeWidth: 2));
     }
@@ -223,13 +226,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           note: _note,
           noteIsError: _noteIsError,
           offline: _queued,
-          onPay: () => _openPayment(order),
-          onSendKot: _kot,
-          onMoneyAction: (_) => _openPayment(order),
+          onPay: canPay ? () => _openPayment(order) : null,
+          onSendKot: session.can('Create Order') ? _kot : null,
+          onMoneyAction: canPay ? (_) => _openPayment(order) : null,
           // Service transitions need the server route; until it is confirmed
           // the buttons report that instead of calling a guessed path.
-          onServiceAction: _service,
-          onCancel: _cancel,
+          onServiceAction: canUpdate ? _service : null,
+          onCancel: canUpdate ? _cancel : null,
         ),
         if (_outcome != null)
           Positioned.fill(

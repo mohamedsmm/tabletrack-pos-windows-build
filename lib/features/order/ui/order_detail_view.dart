@@ -147,12 +147,13 @@ class OrderDetailView extends StatelessWidget {
         if (_moneyLabels.containsKey(action)) action,
     ];
     final serviceActions = [
-      for (final action in order.serviceAllowedNext)
-        if (_serviceLabels.containsKey(action)) action,
+      if (onServiceAction != null)
+        for (final action in order.serviceAllowedNext)
+          if (_serviceLabels.containsKey(action)) action,
     ];
-    final canCancel =
-        order.serviceAllowedNext.contains('cancelled') ||
-        order.serviceAllowedNext.contains('canceled');
+    final canCancel = onServiceAction != null &&
+        (order.serviceAllowedNext.contains('cancelled') ||
+            order.serviceAllowedNext.contains('canceled'));
     final primary = serviceActions.isEmpty ? null : serviceActions.first;
     final rest = serviceActions.skip(1).toList();
     final moneyStatusColor = switch (order.moneyStatus) {
@@ -466,7 +467,7 @@ class OrderDetailView extends StatelessWidget {
               ],
             ),
           ],
-          if (moneyActions.isNotEmpty || onPay != null) ...[
+          if (onPay != null) ...[
             const SizedBox(height: 8),
             // One accent action per screen: the service step above owns it, so
             // money is a quiet button unless nothing else is actionable.

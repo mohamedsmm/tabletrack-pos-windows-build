@@ -58,6 +58,7 @@ class ManagerOverviewData {
         'orderTypes' => 'الأنواع المتاحة على شاشة البيع',
         'kitchens' => 'المحطات وطابعاتها',
         'delivery' => 'الرسوم وشرائح المسافة',
+        'receipt' => 'ما يظهر على الفاتورة',
         'payments' => paymentCount == 0 ? 'لا توجد طرق دفع' : '$paymentCount طرق دفع',
         'printers' => printerCount == 0
             ? 'لا توجد طابعات'

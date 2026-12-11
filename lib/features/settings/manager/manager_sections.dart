@@ -82,6 +82,12 @@ const managerGroups = <ManagerGroup>[
       icon: Icons.print_outlined,
     ),
     ManagerSection(
+      id: 'receipt',
+      title: 'الإيصال',
+      subtitle: 'ما يظهر على الفاتورة',
+      icon: Icons.receipt_outlined,
+    ),
+    ManagerSection(
       id: 'delivery',
       title: 'التوصيل',
       subtitle: 'الرسوم وشرائح المسافة',

@@ -104,7 +104,7 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
-        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' => 8,
+        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' => 8,
         'floor' => 1,
         'orders' => 2,
         'kitchen' => 3,
@@ -166,6 +166,15 @@ class _PreviewApp extends StatelessWidget {
             title: 'التوصيل',
             subtitle: 'الرسوم وشرائح المسافة',
             body: const DeliveryFeesView(settings: _delivery),
+          ),
+        'settings-receipt' => ManagerSettingsView(
+            selected: 'receipt',
+            onSelect: (_) {},
+            title: 'الإيصال',
+            subtitle: 'ما يظهر على الفاتورة',
+            body: const ReceiptOptionsView(
+              options: ReceiptOptions(showCustomer: true, showTable: true, showPayments: false),
+            ),
           ),
         'receipt' => const ReceiptScreen(),
         'lock' => LockView(

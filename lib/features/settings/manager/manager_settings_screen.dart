@@ -152,6 +152,7 @@ class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
         'orderTypes' => const OrderTypesSection(),
         'kitchens' => const KitchensSection(),
         'delivery' => const DeliverySection(),
+        'receipt' => const ReceiptSection(),
         'sync' => const DeviceSyncSection(),
         'backup' => const BackupSection(),
         'about' => const AboutSection(),

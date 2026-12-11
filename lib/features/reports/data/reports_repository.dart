@@ -12,9 +12,11 @@ class ReportsRepository {
     DateTime? from,
     DateTime? to,
     int top = 10,
+    int? operationalShiftId,
   }) async {
     final data = await _api.get('/pos/reports/sales', query: {
       'period': period,
+      if (operationalShiftId != null) 'operational_shift_id': operationalShiftId,
       if (from != null) 'from': _date(from),
       if (to != null) 'to': _date(to),
       'top': top,

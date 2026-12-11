@@ -123,6 +123,7 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
       onSelect: _select,
       onStatus: controller.setStatus,
       onSearch: controller.setSearch,
+      onShift: controller.setShift,
       onRefresh: () => ref.invalidate(ordersProvider),
       onAccept: canUpdate ? (order) => _setStatus(order, 'confirmed') : null,
       onReject: canUpdate ? _cancel : null,

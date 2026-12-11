@@ -21,15 +21,23 @@ class OrdersFilterController extends Notifier<OrdersFilter> {
   @override
   OrdersFilter build() => const OrdersFilter();
 
-  void setStatus(String? status) =>
-      state = OrdersFilter(status: status, search: state.search, from: state.from, to: state.to);
+  void setStatus(String? status) => state = OrdersFilter(
+      status: status, search: state.search, from: state.from, to: state.to, shiftId: state.shiftId);
 
-  void setSearch(String search) =>
-      state = OrdersFilter(status: state.status, search: search, from: state.from, to: state.to);
+  void setSearch(String search) => state = OrdersFilter(
+      status: state.status, search: search, from: state.from, to: state.to, shiftId: state.shiftId);
 
-  void setRange(DateTime? from, DateTime? to) =>
-      state = OrdersFilter(status: state.status, search: state.search, from: from, to: to);
+  void setRange(DateTime? from, DateTime? to) => state = OrdersFilter(
+      status: state.status, search: state.search, from: from, to: to, shiftId: state.shiftId);
+
+  void setShift(int? shiftId) => state = OrdersFilter(
+      status: state.status, search: state.search, from: state.from, to: state.to, shiftId: shiftId);
 }
+
+final operationalShiftsProvider = FutureProvider<List<OperationalShift>>((ref) async {
+  final services = ref.read(servicesProvider);
+  return OrdersRepository(services.api, KvCache(services.db)).operationalShifts();
+});
 
 final orderCountersProvider =
     FutureProvider<OrderCounters>((ref) async {
@@ -38,6 +46,7 @@ final orderCountersProvider =
   return OrdersRepository(services.api, KvCache(services.db)).counters(
     from: filter.from,
     to: filter.to,
+    operationalShiftId: filter.shiftId,
   );
 });
 
@@ -49,6 +58,7 @@ final ordersProvider = FutureProvider<OrderPage>((ref) async {
     search: filter.search,
     from: filter.from,
     to: filter.to,
+    operationalShiftId: filter.shiftId,
   );
 });
 

@@ -11,6 +11,7 @@ class ReportsView extends StatelessWidget {
     required this.report,
     required this.period,
     required this.onPeriod,
+    this.shifts,
     required this.onRefresh,
     this.loading = false,
     this.error,
@@ -19,6 +20,7 @@ class ReportsView extends StatelessWidget {
   final SalesReport report;
   final ReportPeriod period;
   final ValueChanged<String> onPeriod;
+  final Widget? shifts;
   final VoidCallback onRefresh;
   final bool loading;
   final String? error;
@@ -72,6 +74,10 @@ class ReportsView extends StatelessWidget {
               ),
             ],
           ),
+          if (shifts != null) ...[
+            const SizedBox(height: 10),
+            shifts!,
+          ],
           if (error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),

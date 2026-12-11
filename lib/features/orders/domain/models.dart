@@ -43,6 +43,24 @@ class OrderType {
   int get sortRank => isDineIn ? 0 : (isTakeAway ? 1 : (isDelivery ? 2 : 3));
 }
 
+class OperationalShift {
+  const OperationalShift({required this.id, required this.name, required this.start, required this.end});
+
+  factory OperationalShift.fromJson(Map<String, dynamic> json) => OperationalShift(
+    id: asInt(json['id']) ?? 0,
+    name: asString(json['name']) ?? '',
+    start: asString(json['start']) ?? '',
+    end: asString(json['end']) ?? '',
+  );
+
+  final int id;
+  final String name;
+  final String start;
+  final String end;
+
+  String get label => '${name.isEmpty ? 'وردية' : name} · $start–$end';
+}
+
 class OrderLine {
   const OrderLine({
     required this.id,

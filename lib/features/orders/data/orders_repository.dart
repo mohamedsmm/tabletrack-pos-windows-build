@@ -1,4 +1,5 @@
 import '../../../core/api/api_client.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/db/kv_cache.dart';
 
 import 'package:uuid/uuid.dart';
@@ -34,10 +35,11 @@ class OrdersRepository {
   /// The branch's real counts, straight from the server. The list routes only
   /// return one page, so counting the loaded rows gave every filter the page
   /// size instead of the number of orders.
-  Future<OrderCounters> counters({DateTime? from, DateTime? to}) async {
+  Future<OrderCounters> counters({DateTime? from, DateTime? to, int? operationalShiftId}) async {
     final data = await _get('/pos/orders/counters', {
       if (from != null) 'date_from': _date(from),
       if (to != null) 'date_to': _date(to),
+      if (operationalShiftId != null) 'operational_shift_id': operationalShiftId,
     });
     final map = data is Map ? Map<String, dynamic>.from(data) : const <String, dynamic>{};
     final payload = map['data'] is Map
@@ -52,9 +54,11 @@ class OrdersRepository {
     DateTime? to,
     String? search,
     String? billingStatus,
+    int? operationalShiftId,
     int limit = 50,
   }) async {
     final data = await _get('/pos/orders', raw: true, {
+      if (operationalShiftId != null) 'operational_shift_id': operationalShiftId,
       if (status != null && status.isNotEmpty) 'status': status,
       if (from != null) 'date_from': _date(from),
       if (to != null) 'date_to': _date(to),
@@ -68,6 +72,17 @@ class OrdersRepository {
     final list = asMapList(rows).map(PosOrder.fromJson).toList();
     final total = asInt(map['total']) ?? list.length;
     return OrderPage(list, total);
+  }
+
+  // The dashboard's operating shifts; an older server without the route has none to offer.
+  Future<List<OperationalShift>> operationalShifts() async {
+    try {
+      final data = await _get('/pos/operational-shifts', const {});
+      final rows = data is Map && data['data'] is List ? data['data'] : data;
+      return asMapList(rows).map(OperationalShift.fromJson).toList();
+    } on ApiException {
+      return const [];
+    }
   }
 
   /// The id of the payment row the server recorded for this order. The cashier

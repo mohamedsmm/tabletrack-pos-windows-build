@@ -8,6 +8,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../data/reports_repository.dart';
 import '../domain/models.dart';
+import '../../orders/ui/operational_shift_chips.dart';
 import 'reports_view.dart';
 
 
@@ -21,10 +22,22 @@ class ReportsController extends Notifier<ReportPeriod> {
 final reportPeriodProvider =
     NotifierProvider<ReportsController, ReportPeriod>(ReportsController.new);
 
+class ReportShiftController extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void set(int? shiftId) => state = shiftId;
+}
+
+final reportShiftProvider = NotifierProvider<ReportShiftController, int?>(ReportShiftController.new);
+
 final salesReportProvider = FutureProvider<SalesReport>((ref) async {
   final period = ref.watch(reportPeriodProvider);
   final services = ref.read(servicesProvider);
-  final report = await ReportsRepository(services.api).sales(period: period.value);
+  final report = await ReportsRepository(services.api).sales(
+    period: period.value,
+    operationalShiftId: ref.watch(reportShiftProvider),
+  );
   return SalesReport(
     kpis: report.kpis,
     previous: report.previous,
@@ -59,6 +72,10 @@ class ReportsScreen extends ConsumerWidget {
             _ => 'اليوم',
           })),
       onRefresh: () => ref.invalidate(salesReportProvider),
+      shifts: OperationalShiftChips(
+        selected: ref.watch(reportShiftProvider),
+        onPick: ref.read(reportShiftProvider.notifier).set,
+      ),
     );
   }
 }

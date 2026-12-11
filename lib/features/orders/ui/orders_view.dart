@@ -5,6 +5,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../kitchen/domain/models.dart';
 import '../domain/filter.dart';
+import 'operational_shift_chips.dart';
 import '../data/orders_repository.dart';
 import '../domain/models.dart';
 
@@ -20,6 +21,7 @@ class OrdersView extends StatelessWidget {
     required this.onStatus,
     required this.onSearch,
     required this.onRefresh,
+    this.onShift,
     this.loading = false,
     this.error,
     this.now,
@@ -47,6 +49,7 @@ class OrdersView extends StatelessWidget {
   final ValueChanged<String> onStatus;
   final ValueChanged<String> onSearch;
   final VoidCallback onRefresh;
+  final ValueChanged<int?>? onShift;
   final bool loading;
   final String? error;
   final DateTime? now;
@@ -215,6 +218,10 @@ class OrdersView extends StatelessWidget {
                           ))
                       .toList(),
                 ),
+                if (onShift != null) ...[
+                  const SizedBox(height: 8),
+                  OperationalShiftChips(selected: filter.shiftId, onPick: onShift!),
+                ],
                 if (pending != null) ...[
                   const SizedBox(height: 10),
                   _pendingBanner(context, p, pending),

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 
@@ -32,7 +33,13 @@ class _DatabaseBackupCardState extends ConsumerState<DatabaseBackupCard> {
     final path = location.path.toLowerCase().endsWith('.sqlite') ? location.path : '${location.path}.sqlite';
     setState(() => _busy = true);
     try {
-      await ref.read(servicesProvider).db.backupTo(path);
+      final services = ref.read(servicesProvider);
+      await services.db.backupTo(path);
+      // وقت آخر نسخة يتخزن على الجهاز، فالقسم يقوله حتى بدون إنترنت.
+      await KvCache(services.db).write('backup.last', {
+        'path': path,
+        'at': DateTime.now().toIso8601String(),
+      });
       _notice('تم حفظ النسخة الاحتياطية في $path');
     } catch (error) {
       _notice('تعذّر حفظ النسخة الاحتياطية: $error', error: true);

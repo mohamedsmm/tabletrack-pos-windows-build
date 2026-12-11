@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import '../db/database.dart';
+import 'settings_sync.dart';
 import '../diag/trace.dart';
 import '../json.dart';
 import '../session/session.dart';
@@ -552,7 +553,11 @@ class SyncService {
               ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
               ..limit(50))
             .get();
-    for (final entry in queued) {
+    for (final queuedEntry in queued) {
+      // Re-read: an earlier reply in this batch may have swapped a temporary id in it, or a delete dropped it.
+      final entry = await (_db.select(_db.outboxEntries)..where((t) => t.id.equals(queuedEntry.id)))
+          .getSingleOrNull();
+      if (entry == null || entry.status != 'pending') continue;
       try {
         final payload = Map<String, dynamic>.from(
           jsonDecode(entry.payload) as Map,
@@ -562,12 +567,10 @@ class SyncService {
           if (sessionId == null) continue;
           payload['session_id'] = sessionId;
         }
-        final reply = await _api.post(
-          _pathFor(entry.kind, payload),
-          body: outboxBody(payload),
-          withMachine: _cashRegisterKinds.contains(entry.kind),
-          asUser: await _tokenOf(entry.userId),
-        );
+        final reply = await _push(entry, payload);
+        if (SettingsSync.kinds.contains(entry.kind)) {
+          await SettingsSync(_db).applyReply(entry.kind, payload, reply);
+        }
         await (_db.update(
           _db.outboxEntries,
         )..where((t) => t.id.equals(entry.id))).write(
@@ -583,9 +586,43 @@ class SyncService {
       } on ApiException catch (error) {
         trace('outbox ${entry.kind} ${entry.uuid} failed: ${error.message}');
         if (error.isOffline) rethrow;
-        await _markFailed(entry, _refusalReason(error));
+        final reason = _refusalReason(error);
+        await _markFailed(entry, reason);
+        // إعدادات محفوظة محليًا: الصف بيفضل معلّم والسبب بيتعرض على الشاشة.
+        if (SettingsSync.kinds.contains(entry.kind)) {
+          await SettingsSync(_db).applyFailure(
+            entry.kind,
+            Map<String, dynamic>.from(jsonDecode(entry.payload) as Map),
+            reason ?? 'رفض السيرفر الحفظ.',
+          );
+        }
       }
     }
+  }
+
+  /// Settings rows have their own verbs; everything else is a POST to the
+  /// order path, which is what the queue was built for.
+  Future<dynamic> _push(OutboxEntry entry, Map<String, dynamic> payload) async {
+    if (!SettingsSync.kinds.contains(entry.kind)) {
+      return _api.post(
+        _pathFor(entry.kind, payload),
+        body: outboxBody(payload),
+        withMachine: _cashRegisterKinds.contains(entry.kind),
+        asUser: await _tokenOf(entry.userId),
+      );
+    }
+    final body = Map<String, dynamic>.from(payload)..remove('local_id');
+    return switch (entry.kind) {
+      'tax_delete' => _api.delete(_pathFor(entry.kind, payload)),
+      'tax_save' || 'role_save' || 'area_save' || 'table_save' ||
+          'printer_save' || 'staff_save' || 'menu_category_save' ||
+          'menu_item_save' when payload['id'] == null =>
+        _api.post(_pathFor(entry.kind, payload), body: body),
+      'role_delete' || 'area_delete' || 'table_delete' || 'printer_delete' ||
+      'staff_delete' || 'menu_category_delete' || 'menu_item_delete' =>
+        _api.delete(_pathFor(entry.kind, payload)),
+      _ => _api.put(_pathFor(entry.kind, payload), body: body),
+    };
   }
 
   static const _cashRegisterKinds = {
@@ -637,6 +674,36 @@ class SyncService {
     'cash_in' => '/pos/cash-register/transactions/cash-in',
     'cash_out' => '/pos/cash-register/transactions/cash-out',
     'safe_drop' => '/pos/cash-register/transactions/safe-drop',
+    'tax_settings' => '/pos/tax-settings',
+    'tax_save' => payload['id'] == null
+        ? '/pos/taxes'
+        : '/pos/taxes/${payload['id']}',
+    'tax_delete' => '/pos/taxes/${payload['id']}',
+    'receipt_settings' => '/platform/receipt-settings',
+    'restaurant_profile' => '/pos/restaurant',
+    'role_save' =>
+      payload['id'] == null ? '/pos/roles' : '/pos/roles/${payload['id']}',
+    'role_delete' => '/pos/roles/${payload['id']}',
+    'area_save' =>
+      payload['id'] == null ? '/pos/areas' : '/pos/areas/${payload['id']}',
+    'area_delete' => '/pos/areas/${payload['id']}',
+    'table_save' =>
+      payload['id'] == null ? '/pos/tables' : '/pos/tables/${payload['id']}',
+    'table_delete' => '/pos/tables/${payload['id']}',
+    'printer_save' =>
+      payload['id'] == null ? '/platform/printers' : '/platform/printers/${payload['id']}',
+    'printer_delete' => '/platform/printers/${payload['id']}',
+    'staff_save' =>
+      payload['id'] == null ? '/pos/staff' : '/pos/staff/${payload['id']}',
+    'staff_delete' => '/pos/staff/${payload['id']}',
+    'menu_category_save' =>
+      payload['id'] == null ? '/pos/categories' : '/pos/categories/${payload['id']}',
+    'menu_category_delete' => '/pos/categories/${payload['id']}',
+    'menu_category_reorder' => '/pos/categories/reorder',
+    'menu_item_save' =>
+      payload['id'] == null ? '/pos/items' : '/pos/items/${payload['id']}',
+    'menu_item_delete' => '/pos/items/${payload['id']}',
+    'menu_item_reorder' => '/pos/items/reorder',
     _ => '/pos/orders',
   };
 

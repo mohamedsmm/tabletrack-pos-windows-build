@@ -95,7 +95,7 @@ class ReceiptOptions {
   factory ReceiptOptions.fromJson(Map<String, dynamic> json) => ReceiptOptions(
         showCustomer: asBool(json['show_customer_name'], fallback: true),
         showTable: asBool(json['show_table_number'], fallback: true),
-        showPayments: asBool(json['show_payments'], fallback: true),
+        showPayments: asBool(json['show_payment_details'] ?? json['show_payments'], fallback: true),
       );
 }
 

@@ -12,24 +12,17 @@ import '../core/sync/ui/sync_toast.dart';
 import '../core/ui/widgets.dart';
 import '../features/customers/ui/customers_screen.dart';
 import '../features/delivery/ui/delivery_screen.dart';
-import '../features/devices/ui/devices_screen.dart';
 import '../features/floor/ui/floor_screen.dart';
 import '../features/kitchen/ui/kitchen_screen.dart';
-import '../features/license/ui/license_screen.dart';
-import '../features/menu/ui/menu_editor_screen.dart';
 import '../features/orders/controllers/providers.dart';
 import '../features/orders/ui/orders_screen.dart';
-import '../features/payments/ui/payment_methods_screen.dart';
 import '../features/platforms/controllers/providers.dart';
-import '../features/platforms/ui/platform_links_screen.dart';
 import '../features/platforms/ui/platform_orders_screen.dart';
 import '../features/receipt/ui/receipt_screen.dart';
 import '../features/reports/ui/reports_screen.dart';
 import '../features/sale/ui/main_screen.dart';
-import '../features/settings/ui/settings_screen.dart';
+import '../features/settings/manager/manager_settings_screen.dart';
 import '../features/shift/ui/shift_screen.dart';
-import '../features/staff/ui/staff_screen.dart';
-import '../features/taxes/ui/taxes_screen.dart';
 import 'providers.dart';
 
 enum PosPage {
@@ -211,7 +204,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       case PosPage.platformOrders:
         return PlatformOrdersScreen(onOpenLinks: () => setState(() => _page = PosPage.platformLinks));
       case PosPage.platformLinks:
-        return const PlatformLinksScreen();
+        return const ManagerSettingsScreen(initialSection: 'platforms');
       case PosPage.customers:
         return const CustomersScreen();
       case PosPage.reports:
@@ -220,35 +213,22 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         return const ShiftScreen();
       case PosPage.receipt:
         return const ReceiptScreen();
-      case PosPage.staff:
-        return const StaffScreen();
-      case PosPage.license:
-        return const LicenseScreen();
-      case PosPage.menu:
-        return const MenuEditorScreen();
-      case PosPage.taxes:
-        return const TaxesScreen();
-      case PosPage.payments:
-        return const PaymentMethodsScreen();
-      case PosPage.lan:
-        return const DevicesScreen();
+      // The manager settings live in one screen; these pages are the same hub
+      // opened on the section a shortcut points at.
       case PosPage.settings:
-        return SettingsScreen(
-          onOpen: (id) => setState(() {
-            _page = switch (id) {
-              'receipt' || 'receiptSettings' => PosPage.receipt,
-              'staff' => PosPage.staff,
-              'license' => PosPage.license,
-              'menu' => PosPage.menu,
-              'taxes' => PosPage.taxes,
-              'payments' => PosPage.payments,
-              'lan' => PosPage.lan,
-              'platforms' => PosPage.platformLinks,
-              'sync' => PosPage.settings,
-              _ => PosPage.settings,
-            };
-          }),
-        );
+        return const ManagerSettingsScreen();
+      case PosPage.staff:
+        return const ManagerSettingsScreen(initialSection: 'staff');
+      case PosPage.license:
+        return const ManagerSettingsScreen(initialSection: 'license');
+      case PosPage.menu:
+        return const ManagerSettingsScreen(initialSection: 'menu');
+      case PosPage.taxes:
+        return const ManagerSettingsScreen(initialSection: 'taxes');
+      case PosPage.payments:
+        return const ManagerSettingsScreen(initialSection: 'payments');
+      case PosPage.lan:
+        return const ManagerSettingsScreen(initialSection: 'devices');
     }
   }
 

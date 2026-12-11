@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
 import '../../catalog/data/catalog_repository.dart';
-import '../../catalog/data/menu_admin_repository.dart';
+import '../../catalog/data/local_menu.dart';
 import '../../catalog/domain/models.dart';
 
 /// What the editor panel is holding: either a new item or the one being
@@ -168,12 +168,9 @@ class MenuEditorState {
 /// sends every change to the server on the documented routes, then refreshes
 /// the cache so the sale screen sells the new menu immediately.
 class MenuEditorController extends Notifier<MenuEditorState> {
-  MenuAdminRepository get _admin =>
-      MenuAdminRepository(ref.read(servicesProvider).api);
-
-  CatalogRepository get _catalog {
+  LocalMenu get _menu {
     final services = ref.read(servicesProvider);
-    return CatalogRepository(services.api, services.db);
+    return LocalMenu(services.db, services.api);
   }
 
   @override
@@ -182,12 +179,10 @@ class MenuEditorController extends Notifier<MenuEditorState> {
   Future<void> load() async {
     state = state.copyWith(loading: true, error: null);
     try {
-      final catalog = _catalog;
-      final categories = await catalog.categories();
-      final items = await catalog.items();
+      final lists = await _menu.load();
       state = state.copyWith(
-        categories: categories,
-        items: items,
+        categories: lists.categories,
+        items: lists.items,
         loading: false,
       );
     } on ApiException catch (error) {
@@ -238,7 +233,7 @@ class MenuEditorController extends Notifier<MenuEditorState> {
       final image = draft.imagePath == null ? null : File(draft.imagePath!);
       final description = draft.description.trim();
       if (draft.isNew) {
-        await _admin.createItem(
+        await _menu.createItem(
           name: draft.name.trim(),
           price: draft.price!,
           menuId: _menuId(draft.categoryId!),
@@ -250,7 +245,7 @@ class MenuEditorController extends Notifier<MenuEditorState> {
           image: image,
         );
       } else {
-        await _admin.updateItem(
+        await _menu.updateItem(
           draft.id!,
           name: draft.name.trim(),
           price: draft.price!,
@@ -279,7 +274,7 @@ class MenuEditorController extends Notifier<MenuEditorState> {
   Future<bool> deleteItem(int id) async {
     state = state.copyWith(saving: true, error: null, notice: null);
     try {
-      await _admin.deleteItem(id);
+      await _menu.deleteItem(id);
       await _refresh();
       state = state.copyWith(
         saving: false,
@@ -297,7 +292,7 @@ class MenuEditorController extends Notifier<MenuEditorState> {
     if (name.trim().isEmpty) return false;
     state = state.copyWith(saving: true, error: null, notice: null);
     try {
-      await _admin.createCategory(name: name.trim());
+      await _menu.createCategory(name: name.trim());
       await _refresh();
       state = state.copyWith(saving: false, notice: 'تمت إضافة القسم.');
       return true;
@@ -311,7 +306,7 @@ class MenuEditorController extends Notifier<MenuEditorState> {
     if (name.trim().isEmpty) return false;
     state = state.copyWith(saving: true, error: null, notice: null);
     try {
-      await _admin.updateCategory(id, name: name.trim());
+      await _menu.updateCategory(id, name: name.trim());
       await _refresh();
       state = state.copyWith(saving: false, notice: 'تم تعديل القسم.');
       return true;
@@ -326,7 +321,7 @@ class MenuEditorController extends Notifier<MenuEditorState> {
   Future<bool> deleteCategory(int id) async {
     state = state.copyWith(saving: true, error: null, notice: null);
     try {
-      await _admin.deleteCategory(id);
+      await _menu.deleteCategory(id);
       await _refresh();
       state = state.copyWith(
         saving: false,
@@ -348,7 +343,7 @@ class MenuEditorController extends Notifier<MenuEditorState> {
     final id = ids.removeAt(oldIndex);
     ids.insert(newIndex.clamp(0, ids.length), id);
     try {
-      await _admin.reorderCategories(ids);
+      await _menu.reorderCategories(ids);
       await _refresh();
       return true;
     } on ApiException catch (error) {
@@ -371,7 +366,7 @@ class MenuEditorController extends Notifier<MenuEditorState> {
         if (!visible.contains(item.id)) item.id,
     ];
     try {
-      await _admin.reorderItems([...visible, ...rest]);
+      await _menu.reorderItems([...visible, ...rest]);
       await _refresh();
       return true;
     } on ApiException catch (error) {
@@ -392,10 +387,8 @@ class MenuEditorController extends Notifier<MenuEditorState> {
   }
 
   Future<void> _refresh() async {
-    await _catalog.refreshAll();
-    final categories = await _catalog.categories();
-    final items = await _catalog.items();
-    state = state.copyWith(categories: categories, items: items);
+    final lists = await _menu.load();
+    state = state.copyWith(categories: lists.categories, items: lists.items);
   }
 }
 

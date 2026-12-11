@@ -37,6 +37,21 @@ import 'features/reports/ui/reports_view.dart';
 import 'features/sale/domain/cart.dart';
 import 'features/sale/domain/sale_state.dart';
 import 'features/sale/ui/main_view.dart';
+import 'features/settings/manager/manager_overview.dart';
+import 'features/staff/domain/models.dart';
+import 'features/settings/manager/sections/dashboard_managed_section.dart';
+import 'features/settings/manager/sections/floor_section.dart';
+import 'features/settings/manager/sections/roles_section.dart';
+import 'features/settings/manager/sections/simple_sections.dart';
+import 'features/menu/ui/menu_proof.dart';
+import 'features/settings/manager/sections/taxes_proof.dart';
+import 'features/settings/manager/manager_shell.dart';
+import 'features/settings/manager/sections/operations_sections.dart';
+import 'features/settings/manager/sections/taxes_section.dart';
+import 'features/delivery/domain/models.dart';
+import 'features/orders/domain/models.dart';
+import 'features/printers/domain/models.dart';
+import 'features/taxes/domain/models.dart';
 import 'features/shift/domain/models.dart';
 import 'features/shift/ui/shift_view.dart';
 
@@ -96,6 +111,9 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
+        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' || 'settings-areas' || 'settings-backup' || 'settings-exports' => 8,
+        'settings-taxes-proof' || 'settings-taxes-proof-edit' => 8,
+        'settings-menu-proof' || 'settings-menu-proof-edit' => 9,
         'floor' => 1,
         'orders' => 2,
         'kitchen' => 3,
@@ -107,6 +125,186 @@ class _PreviewApp extends StatelessWidget {
       };
 
   Widget _screen(String name) => switch (name) {
+        'settings' => ManagerSettingsView(
+            selected: 'overview',
+            onSelect: (_) {},
+            title: 'الرئيسية',
+            subtitle: 'حالة المطعم والأجهزة',
+            badges: const {
+              'taxes': (label: '2', tone: PillTone.neutral),
+              'payments': (label: '4', tone: PillTone.neutral),
+              'printers': (label: '1 غير متصل', tone: PillTone.warn),
+              'staff': (label: '12', tone: PillTone.neutral),
+              'devices': (label: '2/3', tone: PillTone.neutral),
+              'license': (label: 'تجربة', tone: PillTone.warn),
+            },
+            body: ManagerOverviewView(data: _overview, onOpen: (_) {}),
+          ),
+        'settings-taxes' => ManagerSettingsView(
+            selected: 'taxes',
+            onSelect: (_) {},
+            title: 'الضرائب والرسوم',
+            subtitle: 'طريقة الحساب والنسب',
+            body: TaxesSectionView(
+              settings: _taxSettings,
+              onMode: (_) {},
+              onInclusive: (_) {},
+              onChargesInBase: (_) {},
+              onAddTax: () {},
+              onEditTax: (_) {},
+              onDeleteTax: (_) {},
+            ),
+          ),
+        'settings-menu-proof' || 'settings-menu-proof-edit' => ManagerSettingsView(
+            selected: 'menu',
+            onSelect: (_) {},
+            title: 'المنيو',
+            subtitle: 'محفوظ على الجهاز',
+            body: MenuProofScreen(
+              mode: name == 'settings-menu-proof-edit' ? 'edit' : 'read',
+            ),
+          ),
+        'settings-taxes-proof' || 'settings-taxes-proof-edit' => ManagerSettingsView(
+            selected: 'taxes',
+            onSelect: (_) {},
+            title: 'الضرائب والرسوم',
+            subtitle: 'محفوظة على الجهاز',
+            body: TaxesProofScreen(
+              mode: name == 'settings-taxes-proof-edit' ? 'edit' : 'read',
+            ),
+          ),
+        'settings-orders' => ManagerSettingsView(
+            selected: 'orderTypes',
+            onSelect: (_) {},
+            title: 'أنواع الطلبات',
+            subtitle: 'الأنواع المتاحة على شاشة البيع',
+            body: const OrderTypesView(types: _orderTypes, settings: _taxSettings),
+          ),
+        'settings-kitchens' => ManagerSettingsView(
+            selected: 'kitchens',
+            onSelect: (_) {},
+            title: 'محطات المطبخ',
+            subtitle: 'المحطات وطابعاتها',
+            body: const KitchensView(kitchens: _kitchens, printers: _kitchenPrinters),
+          ),
+        'settings-delivery' => ManagerSettingsView(
+            selected: 'delivery',
+            onSelect: (_) {},
+            title: 'التوصيل',
+            subtitle: 'الرسوم وشرائح المسافة',
+            body: const DeliveryFeesView(settings: _delivery),
+          ),
+        'settings-exports' => ManagerSettingsView(
+            selected: 'exports',
+            onSelect: (_) {},
+            title: 'التصدير والاستيراد',
+            subtitle: 'ملفات CSV للبيانات',
+            body: const DashboardManagedSection(
+              title: 'التصدير والاستيراد',
+              summary: 'تصدير أقسام البيانات إلى ملف CSV، واستيرادها مرة أخرى بعد مراجعتها.',
+              items: [
+                'التصدير يشمل الأصناف، الموظفين، العملاء والطلبات حسب القسم المختار.',
+                'الاستيراد يمر بمراجعة قبل التطبيق، فلا يدخل شيء بالخطأ.',
+                'الملفات تُنزّل وتُرفع من لوحة التحكم.',
+              ],
+            ),
+          ),
+        'settings-backup' => ManagerSettingsView(
+            selected: 'backup',
+            onSelect: (_) {},
+            title: 'النسخ الاحتياطي',
+            subtitle: 'نسخة من قاعدة بيانات الجهاز',
+            body: BackupView(
+              last: (path: r'D:\backups\tabletrack-pos-20261211-0210.sqlite', at: DateTime(2026, 12, 11, 2, 10)),
+              card: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0x0F000000),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('قاعدة بيانات الجهاز', style: T.small)),
+                    SoftButton(label: 'نسخة الآن', icon: Icons.save_outlined, onTap: () {}),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        'settings-areas' => ManagerSettingsView(
+            selected: 'areas',
+            onSelect: (_) {},
+            title: 'الصالات والطاولات',
+            subtitle: 'تقسيم الصالة وعدد الكراسي',
+            body: AreasView(
+              areas: const [
+                Area(id: 1, name: 'الصالة الرئيسية'),
+                Area(id: 2, name: 'التراس'),
+                Area(id: 3, name: 'الدور الثاني'),
+              ],
+              tables: const [
+                PosTable(id: 1, code: 'T1', areaName: 'الصالة الرئيسية', areaId: 1, seats: 4),
+                PosTable(id: 2, code: 'T2', areaName: 'الصالة الرئيسية', areaId: 1, seats: 2),
+                PosTable(id: 3, code: 'T3', areaName: 'التراس', areaId: 2, seats: 6),
+                PosTable(id: 4, code: 'T4', areaName: 'الدور الثاني', areaId: 3, seats: 4),
+              ],
+              onAddArea: () {},
+              onEditArea: (_) {},
+              onDeleteArea: (_) {},
+              onAddTable: () {},
+              onEditTable: (_) {},
+              onDeleteTable: (_) {},
+            ),
+          ),
+        'settings-roles' => ManagerSettingsView(
+            selected: 'roles',
+            onSelect: (_) {},
+            title: 'الأدوار',
+            subtitle: 'أسماء الأدوار وعدد الموظفين',
+            body: RolesView(
+              roles: [
+                StaffRole(id: 1, name: 'مدير', usersCount: 2, permissions: ['a', 'b', 'c', 'd', 'e', 'f']),
+                StaffRole(id: 2, name: 'كاشير', usersCount: 7, permissions: ['a', 'b', 'c']),
+                StaffRole(id: 3, name: 'ويتر', usersCount: 3),
+              ],
+              onAdd: () {},
+              onEdit: (_) {},
+              onDelete: (_) {},
+            ),
+          ),
+        'settings-profile' => ManagerSettingsView(
+            selected: 'profile',
+            onSelect: (_) {},
+            title: 'ملف المطعم',
+            subtitle: 'بيانات هذا الفرع',
+            body: RestaurantProfileView(
+              name: 'مطعم الكشري',
+              branchName: 'فرع السويس',
+              restaurantId: '12',
+              branchId: '3',
+              currency: 'ج.م',
+              timezone: 'Africa/Cairo',
+              language: 'العربية',
+              planName: 'الخطة السنوية',
+              planState: 'نشطة حتى 1 مارس 2027',
+              roles: const ['مدير', 'كاشير'],
+              onEditName: () {},
+            ),
+          ),
+        'settings-receipt' => ManagerSettingsView(
+            selected: 'receipt',
+            onSelect: (_) {},
+            title: 'الإيصال',
+            subtitle: 'ما يظهر على الفاتورة',
+            body: ReceiptOptionsView(
+              options: const ReceiptOptions(
+                showCustomer: true,
+                showTable: true,
+                showPayments: false,
+              ),
+              onToggle: (_, __) {},
+            ),
+          ),
         'receipt' => const ReceiptScreen(),
         'lock' => LockView(
             state: const LockScreenState(
@@ -1073,3 +1271,85 @@ final _movements = [
     at: DateTime(2026, 12, 8, 12, 40),
   ),
 ];
+
+
+const _overview = ManagerOverviewData(
+  restaurantName: 'مطعم الكشري',
+  branchName: 'فرع السويس',
+  packageName: 'Growth',
+  trialDays: 6,
+  trialEndsLabel: 'تنتهي 17 ديسمبر',
+  openNow: true,
+  openLabel: 'من 08:00 حتى 01:00',
+  devicesUsed: 2,
+  devicesLimit: 3,
+  staffCount: 12,
+  taxCount: 2,
+  paymentCount: 4,
+  printerCount: 4,
+  printersOffline: 1,
+  online: true,
+  lastSyncLabel: 'منذ 12 ثانية',
+  pendingUploads: 0,
+  roles: ['المالك'],
+  capabilities: ['إعدادات المطعم والضرائب والطباعة', 'المنيو والأسعار', 'الموظفون والأكواد'],
+  alerts: [
+    ManagerAlert(
+      text: 'طابعة بار غير متصلة، وتذاكر المطبخ لن تُطبع عليها.',
+      tone: PillTone.warn,
+      sectionId: 'printers',
+    ),
+  ],
+);
+
+const _taxSettings = TaxSettings(
+  mode: 'order',
+  inclusive: false,
+  chargesInBase: true,
+  taxes: [
+    Tax(id: 1, name: 'ضريبة القيمة المضافة', percent: 14),
+    Tax(id: 2, name: 'ضريبة الخدمة', percent: 12),
+  ],
+  charges: [
+    ServiceCharge(
+      name: 'خدمة',
+      type: 'percent',
+      value: 10,
+      orderTypes: ['takeaway', 'dine_in'],
+      isTaxable: true,
+    ),
+  ],
+);
+
+
+const _orderTypes = [
+  OrderType(id: 1, slug: 'dine_in', name: 'صالة'),
+  OrderType(id: 2, slug: 'takeaway', name: 'تيك أواي'),
+  OrderType(id: 3, slug: 'delivery', name: 'توصيل'),
+  OrderType(id: 4, slug: 'pickup', name: 'استلام من الفرع'),
+];
+
+const _kitchenPrinters = [
+  BranchPrinter(id: 1, name: 'طابعة الكاشير', isDefault: true),
+  BranchPrinter(id: 2, name: 'طابعة المطبخ'),
+  BranchPrinter(id: 3, name: 'طابعة المشويات'),
+];
+
+const _kitchens = [
+  Kitchen(id: 1, name: 'المطبخ الرئيسي', isDefault: true, printerId: 2),
+  Kitchen(id: 2, name: 'المشويات', printerId: 3),
+  Kitchen(id: 3, name: 'المشروبات', printerId: null),
+];
+
+const _delivery = DeliverySettings(
+  feeType: 'fixed',
+  fixedFee: Money(1500),
+  perDistanceRate: Money(400),
+  unit: 'كم',
+  freeOver: Money(25000),
+  tiers: [
+    (from: 0, to: 3, fee: Money(1500)),
+    (from: 3, to: 6, fee: Money(2500)),
+    (from: 6, to: 10, fee: Money(4000)),
+  ],
+);

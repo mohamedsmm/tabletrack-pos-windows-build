@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
-import '../../../core/db/kv_cache.dart';
 import '../../../core/printing/printer_settings.dart';
 import '../../../core/printing/receipt.dart';
 import '../../../core/services.dart';
@@ -11,13 +10,13 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/admin_dialogs.dart';
 import '../../../core/ui/widgets.dart';
 import '../../settings/ui/printer_settings_screen.dart';
-import '../data/printers_repository.dart';
+import '../data/local_printers.dart';
 import '../domain/models.dart';
 
 typedef PrintersSetup = ({List<BranchPrinter> printers, List<Kitchen> kitchens, Set<int> linked});
 
-PrintersRepository _repository(Services services) =>
-    PrintersRepository(services.api, KvCache(services.db));
+/// الطابعات من جدول الجهاز، وأول مرة بتتبنى من السيرفر.
+LocalPrinters _repository(Services services) => LocalPrinters(services.db, services.api);
 
 final printersSetupProvider = FutureProvider.autoDispose<PrintersSetup>((ref) async {
   final repository = _repository(ref.read(servicesProvider));
@@ -255,7 +254,7 @@ class _BranchPrinterFormState extends ConsumerState<_BranchPrinterForm> {
   }
 
   Future<void> _run(
-    Future<void> Function(PrintersRepository repository) call,
+    Future<void> Function(LocalPrinters repository) call,
     String done,
     VoidCallback after,
   ) async {

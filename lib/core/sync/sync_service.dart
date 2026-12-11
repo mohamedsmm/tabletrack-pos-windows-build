@@ -611,9 +611,10 @@ class SyncService {
     return switch (entry.kind) {
       'tax_delete' => _api.delete(_pathFor(entry.kind, payload)),
       'tax_save' || 'role_save' || 'area_save' || 'table_save' ||
-          'printer_save' when payload['id'] == null =>
+          'printer_save' || 'staff_save' when payload['id'] == null =>
         _api.post(_pathFor(entry.kind, payload), body: body),
-      'role_delete' || 'area_delete' || 'table_delete' || 'printer_delete' =>
+      'role_delete' || 'area_delete' || 'table_delete' || 'printer_delete' ||
+      'staff_delete' =>
         _api.delete(_pathFor(entry.kind, payload)),
       _ => _api.put(_pathFor(entry.kind, payload), body: body),
     };
@@ -687,6 +688,9 @@ class SyncService {
     'printer_save' =>
       payload['id'] == null ? '/platform/printers' : '/platform/printers/${payload['id']}',
     'printer_delete' => '/platform/printers/${payload['id']}',
+    'staff_save' =>
+      payload['id'] == null ? '/pos/staff' : '/pos/staff/${payload['id']}',
+    'staff_delete' => '/pos/staff/${payload['id']}',
     _ => '/pos/orders',
   };
 

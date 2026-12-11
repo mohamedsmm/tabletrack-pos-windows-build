@@ -6,16 +6,33 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/admin_dialogs.dart';
 import '../../../core/ui/widgets.dart';
+import '../data/local_roles_repository.dart';
+import '../data/local_staff.dart';
 import '../data/staff_repository.dart';
 import '../domain/models.dart';
 
 final staffProvider = FutureProvider.autoDispose<List<StaffMember>>(
-  (ref) => StaffRepository(ref.read(servicesProvider).api).members(),
+  (ref) {
+    final services = ref.read(servicesProvider);
+    return LocalStaff(services.db, services.api).members();
+  },
 );
 
 final staffRolesProvider = FutureProvider.autoDispose<List<StaffRole>>(
-  (ref) => StaffRepository(ref.read(servicesProvider).api).roles(),
+  (ref) {
+    final services = ref.read(servicesProvider);
+    return LocalRolesRepository(services.db, services.api).load();
+  },
 );
+
+/// ما لم يُرفع من تغييرات الموظفين، وآخر رفض من السيرفر.
+typedef StaffSyncState = ({int pending, String? error});
+
+final staffSyncProvider = FutureProvider.autoDispose<StaffSyncState>((ref) async {
+  final services = ref.read(servicesProvider);
+  final local = LocalStaff(services.db, services.api);
+  return (pending: await local.pendingCount(), error: await local.lastError());
+});
 
 class StaffScreen extends ConsumerWidget {
   const StaffScreen({super.key});
@@ -30,6 +47,7 @@ class StaffScreen extends ConsumerWidget {
     ref.read(noticeProvider.notifier).show('تم حفظ الموظف.', isSuccess: true);
     ref.invalidate(staffProvider);
     ref.invalidate(staffRolesProvider);
+    ref.invalidate(staffSyncProvider);
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, StaffMember member) async {
@@ -41,12 +59,14 @@ class StaffScreen extends ConsumerWidget {
     if (!confirmed) return;
     final notice = ref.read(noticeProvider.notifier);
     try {
-      await StaffRepository(ref.read(servicesProvider).api).delete(member.id);
+      final services = ref.read(servicesProvider);
+      await LocalStaff(services.db, services.api).delete(member.id);
       notice.show('تم حذف الموظف.', isSuccess: true);
     } on ApiException catch (error) {
       notice.show(error.displayMessage, isError: true);
     }
     ref.invalidate(staffProvider);
+    ref.invalidate(staffSyncProvider);
   }
 
   @override
@@ -82,6 +102,42 @@ class StaffScreen extends ConsumerWidget {
                   ],
                 ),
                 const SizedBox(height: 10),
+                Consumer(
+                  builder: (context, ref, _) {
+                    final sync = ref.watch(staffSyncProvider).value;
+                    if (sync == null || (sync.pending == 0 && sync.error == null)) {
+                      return const SizedBox.shrink();
+                    }
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: CardBox(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        child: Row(
+                          children: [
+                            StatusPill(
+                              label: sync.error != null ? 'لم تُزامن' : 'بانتظار المزامنة',
+                              tone: sync.error != null ? PillTone.bad : PillTone.warn,
+                              dot: true,
+                              height: 21,
+                              fontSize: 10,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                sync.error != null
+                                    ? 'محفوظة على هذا الجهاز. رفض السيرفر: ${sync.error}'
+                                    : '${sync.pending} تغيير محفوظ على هذا الجهاز ولم يُرفع بعد.',
+                                style: T.small.copyWith(color: p.t3, fontSize: 11),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    );
+                  },
+                ),
                 Expanded(
                   child: staff.when(
                     loading: () => const Center(child: CircularProgressIndicator()),
@@ -251,7 +307,8 @@ class _StaffDialogState extends ConsumerState<_StaffDialog> {
       _error = null;
     });
     try {
-      await StaffRepository(ref.read(servicesProvider).api).save(member?.id, body);
+      final services = ref.read(servicesProvider);
+      await LocalStaff(services.db, services.api).save(member?.id, body);
       if (mounted) Navigator.of(context).pop(true);
     } on ApiException catch (error) {
       setState(() {

@@ -84,6 +84,27 @@ class TaxRows extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// الموظفون: الاسم والإيميل والهاتف والدور كما وصلت من /pos/staff.
+/// كلمات المرور ورموز الدخول لا تُخزن هنا: تغييرها يحتاج اتصالًا بالسيرفر.
+class StaffRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get name => text()();
+  TextColumn get email => text().nullable()();
+  IntColumn get branchId => integer().nullable()();
+  TextColumn get roleName => text().nullable()();
+  IntColumn get roleId => integer().nullable()();
+  TextColumn get phone => text().nullable()();
+  BoolColumn get hasPin => boolean().withDefault(const Constant(false))();
+  TextColumn get permissionsJson => text().nullable()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// طابعات الفرع: إعداد بيتعدّل من البرنامج، فبيتحفظ على الجهاز أولًا
 /// ويتزامن بـPOST/PUT/DELETE /platform/printers.
 class PrinterRows extends Table {
@@ -342,6 +363,7 @@ class LicenseTokens extends Table {
     DeliverySettingsRows,
     PaymentMethodRows,
     PrinterRows,
+    StaffRows,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -357,7 +379,7 @@ class PosDatabase extends _$PosDatabase {
             () async => throw StateError('no local database in the browser')));
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -393,6 +415,9 @@ class PosDatabase extends _$PosDatabase {
           }
           if (from < 10) {
             await migrator.createTable(printerRows);
+          }
+          if (from < 11) {
+            await migrator.createTable(staffRows);
           }
         },
         // Columns were added without a schema bump, so older tills lack them and every write to them failed.

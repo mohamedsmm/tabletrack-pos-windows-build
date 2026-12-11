@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import '../db/database.dart';
+import 'settings_sync.dart';
 import '../diag/trace.dart';
 import '../json.dart';
 import '../session/session.dart';
@@ -562,12 +563,10 @@ class SyncService {
           if (sessionId == null) continue;
           payload['session_id'] = sessionId;
         }
-        final reply = await _api.post(
-          _pathFor(entry.kind, payload),
-          body: outboxBody(payload),
-          withMachine: _cashRegisterKinds.contains(entry.kind),
-          asUser: await _tokenOf(entry.userId),
-        );
+        final reply = await _push(entry, payload);
+        if (SettingsSync.kinds.contains(entry.kind)) {
+          await SettingsSync(_db).applyReply(entry.kind, payload, reply);
+        }
         await (_db.update(
           _db.outboxEntries,
         )..where((t) => t.id.equals(entry.id))).write(
@@ -583,9 +582,37 @@ class SyncService {
       } on ApiException catch (error) {
         trace('outbox ${entry.kind} ${entry.uuid} failed: ${error.message}');
         if (error.isOffline) rethrow;
-        await _markFailed(entry, _refusalReason(error));
+        final reason = _refusalReason(error);
+        await _markFailed(entry, reason);
+        // إعدادات محفوظة محليًا: الصف بيفضل معلّم والسبب بيتعرض على الشاشة.
+        if (SettingsSync.kinds.contains(entry.kind)) {
+          await SettingsSync(_db).applyFailure(
+            entry.kind,
+            Map<String, dynamic>.from(jsonDecode(entry.payload) as Map),
+            reason ?? 'رفض السيرفر الحفظ.',
+          );
+        }
       }
     }
+  }
+
+  /// Settings rows have their own verbs; everything else is a POST to the
+  /// order path, which is what the queue was built for.
+  Future<dynamic> _push(OutboxEntry entry, Map<String, dynamic> payload) async {
+    if (!SettingsSync.kinds.contains(entry.kind)) {
+      return _api.post(
+        _pathFor(entry.kind, payload),
+        body: outboxBody(payload),
+        withMachine: _cashRegisterKinds.contains(entry.kind),
+        asUser: await _tokenOf(entry.userId),
+      );
+    }
+    final body = Map<String, dynamic>.from(payload)..remove('local_id');
+    return switch (entry.kind) {
+      'tax_delete' => _api.delete(_pathFor(entry.kind, payload)),
+      'tax_save' when payload['id'] == null => _api.post(_pathFor(entry.kind, payload), body: body),
+      _ => _api.put(_pathFor(entry.kind, payload), body: body),
+    };
   }
 
   static const _cashRegisterKinds = {
@@ -637,6 +664,11 @@ class SyncService {
     'cash_in' => '/pos/cash-register/transactions/cash-in',
     'cash_out' => '/pos/cash-register/transactions/cash-out',
     'safe_drop' => '/pos/cash-register/transactions/safe-drop',
+    'tax_settings' => '/pos/tax-settings',
+    'tax_save' => payload['id'] == null
+        ? '/pos/taxes'
+        : '/pos/taxes/${payload['id']}',
+    'tax_delete' => '/pos/taxes/${payload['id']}',
     _ => '/pos/orders',
   };
 

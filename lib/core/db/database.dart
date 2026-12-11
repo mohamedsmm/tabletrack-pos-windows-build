@@ -51,6 +51,39 @@ class CachedItems extends Table {
   Set<Column> get primaryKey => {id};
 }
 
+/// إعدادات الضريبة على الفرع: صف واحد لكل فرع. يُقرأ ويُكتب محليًا أولًا،
+/// و`pendingSync` يعني إن التغيير لسه ما وصلش للسيرفر.
+class TaxSettingsRows extends Table {
+  IntColumn get branchId => integer()();
+  TextColumn get mode => text().withDefault(const Constant('order'))();
+  BoolColumn get inclusive => boolean().withDefault(const Constant(false))();
+  BoolColumn get chargesInBase => boolean().withDefault(const Constant(false))();
+  // رسوم الخدمة تُعدّل من لوحة التحكم، فبتتخزن كما وصلت عشان الفاتورة تتحسب
+  // بنفس القواعد بدون إنترنت.
+  TextColumn get chargesJson => text().nullable()();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {branchId};
+}
+
+/// الضرائب نفسها. الصف الجديد بياخد رقم سالب محلي لحد ما السيرفر يديه رقم،
+/// و`deleted` علامة حذف عشان الحذف يتم محليًا ويتزامن بعدين.
+class TaxRows extends Table {
+  IntColumn get id => integer()();
+  TextColumn get name => text()();
+  RealColumn get percent => real()();
+  BoolColumn get deleted => boolean().withDefault(const Constant(false))();
+  BoolColumn get pendingSync => boolean().withDefault(const Constant(false))();
+  TextColumn get lastError => text().nullable()();
+  DateTimeColumn get updatedAt => dateTime()();
+
+  @override
+  Set<Column> get primaryKey => {id};
+}
+
 /// Every write that must reach the server goes here first, then the sync worker
 /// drains it in order.
 class OutboxEntries extends Table {
@@ -150,6 +183,8 @@ class LicenseTokens extends Table {
     AuditEvents,
     StaffCredentials,
     LicenseTokens,
+    TaxSettingsRows,
+    TaxRows,
   ],
 )
 class PosDatabase extends _$PosDatabase {
@@ -165,10 +200,18 @@ class PosDatabase extends _$PosDatabase {
             () async => throw StateError('no local database in the browser')));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
+        // v2: settings tables. Written as an explicit step so an old till is
+        // upgraded on purpose, not as a side effect of beforeOpen.
+        onUpgrade: (migrator, from, to) async {
+          if (from < 2) {
+            await migrator.createTable(taxSettingsRows);
+            await migrator.createTable(taxRows);
+          }
+        },
         // Columns were added without a schema bump, so older tills lack them and every write to them failed.
         beforeOpen: (details) async {
           final migrator = createMigrator();

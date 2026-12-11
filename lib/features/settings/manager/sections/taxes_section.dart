@@ -7,6 +7,7 @@ import '../../../../core/money.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/ui/admin_dialogs.dart';
 import '../../../../core/ui/widgets.dart';
+import '../../../taxes/data/local_taxes_repository.dart';
 import '../../../taxes/data/taxes_repository.dart';
 import '../../../taxes/domain/models.dart';
 import '../../../taxes/domain/order_pricing.dart';
@@ -15,6 +16,27 @@ final taxSettingsProvider = FutureProvider.autoDispose<TaxSettings>(
   (ref) => TaxesRepository(ref.read(servicesProvider).api).settings(),
 );
 
+/// ما يُعرض على الشاشة: الضرائب كما هي محفوظة على الجهاز، مع عدد ما لم يُزامن
+/// وسبب آخر رفض. القراءة من قاعدة الجهاز أولًا، والسيرفر مصدر البذر والتزامن.
+typedef LocalTaxes = ({TaxSettings settings, int pending, String? error});
+
+final localTaxesProvider = FutureProvider.autoDispose<LocalTaxes>((ref) async {
+  final services = ref.read(servicesProvider);
+  final local = LocalTaxesRepository(services.db, services.api);
+  try {
+    final settings = await local.load();
+    return (
+      settings: settings,
+      pending: await local.pendingCount(),
+      error: await local.lastError(),
+    );
+  } catch (_) {
+    // جهاز بلا قاعدة بيانات محلية (نسخة المتصفح) يقرأ من السيرفر كما كان.
+    final remote = await TaxesRepository(services.api).settings();
+    return (settings: remote, pending: 0, error: null);
+  }
+});
+
 /// الضرائب والرسوم: the one section that shows what the whole hub is for. Every
 /// control writes through TaxesRepository and the preview recomputes with the
 /// same `priceOrder` the cart uses, so what the manager sees is what the till
@@ -22,14 +44,18 @@ final taxSettingsProvider = FutureProvider.autoDispose<TaxSettings>(
 class TaxesSection extends ConsumerWidget {
   const TaxesSection({super.key});
 
-  Future<void> _run(WidgetRef ref, Future<void> Function(TaxesRepository repo) call) async {
+  /// الحفظ محلي: بيتكتب على قاعدة الجهاز وبيتحط في طابور الرفع، فالشاشة
+  /// بتتحدث حتى لو مفيش إنترنت، والرفع بيحصل بعدين لوحده.
+  Future<void> _run(WidgetRef ref, Future<void> Function(LocalTaxesRepository repo) call) async {
     final notice = ref.read(noticeProvider.notifier);
+    final services = ref.read(servicesProvider);
     try {
-      await call(TaxesRepository(ref.read(servicesProvider).api));
-      notice.show('تم الحفظ.', isSuccess: true);
-    } on ApiException catch (error) {
-      notice.show(error.displayMessage, isError: true);
+      await call(LocalTaxesRepository(services.db, services.api));
+      notice.show('تم الحفظ على الجهاز.', isSuccess: true);
+    } catch (error) {
+      notice.show('تعذّر الحفظ: $error', isError: true);
     }
+    ref.invalidate(localTaxesProvider);
     ref.invalidate(taxSettingsProvider);
   }
 
@@ -39,7 +65,7 @@ class TaxesSection extends ConsumerWidget {
       builder: (context) => _TaxDialog(tax: tax),
     );
     if (result == null) return;
-    await _run(ref, (repo) => repo.save(id: tax?.id, name: result.$1, percent: result.$2));
+    await _run(ref, (repo) => repo.saveTax(id: tax?.id, name: result.$1, percent: result.$2));
   }
 
   Future<void> _delete(BuildContext context, WidgetRef ref, Tax tax) async {
@@ -49,23 +75,64 @@ class TaxesSection extends ConsumerWidget {
       message: 'لا يمكن حذف ضريبة مرتبطة بأصناف أو طلبات.',
     );
     if (!confirmed) return;
-    await _run(ref, (repo) => repo.delete(tax.id));
+    await _run(ref, (repo) => repo.deleteTax(tax.id));
   }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final settings = ref.watch(taxSettingsProvider);
+    final settings = ref.watch(localTaxesProvider);
     return settings.when(
       loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, _) => EmptyState(message: 'تعذّر تحميل الضرائب: $error'),
       data: (data) => TaxesSectionView(
-        settings: data,
+        settings: data.settings,
+        pending: data.pending,
+        syncError: data.error,
         onMode: (mode) => _run(ref, (repo) => repo.updateSettings(mode: mode)),
         onInclusive: (value) => _run(ref, (repo) => repo.updateSettings(inclusive: value)),
         onChargesInBase: (value) => _run(ref, (repo) => repo.updateSettings(chargesInBase: value)),
         onAddTax: () => _edit(context, ref),
         onEditTax: (tax) => _edit(context, ref, tax),
         onDeleteTax: (tax) => _delete(context, ref, tax),
+      ),
+    );
+  }
+}
+
+/// يقول بصراحة إن الحفظ على الجهاز لسه ما وصلش السيرفر، وليه لو ات رفض.
+class _SyncNote extends StatelessWidget {
+  const _SyncNote({required this.pending, required this.error});
+
+  final int pending;
+  final String? error;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final failed = error != null;
+    return CardBox(
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+      child: Row(
+        children: [
+          StatusPill(
+            label: failed ? 'لم تُزامن' : 'بانتظار المزامنة',
+            tone: failed ? PillTone.bad : PillTone.warn,
+            height: 22,
+            fontSize: 10.5,
+            dot: true,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              failed
+                  ? 'محفوظة على هذا الجهاز. رفض السيرفر: $error'
+                  : '$pending تغيير محفوظ على هذا الجهاز ولم يُرفع بعد.',
+              style: T.small.copyWith(color: p.t3),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -81,6 +148,8 @@ class TaxesSectionView extends StatelessWidget {
     required this.onAddTax,
     required this.onEditTax,
     required this.onDeleteTax,
+    this.pending = 0,
+    this.syncError,
   });
 
   final TaxSettings settings;
@@ -91,12 +160,22 @@ class TaxesSectionView extends StatelessWidget {
   final ValueChanged<Tax> onEditTax;
   final ValueChanged<Tax> onDeleteTax;
 
+  /// صفوف محفوظة على الجهاز ولم تُرفع بعد.
+  final int pending;
+
+  /// آخر رفض من السيرفر لهذا القسم، إن وُجد.
+  final String? syncError;
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final main = Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                if (pending > 0 || syncError != null) ...[
+                  _SyncNote(pending: pending, error: syncError),
+                  const SizedBox(height: 12),
+                ],
                 _ModeCard(
                   settings: settings,
                   onMode: onMode,

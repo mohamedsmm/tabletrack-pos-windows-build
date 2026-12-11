@@ -4009,6 +4009,980 @@ class LicenseTokensCompanion extends UpdateCompanion<LicenseToken> {
   }
 }
 
+class $TaxSettingsRowsTable extends TaxSettingsRows
+    with TableInfo<$TaxSettingsRowsTable, TaxSettingsRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaxSettingsRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _branchIdMeta = const VerificationMeta(
+    'branchId',
+  );
+  @override
+  late final GeneratedColumn<int> branchId = GeneratedColumn<int>(
+    'branch_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _modeMeta = const VerificationMeta('mode');
+  @override
+  late final GeneratedColumn<String> mode = GeneratedColumn<String>(
+    'mode',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('order'),
+  );
+  static const VerificationMeta _inclusiveMeta = const VerificationMeta(
+    'inclusive',
+  );
+  @override
+  late final GeneratedColumn<bool> inclusive = GeneratedColumn<bool>(
+    'inclusive',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("inclusive" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _chargesInBaseMeta = const VerificationMeta(
+    'chargesInBase',
+  );
+  @override
+  late final GeneratedColumn<bool> chargesInBase = GeneratedColumn<bool>(
+    'charges_in_base',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("charges_in_base" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _chargesJsonMeta = const VerificationMeta(
+    'chargesJson',
+  );
+  @override
+  late final GeneratedColumn<String> chargesJson = GeneratedColumn<String>(
+    'charges_json',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _pendingSyncMeta = const VerificationMeta(
+    'pendingSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendingSync = GeneratedColumn<bool>(
+    'pending_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    branchId,
+    mode,
+    inclusive,
+    chargesInBase,
+    chargesJson,
+    pendingSync,
+    lastError,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tax_settings_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TaxSettingsRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('branch_id')) {
+      context.handle(
+        _branchIdMeta,
+        branchId.isAcceptableOrUnknown(data['branch_id']!, _branchIdMeta),
+      );
+    }
+    if (data.containsKey('mode')) {
+      context.handle(
+        _modeMeta,
+        mode.isAcceptableOrUnknown(data['mode']!, _modeMeta),
+      );
+    }
+    if (data.containsKey('inclusive')) {
+      context.handle(
+        _inclusiveMeta,
+        inclusive.isAcceptableOrUnknown(data['inclusive']!, _inclusiveMeta),
+      );
+    }
+    if (data.containsKey('charges_in_base')) {
+      context.handle(
+        _chargesInBaseMeta,
+        chargesInBase.isAcceptableOrUnknown(
+          data['charges_in_base']!,
+          _chargesInBaseMeta,
+        ),
+      );
+    }
+    if (data.containsKey('charges_json')) {
+      context.handle(
+        _chargesJsonMeta,
+        chargesJson.isAcceptableOrUnknown(
+          data['charges_json']!,
+          _chargesJsonMeta,
+        ),
+      );
+    }
+    if (data.containsKey('pending_sync')) {
+      context.handle(
+        _pendingSyncMeta,
+        pendingSync.isAcceptableOrUnknown(
+          data['pending_sync']!,
+          _pendingSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {branchId};
+  @override
+  TaxSettingsRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaxSettingsRow(
+      branchId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}branch_id'],
+      )!,
+      mode: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mode'],
+      )!,
+      inclusive: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}inclusive'],
+      )!,
+      chargesInBase: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}charges_in_base'],
+      )!,
+      chargesJson: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}charges_json'],
+      ),
+      pendingSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending_sync'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TaxSettingsRowsTable createAlias(String alias) {
+    return $TaxSettingsRowsTable(attachedDatabase, alias);
+  }
+}
+
+class TaxSettingsRow extends DataClass implements Insertable<TaxSettingsRow> {
+  final int branchId;
+  final String mode;
+  final bool inclusive;
+  final bool chargesInBase;
+  final String? chargesJson;
+  final bool pendingSync;
+  final String? lastError;
+  final DateTime updatedAt;
+  const TaxSettingsRow({
+    required this.branchId,
+    required this.mode,
+    required this.inclusive,
+    required this.chargesInBase,
+    this.chargesJson,
+    required this.pendingSync,
+    this.lastError,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['branch_id'] = Variable<int>(branchId);
+    map['mode'] = Variable<String>(mode);
+    map['inclusive'] = Variable<bool>(inclusive);
+    map['charges_in_base'] = Variable<bool>(chargesInBase);
+    if (!nullToAbsent || chargesJson != null) {
+      map['charges_json'] = Variable<String>(chargesJson);
+    }
+    map['pending_sync'] = Variable<bool>(pendingSync);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  TaxSettingsRowsCompanion toCompanion(bool nullToAbsent) {
+    return TaxSettingsRowsCompanion(
+      branchId: Value(branchId),
+      mode: Value(mode),
+      inclusive: Value(inclusive),
+      chargesInBase: Value(chargesInBase),
+      chargesJson: chargesJson == null && nullToAbsent
+          ? const Value.absent()
+          : Value(chargesJson),
+      pendingSync: Value(pendingSync),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory TaxSettingsRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaxSettingsRow(
+      branchId: serializer.fromJson<int>(json['branchId']),
+      mode: serializer.fromJson<String>(json['mode']),
+      inclusive: serializer.fromJson<bool>(json['inclusive']),
+      chargesInBase: serializer.fromJson<bool>(json['chargesInBase']),
+      chargesJson: serializer.fromJson<String?>(json['chargesJson']),
+      pendingSync: serializer.fromJson<bool>(json['pendingSync']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'branchId': serializer.toJson<int>(branchId),
+      'mode': serializer.toJson<String>(mode),
+      'inclusive': serializer.toJson<bool>(inclusive),
+      'chargesInBase': serializer.toJson<bool>(chargesInBase),
+      'chargesJson': serializer.toJson<String?>(chargesJson),
+      'pendingSync': serializer.toJson<bool>(pendingSync),
+      'lastError': serializer.toJson<String?>(lastError),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  TaxSettingsRow copyWith({
+    int? branchId,
+    String? mode,
+    bool? inclusive,
+    bool? chargesInBase,
+    Value<String?> chargesJson = const Value.absent(),
+    bool? pendingSync,
+    Value<String?> lastError = const Value.absent(),
+    DateTime? updatedAt,
+  }) => TaxSettingsRow(
+    branchId: branchId ?? this.branchId,
+    mode: mode ?? this.mode,
+    inclusive: inclusive ?? this.inclusive,
+    chargesInBase: chargesInBase ?? this.chargesInBase,
+    chargesJson: chargesJson.present ? chargesJson.value : this.chargesJson,
+    pendingSync: pendingSync ?? this.pendingSync,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  TaxSettingsRow copyWithCompanion(TaxSettingsRowsCompanion data) {
+    return TaxSettingsRow(
+      branchId: data.branchId.present ? data.branchId.value : this.branchId,
+      mode: data.mode.present ? data.mode.value : this.mode,
+      inclusive: data.inclusive.present ? data.inclusive.value : this.inclusive,
+      chargesInBase: data.chargesInBase.present
+          ? data.chargesInBase.value
+          : this.chargesInBase,
+      chargesJson: data.chargesJson.present
+          ? data.chargesJson.value
+          : this.chargesJson,
+      pendingSync: data.pendingSync.present
+          ? data.pendingSync.value
+          : this.pendingSync,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxSettingsRow(')
+          ..write('branchId: $branchId, ')
+          ..write('mode: $mode, ')
+          ..write('inclusive: $inclusive, ')
+          ..write('chargesInBase: $chargesInBase, ')
+          ..write('chargesJson: $chargesJson, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    branchId,
+    mode,
+    inclusive,
+    chargesInBase,
+    chargesJson,
+    pendingSync,
+    lastError,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaxSettingsRow &&
+          other.branchId == this.branchId &&
+          other.mode == this.mode &&
+          other.inclusive == this.inclusive &&
+          other.chargesInBase == this.chargesInBase &&
+          other.chargesJson == this.chargesJson &&
+          other.pendingSync == this.pendingSync &&
+          other.lastError == this.lastError &&
+          other.updatedAt == this.updatedAt);
+}
+
+class TaxSettingsRowsCompanion extends UpdateCompanion<TaxSettingsRow> {
+  final Value<int> branchId;
+  final Value<String> mode;
+  final Value<bool> inclusive;
+  final Value<bool> chargesInBase;
+  final Value<String?> chargesJson;
+  final Value<bool> pendingSync;
+  final Value<String?> lastError;
+  final Value<DateTime> updatedAt;
+  const TaxSettingsRowsCompanion({
+    this.branchId = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.inclusive = const Value.absent(),
+    this.chargesInBase = const Value.absent(),
+    this.chargesJson = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  TaxSettingsRowsCompanion.insert({
+    this.branchId = const Value.absent(),
+    this.mode = const Value.absent(),
+    this.inclusive = const Value.absent(),
+    this.chargesInBase = const Value.absent(),
+    this.chargesJson = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    required DateTime updatedAt,
+  }) : updatedAt = Value(updatedAt);
+  static Insertable<TaxSettingsRow> custom({
+    Expression<int>? branchId,
+    Expression<String>? mode,
+    Expression<bool>? inclusive,
+    Expression<bool>? chargesInBase,
+    Expression<String>? chargesJson,
+    Expression<bool>? pendingSync,
+    Expression<String>? lastError,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (branchId != null) 'branch_id': branchId,
+      if (mode != null) 'mode': mode,
+      if (inclusive != null) 'inclusive': inclusive,
+      if (chargesInBase != null) 'charges_in_base': chargesInBase,
+      if (chargesJson != null) 'charges_json': chargesJson,
+      if (pendingSync != null) 'pending_sync': pendingSync,
+      if (lastError != null) 'last_error': lastError,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  TaxSettingsRowsCompanion copyWith({
+    Value<int>? branchId,
+    Value<String>? mode,
+    Value<bool>? inclusive,
+    Value<bool>? chargesInBase,
+    Value<String?>? chargesJson,
+    Value<bool>? pendingSync,
+    Value<String?>? lastError,
+    Value<DateTime>? updatedAt,
+  }) {
+    return TaxSettingsRowsCompanion(
+      branchId: branchId ?? this.branchId,
+      mode: mode ?? this.mode,
+      inclusive: inclusive ?? this.inclusive,
+      chargesInBase: chargesInBase ?? this.chargesInBase,
+      chargesJson: chargesJson ?? this.chargesJson,
+      pendingSync: pendingSync ?? this.pendingSync,
+      lastError: lastError ?? this.lastError,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (branchId.present) {
+      map['branch_id'] = Variable<int>(branchId.value);
+    }
+    if (mode.present) {
+      map['mode'] = Variable<String>(mode.value);
+    }
+    if (inclusive.present) {
+      map['inclusive'] = Variable<bool>(inclusive.value);
+    }
+    if (chargesInBase.present) {
+      map['charges_in_base'] = Variable<bool>(chargesInBase.value);
+    }
+    if (chargesJson.present) {
+      map['charges_json'] = Variable<String>(chargesJson.value);
+    }
+    if (pendingSync.present) {
+      map['pending_sync'] = Variable<bool>(pendingSync.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxSettingsRowsCompanion(')
+          ..write('branchId: $branchId, ')
+          ..write('mode: $mode, ')
+          ..write('inclusive: $inclusive, ')
+          ..write('chargesInBase: $chargesInBase, ')
+          ..write('chargesJson: $chargesJson, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
+class $TaxRowsTable extends TaxRows with TableInfo<$TaxRowsTable, TaxRow> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $TaxRowsTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _nameMeta = const VerificationMeta('name');
+  @override
+  late final GeneratedColumn<String> name = GeneratedColumn<String>(
+    'name',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _percentMeta = const VerificationMeta(
+    'percent',
+  );
+  @override
+  late final GeneratedColumn<double> percent = GeneratedColumn<double>(
+    'percent',
+    aliasedName,
+    false,
+    type: DriftSqlType.double,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _deletedMeta = const VerificationMeta(
+    'deleted',
+  );
+  @override
+  late final GeneratedColumn<bool> deleted = GeneratedColumn<bool>(
+    'deleted',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("deleted" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _pendingSyncMeta = const VerificationMeta(
+    'pendingSync',
+  );
+  @override
+  late final GeneratedColumn<bool> pendingSync = GeneratedColumn<bool>(
+    'pending_sync',
+    aliasedName,
+    false,
+    type: DriftSqlType.bool,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'CHECK ("pending_sync" IN (0, 1))',
+    ),
+    defaultValue: const Constant(false),
+  );
+  static const VerificationMeta _lastErrorMeta = const VerificationMeta(
+    'lastError',
+  );
+  @override
+  late final GeneratedColumn<String> lastError = GeneratedColumn<String>(
+    'last_error',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<DateTime> updatedAt = GeneratedColumn<DateTime>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    name,
+    percent,
+    deleted,
+    pendingSync,
+    lastError,
+    updatedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'tax_rows';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<TaxRow> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('name')) {
+      context.handle(
+        _nameMeta,
+        name.isAcceptableOrUnknown(data['name']!, _nameMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_nameMeta);
+    }
+    if (data.containsKey('percent')) {
+      context.handle(
+        _percentMeta,
+        percent.isAcceptableOrUnknown(data['percent']!, _percentMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_percentMeta);
+    }
+    if (data.containsKey('deleted')) {
+      context.handle(
+        _deletedMeta,
+        deleted.isAcceptableOrUnknown(data['deleted']!, _deletedMeta),
+      );
+    }
+    if (data.containsKey('pending_sync')) {
+      context.handle(
+        _pendingSyncMeta,
+        pendingSync.isAcceptableOrUnknown(
+          data['pending_sync']!,
+          _pendingSyncMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_error')) {
+      context.handle(
+        _lastErrorMeta,
+        lastError.isAcceptableOrUnknown(data['last_error']!, _lastErrorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_updatedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  TaxRow map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return TaxRow(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      name: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}name'],
+      )!,
+      percent: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}percent'],
+      )!,
+      deleted: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}deleted'],
+      )!,
+      pendingSync: attachedDatabase.typeMapping.read(
+        DriftSqlType.bool,
+        data['${effectivePrefix}pending_sync'],
+      )!,
+      lastError: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_error'],
+      ),
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}updated_at'],
+      )!,
+    );
+  }
+
+  @override
+  $TaxRowsTable createAlias(String alias) {
+    return $TaxRowsTable(attachedDatabase, alias);
+  }
+}
+
+class TaxRow extends DataClass implements Insertable<TaxRow> {
+  final int id;
+  final String name;
+  final double percent;
+  final bool deleted;
+  final bool pendingSync;
+  final String? lastError;
+  final DateTime updatedAt;
+  const TaxRow({
+    required this.id,
+    required this.name,
+    required this.percent,
+    required this.deleted,
+    required this.pendingSync,
+    this.lastError,
+    required this.updatedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['name'] = Variable<String>(name);
+    map['percent'] = Variable<double>(percent);
+    map['deleted'] = Variable<bool>(deleted);
+    map['pending_sync'] = Variable<bool>(pendingSync);
+    if (!nullToAbsent || lastError != null) {
+      map['last_error'] = Variable<String>(lastError);
+    }
+    map['updated_at'] = Variable<DateTime>(updatedAt);
+    return map;
+  }
+
+  TaxRowsCompanion toCompanion(bool nullToAbsent) {
+    return TaxRowsCompanion(
+      id: Value(id),
+      name: Value(name),
+      percent: Value(percent),
+      deleted: Value(deleted),
+      pendingSync: Value(pendingSync),
+      lastError: lastError == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastError),
+      updatedAt: Value(updatedAt),
+    );
+  }
+
+  factory TaxRow.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return TaxRow(
+      id: serializer.fromJson<int>(json['id']),
+      name: serializer.fromJson<String>(json['name']),
+      percent: serializer.fromJson<double>(json['percent']),
+      deleted: serializer.fromJson<bool>(json['deleted']),
+      pendingSync: serializer.fromJson<bool>(json['pendingSync']),
+      lastError: serializer.fromJson<String?>(json['lastError']),
+      updatedAt: serializer.fromJson<DateTime>(json['updatedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'name': serializer.toJson<String>(name),
+      'percent': serializer.toJson<double>(percent),
+      'deleted': serializer.toJson<bool>(deleted),
+      'pendingSync': serializer.toJson<bool>(pendingSync),
+      'lastError': serializer.toJson<String?>(lastError),
+      'updatedAt': serializer.toJson<DateTime>(updatedAt),
+    };
+  }
+
+  TaxRow copyWith({
+    int? id,
+    String? name,
+    double? percent,
+    bool? deleted,
+    bool? pendingSync,
+    Value<String?> lastError = const Value.absent(),
+    DateTime? updatedAt,
+  }) => TaxRow(
+    id: id ?? this.id,
+    name: name ?? this.name,
+    percent: percent ?? this.percent,
+    deleted: deleted ?? this.deleted,
+    pendingSync: pendingSync ?? this.pendingSync,
+    lastError: lastError.present ? lastError.value : this.lastError,
+    updatedAt: updatedAt ?? this.updatedAt,
+  );
+  TaxRow copyWithCompanion(TaxRowsCompanion data) {
+    return TaxRow(
+      id: data.id.present ? data.id.value : this.id,
+      name: data.name.present ? data.name.value : this.name,
+      percent: data.percent.present ? data.percent.value : this.percent,
+      deleted: data.deleted.present ? data.deleted.value : this.deleted,
+      pendingSync: data.pendingSync.present
+          ? data.pendingSync.value
+          : this.pendingSync,
+      lastError: data.lastError.present ? data.lastError.value : this.lastError,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxRow(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('percent: $percent, ')
+          ..write('deleted: $deleted, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    name,
+    percent,
+    deleted,
+    pendingSync,
+    lastError,
+    updatedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is TaxRow &&
+          other.id == this.id &&
+          other.name == this.name &&
+          other.percent == this.percent &&
+          other.deleted == this.deleted &&
+          other.pendingSync == this.pendingSync &&
+          other.lastError == this.lastError &&
+          other.updatedAt == this.updatedAt);
+}
+
+class TaxRowsCompanion extends UpdateCompanion<TaxRow> {
+  final Value<int> id;
+  final Value<String> name;
+  final Value<double> percent;
+  final Value<bool> deleted;
+  final Value<bool> pendingSync;
+  final Value<String?> lastError;
+  final Value<DateTime> updatedAt;
+  const TaxRowsCompanion({
+    this.id = const Value.absent(),
+    this.name = const Value.absent(),
+    this.percent = const Value.absent(),
+    this.deleted = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    this.updatedAt = const Value.absent(),
+  });
+  TaxRowsCompanion.insert({
+    this.id = const Value.absent(),
+    required String name,
+    required double percent,
+    this.deleted = const Value.absent(),
+    this.pendingSync = const Value.absent(),
+    this.lastError = const Value.absent(),
+    required DateTime updatedAt,
+  }) : name = Value(name),
+       percent = Value(percent),
+       updatedAt = Value(updatedAt);
+  static Insertable<TaxRow> custom({
+    Expression<int>? id,
+    Expression<String>? name,
+    Expression<double>? percent,
+    Expression<bool>? deleted,
+    Expression<bool>? pendingSync,
+    Expression<String>? lastError,
+    Expression<DateTime>? updatedAt,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (name != null) 'name': name,
+      if (percent != null) 'percent': percent,
+      if (deleted != null) 'deleted': deleted,
+      if (pendingSync != null) 'pending_sync': pendingSync,
+      if (lastError != null) 'last_error': lastError,
+      if (updatedAt != null) 'updated_at': updatedAt,
+    });
+  }
+
+  TaxRowsCompanion copyWith({
+    Value<int>? id,
+    Value<String>? name,
+    Value<double>? percent,
+    Value<bool>? deleted,
+    Value<bool>? pendingSync,
+    Value<String?>? lastError,
+    Value<DateTime>? updatedAt,
+  }) {
+    return TaxRowsCompanion(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      percent: percent ?? this.percent,
+      deleted: deleted ?? this.deleted,
+      pendingSync: pendingSync ?? this.pendingSync,
+      lastError: lastError ?? this.lastError,
+      updatedAt: updatedAt ?? this.updatedAt,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (name.present) {
+      map['name'] = Variable<String>(name.value);
+    }
+    if (percent.present) {
+      map['percent'] = Variable<double>(percent.value);
+    }
+    if (deleted.present) {
+      map['deleted'] = Variable<bool>(deleted.value);
+    }
+    if (pendingSync.present) {
+      map['pending_sync'] = Variable<bool>(pendingSync.value);
+    }
+    if (lastError.present) {
+      map['last_error'] = Variable<String>(lastError.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<DateTime>(updatedAt.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('TaxRowsCompanion(')
+          ..write('id: $id, ')
+          ..write('name: $name, ')
+          ..write('percent: $percent, ')
+          ..write('deleted: $deleted, ')
+          ..write('pendingSync: $pendingSync, ')
+          ..write('lastError: $lastError, ')
+          ..write('updatedAt: $updatedAt')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$PosDatabase extends GeneratedDatabase {
   _$PosDatabase(QueryExecutor e) : super(e);
   $PosDatabaseManager get managers => $PosDatabaseManager(this);
@@ -4025,6 +4999,10 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     this,
   );
   late final $LicenseTokensTable licenseTokens = $LicenseTokensTable(this);
+  late final $TaxSettingsRowsTable taxSettingsRows = $TaxSettingsRowsTable(
+    this,
+  );
+  late final $TaxRowsTable taxRows = $TaxRowsTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -4039,6 +5017,8 @@ abstract class _$PosDatabase extends GeneratedDatabase {
     auditEvents,
     staffCredentials,
     licenseTokens,
+    taxSettingsRows,
+    taxRows,
   ];
 }
 
@@ -6216,6 +7196,513 @@ typedef $$LicenseTokensTableProcessedTableManager =
       LicenseToken,
       PrefetchHooks Function()
     >;
+typedef $$TaxSettingsRowsTableCreateCompanionBuilder =
+    TaxSettingsRowsCompanion Function({
+      Value<int> branchId,
+      Value<String> mode,
+      Value<bool> inclusive,
+      Value<bool> chargesInBase,
+      Value<String?> chargesJson,
+      Value<bool> pendingSync,
+      Value<String?> lastError,
+      required DateTime updatedAt,
+    });
+typedef $$TaxSettingsRowsTableUpdateCompanionBuilder =
+    TaxSettingsRowsCompanion Function({
+      Value<int> branchId,
+      Value<String> mode,
+      Value<bool> inclusive,
+      Value<bool> chargesInBase,
+      Value<String?> chargesJson,
+      Value<bool> pendingSync,
+      Value<String?> lastError,
+      Value<DateTime> updatedAt,
+    });
+
+class $$TaxSettingsRowsTableFilterComposer
+    extends Composer<_$PosDatabase, $TaxSettingsRowsTable> {
+  $$TaxSettingsRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get branchId => $composableBuilder(
+    column: $table.branchId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get inclusive => $composableBuilder(
+    column: $table.inclusive,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get chargesInBase => $composableBuilder(
+    column: $table.chargesInBase,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get chargesJson => $composableBuilder(
+    column: $table.chargesJson,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TaxSettingsRowsTableOrderingComposer
+    extends Composer<_$PosDatabase, $TaxSettingsRowsTable> {
+  $$TaxSettingsRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get branchId => $composableBuilder(
+    column: $table.branchId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mode => $composableBuilder(
+    column: $table.mode,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get inclusive => $composableBuilder(
+    column: $table.inclusive,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get chargesInBase => $composableBuilder(
+    column: $table.chargesInBase,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get chargesJson => $composableBuilder(
+    column: $table.chargesJson,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TaxSettingsRowsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $TaxSettingsRowsTable> {
+  $$TaxSettingsRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get branchId =>
+      $composableBuilder(column: $table.branchId, builder: (column) => column);
+
+  GeneratedColumn<String> get mode =>
+      $composableBuilder(column: $table.mode, builder: (column) => column);
+
+  GeneratedColumn<bool> get inclusive =>
+      $composableBuilder(column: $table.inclusive, builder: (column) => column);
+
+  GeneratedColumn<bool> get chargesInBase => $composableBuilder(
+    column: $table.chargesInBase,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get chargesJson => $composableBuilder(
+    column: $table.chargesJson,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$TaxSettingsRowsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $TaxSettingsRowsTable,
+          TaxSettingsRow,
+          $$TaxSettingsRowsTableFilterComposer,
+          $$TaxSettingsRowsTableOrderingComposer,
+          $$TaxSettingsRowsTableAnnotationComposer,
+          $$TaxSettingsRowsTableCreateCompanionBuilder,
+          $$TaxSettingsRowsTableUpdateCompanionBuilder,
+          (
+            TaxSettingsRow,
+            BaseReferences<
+              _$PosDatabase,
+              $TaxSettingsRowsTable,
+              TaxSettingsRow
+            >,
+          ),
+          TaxSettingsRow,
+          PrefetchHooks Function()
+        > {
+  $$TaxSettingsRowsTableTableManager(
+    _$PosDatabase db,
+    $TaxSettingsRowsTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaxSettingsRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaxSettingsRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaxSettingsRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> branchId = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<bool> inclusive = const Value.absent(),
+                Value<bool> chargesInBase = const Value.absent(),
+                Value<String?> chargesJson = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => TaxSettingsRowsCompanion(
+                branchId: branchId,
+                mode: mode,
+                inclusive: inclusive,
+                chargesInBase: chargesInBase,
+                chargesJson: chargesJson,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> branchId = const Value.absent(),
+                Value<String> mode = const Value.absent(),
+                Value<bool> inclusive = const Value.absent(),
+                Value<bool> chargesInBase = const Value.absent(),
+                Value<String?> chargesJson = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                required DateTime updatedAt,
+              }) => TaxSettingsRowsCompanion.insert(
+                branchId: branchId,
+                mode: mode,
+                inclusive: inclusive,
+                chargesInBase: chargesInBase,
+                chargesJson: chargesJson,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TaxSettingsRowsTable, TaxSettingsRow>(table),
+                  BaseReferences<
+                    _$PosDatabase,
+                    $TaxSettingsRowsTable,
+                    TaxSettingsRow
+                  >(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TaxSettingsRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $TaxSettingsRowsTable,
+      TaxSettingsRow,
+      $$TaxSettingsRowsTableFilterComposer,
+      $$TaxSettingsRowsTableOrderingComposer,
+      $$TaxSettingsRowsTableAnnotationComposer,
+      $$TaxSettingsRowsTableCreateCompanionBuilder,
+      $$TaxSettingsRowsTableUpdateCompanionBuilder,
+      (
+        TaxSettingsRow,
+        BaseReferences<_$PosDatabase, $TaxSettingsRowsTable, TaxSettingsRow>,
+      ),
+      TaxSettingsRow,
+      PrefetchHooks Function()
+    >;
+typedef $$TaxRowsTableCreateCompanionBuilder = TaxRowsCompanion Function({
+  Value<int> id,
+  required String name,
+  required double percent,
+  Value<bool> deleted,
+  Value<bool> pendingSync,
+  Value<String?> lastError,
+  required DateTime updatedAt,
+});
+typedef $$TaxRowsTableUpdateCompanionBuilder = TaxRowsCompanion Function({
+  Value<int> id,
+  Value<String> name,
+  Value<double> percent,
+  Value<bool> deleted,
+  Value<bool> pendingSync,
+  Value<String?> lastError,
+  Value<DateTime> updatedAt,
+});
+
+class $$TaxRowsTableFilterComposer
+    extends Composer<_$PosDatabase, $TaxRowsTable> {
+  $$TaxRowsTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get percent => $composableBuilder(
+    column: $table.percent,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$TaxRowsTableOrderingComposer
+    extends Composer<_$PosDatabase, $TaxRowsTable> {
+  $$TaxRowsTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get name => $composableBuilder(
+    column: $table.name,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get percent => $composableBuilder(
+    column: $table.percent,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get deleted => $composableBuilder(
+    column: $table.deleted,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastError => $composableBuilder(
+    column: $table.lastError,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$TaxRowsTableAnnotationComposer
+    extends Composer<_$PosDatabase, $TaxRowsTable> {
+  $$TaxRowsTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get name =>
+      $composableBuilder(column: $table.name, builder: (column) => column);
+
+  GeneratedColumn<double> get percent =>
+      $composableBuilder(column: $table.percent, builder: (column) => column);
+
+  GeneratedColumn<bool> get deleted =>
+      $composableBuilder(column: $table.deleted, builder: (column) => column);
+
+  GeneratedColumn<bool> get pendingSync => $composableBuilder(
+    column: $table.pendingSync,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastError =>
+      $composableBuilder(column: $table.lastError, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
+}
+
+class $$TaxRowsTableTableManager
+    extends
+        RootTableManager<
+          _$PosDatabase,
+          $TaxRowsTable,
+          TaxRow,
+          $$TaxRowsTableFilterComposer,
+          $$TaxRowsTableOrderingComposer,
+          $$TaxRowsTableAnnotationComposer,
+          $$TaxRowsTableCreateCompanionBuilder,
+          $$TaxRowsTableUpdateCompanionBuilder,
+          (TaxRow, BaseReferences<_$PosDatabase, $TaxRowsTable, TaxRow>),
+          TaxRow,
+          PrefetchHooks Function()
+        > {
+  $$TaxRowsTableTableManager(_$PosDatabase db, $TaxRowsTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$TaxRowsTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$TaxRowsTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$TaxRowsTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> name = const Value.absent(),
+                Value<double> percent = const Value.absent(),
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                Value<DateTime> updatedAt = const Value.absent(),
+              }) => TaxRowsCompanion(
+                id: id,
+                name: name,
+                percent: percent,
+                deleted: deleted,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String name,
+                required double percent,
+                Value<bool> deleted = const Value.absent(),
+                Value<bool> pendingSync = const Value.absent(),
+                Value<String?> lastError = const Value.absent(),
+                required DateTime updatedAt,
+              }) => TaxRowsCompanion.insert(
+                id: id,
+                name: name,
+                percent: percent,
+                deleted: deleted,
+                pendingSync: pendingSync,
+                lastError: lastError,
+                updatedAt: updatedAt,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$TaxRowsTable, TaxRow>(table),
+                  BaseReferences<_$PosDatabase, $TaxRowsTable, TaxRow>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$TaxRowsTableProcessedTableManager =
+    ProcessedTableManager<
+      _$PosDatabase,
+      $TaxRowsTable,
+      TaxRow,
+      $$TaxRowsTableFilterComposer,
+      $$TaxRowsTableOrderingComposer,
+      $$TaxRowsTableAnnotationComposer,
+      $$TaxRowsTableCreateCompanionBuilder,
+      $$TaxRowsTableUpdateCompanionBuilder,
+      (TaxRow, BaseReferences<_$PosDatabase, $TaxRowsTable, TaxRow>),
+      TaxRow,
+      PrefetchHooks Function()
+    >;
 
 class $PosDatabaseManager {
   final _$PosDatabase _db;
@@ -6238,4 +7725,8 @@ class $PosDatabaseManager {
       $$StaffCredentialsTableTableManager(_db, _db.staffCredentials);
   $$LicenseTokensTableTableManager get licenseTokens =>
       $$LicenseTokensTableTableManager(_db, _db.licenseTokens);
+  $$TaxSettingsRowsTableTableManager get taxSettingsRows =>
+      $$TaxSettingsRowsTableTableManager(_db, _db.taxSettingsRows);
+  $$TaxRowsTableTableManager get taxRows =>
+      $$TaxRowsTableTableManager(_db, _db.taxRows);
 }

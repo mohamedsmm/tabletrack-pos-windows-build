@@ -1,0 +1,70 @@
+import 'dart:convert';
+
+import 'package:drift/drift.dart';
+
+import '../db/database.dart';
+
+/// Applies the server's answer to a queued settings write back onto the local
+/// row: the new id for a row created here, or the refusal that keeps the row
+/// pending so the screen can show it. Core, not a feature, because the queue
+/// belongs to the sync worker and the tables live next to it.
+class SettingsSync {
+  SettingsSync(this._db);
+
+  final PosDatabase _db;
+
+  static const kinds = {'tax_settings', 'tax_save', 'tax_delete'};
+
+  Future<void> applyReply(String kind, Map<String, dynamic> payload, Object? reply) async {
+    switch (kind) {
+      case 'tax_settings':
+        await _db.update(_db.taxSettingsRows).write(
+              const TaxSettingsRowsCompanion(pendingSync: Value(false), lastError: Value(null)),
+            );
+      case 'tax_save':
+        final localId = payload['local_id'];
+        final server = reply is Map ? reply['data'] : null;
+        final serverId = server is Map ? server['id'] : null;
+        if (localId is int && serverId is int) {
+          // The row was created here under a negative id; adopt the server's.
+          await (_db.delete(_db.taxRows)..where((t) => t.id.equals(localId))).go();
+          await _db.into(_db.taxRows).insertOnConflictUpdate(
+                TaxRowsCompanion.insert(
+                  id: Value(serverId),
+                  name: (payload['tax_name'] as String?) ?? '',
+                  percent: ((payload['tax_percent'] as num?) ?? 0).toDouble(),
+                  pendingSync: const Value(false),
+                  updatedAt: DateTime.now(),
+                ),
+              );
+        } else {
+          await (_db.update(_db.taxRows)
+                ..where((t) => t.id.equals((payload['id'] as int?) ?? 0)))
+              .write(const TaxRowsCompanion(pendingSync: Value(false), lastError: Value(null)));
+        }
+      case 'tax_delete':
+        final id = payload['id'];
+        if (id is int && id > 0) {
+          await (_db.delete(_db.taxRows)..where((t) => t.id.equals(id))).go();
+        }
+    }
+  }
+
+  Future<void> applyFailure(String kind, Map<String, dynamic> payload, String reason) async {
+    switch (kind) {
+      case 'tax_settings':
+        await _db.update(_db.taxSettingsRows).write(
+              TaxSettingsRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
+            );
+      case 'tax_save' || 'tax_delete':
+        final id = payload['id'] is int ? payload['id'] as int : payload['local_id'];
+        if (id is int) {
+          await (_db.update(_db.taxRows)..where((t) => t.id.equals(id))).write(
+                TaxRowsCompanion(pendingSync: const Value(true), lastError: Value(reason)),
+              );
+        }
+    }
+  }
+
+  static String encodeCharges(Object? raw) => jsonEncode(raw ?? const []);
+}

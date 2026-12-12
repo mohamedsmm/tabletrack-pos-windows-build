@@ -491,6 +491,15 @@ class PosDatabase extends _$PosDatabase {
 
   Future<void> restartApp() => platform.restartApp();
 
+  Future<String?> readKv(String key) async {
+    final row = await (select(kvEntries)..where((t) => t.key.equals(key))).getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> writeKv(String key, String value) => into(kvEntries).insertOnConflictUpdate(
+        KvEntriesCompanion.insert(key: key, value: value, updatedAt: DateTime.now()),
+      );
+
   Future<void> clearBranchData() async {
     await delete(cachedItems).go();
     await delete(cachedCategories).go();

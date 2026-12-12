@@ -13,6 +13,7 @@ import 'printing/print_queue_store.dart';
 import 'printing/printer_service.dart';
 import 'session/session.dart';
 import 'storage/secure_store.dart';
+import 'sync/branch_mirror.dart';
 import 'sync/sync_service.dart';
 
 /// The object graph, built once at start-up and handed to the widget tree.
@@ -24,6 +25,7 @@ class Services {
     required this.secure,
     required this.sessionStore,
     required this.sync,
+    required this.mirror,
     required this.printer,
     required this.license,
     required this.initialSession,
@@ -35,6 +37,7 @@ class Services {
   final SecureStore secure;
   final SessionStore sessionStore;
   final SyncService sync;
+  final BranchMirror mirror;
   final PrinterService printer;
   final LicenseService license;
   final Session initialSession;
@@ -71,6 +74,7 @@ class Services {
       secure: store,
       sessionStore: sessionStore,
       sync: SyncService(db, api, () => effectiveSession),
+      mirror: BranchMirror(db, api),
       printer: printer,
       license: const LicenseService(),
       initialSession: effectiveSession,
@@ -107,6 +111,7 @@ class FakeServices {
       secure: store,
       sessionStore: sessionStore,
       sync: SyncService(db, api, () => current),
+      mirror: BranchMirror(db, api),
       printer: PrinterService(),
       license: const LicenseService(),
       initialSession: current,

@@ -362,7 +362,7 @@ class SyncService {
 
   Future<DeviceProfile> deviceProfile() async {
     if (kIsWeb) return const DeviceProfile();
-    final raw = await _readKv(_profileKey);
+    final raw = await _db.readKv(_profileKey);
     return raw == null ? const DeviceProfile() : DeviceProfile.fromJson(asMap(jsonDecode(raw)));
   }
 
@@ -371,7 +371,7 @@ class SyncService {
   Future<DeviceProfile> refreshDeviceProfile() async {
     final reply = asMap(await _api.get('/pos/device', withMachine: true));
     final profile = DeviceProfile.fromJson(reply['data'] is Map ? asMap(reply['data']) : reply);
-    if (!kIsWeb) await _writeKv(_profileKey, jsonEncode(profile.toJson()));
+    if (!kIsWeb) await _db.writeKv(_profileKey, jsonEncode(profile.toJson()));
     return profile;
   }
 
@@ -380,15 +380,6 @@ class SyncService {
     await _api.put('/pos/policies', body: {'offline_first': value});
     return refreshDeviceProfile();
   }
-
-  Future<String?> _readKv(String key) async {
-    final row = await (_db.select(_db.kvEntries)..where((t) => t.key.equals(key))).getSingleOrNull();
-    return row?.value;
-  }
-
-  Future<void> _writeKv(String key, String value) => _db.into(_db.kvEntries).insertOnConflictUpdate(
-        KvEntriesCompanion.insert(key: key, value: value, updatedAt: DateTime.now()),
-      );
 
   /// Saves a new order on the device with the till's next number, in one step with
   /// the counter, so a crash can never hand the same number out twice. The same
@@ -403,7 +394,7 @@ class SyncService {
     final number = await _db.transaction(() async {
       final saved = await (_db.select(_db.offlineOrders)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
       if (saved != null) return saved.tempNumber;
-      final used = int.tryParse(await _readKv(_counterKey) ?? '') ?? 0;
+      final used = int.tryParse(await _db.readKv(_counterKey) ?? '') ?? 0;
       final next = (used > profile.lastNumber ? used : profile.lastNumber) + 1;
       final number = profile.number(next);
       final createdAt = DateTime.now();
@@ -421,7 +412,7 @@ class SyncService {
               userName: Value(userName),
             ),
           );
-      await _writeKv(_counterKey, '$next');
+      await _db.writeKv(_counterKey, '$next');
       return number;
     });
     _controller.add(null);

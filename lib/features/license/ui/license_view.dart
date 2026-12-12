@@ -11,6 +11,7 @@ class LicenseView extends StatelessWidget {
     required this.verified,
     required this.restaurantName,
     required this.onRefresh,
+    this.onPayByCard,
     this.planName,
     this.offers = const [],
     this.loading = false,
@@ -21,6 +22,7 @@ class LicenseView extends StatelessWidget {
   final String? planName;
   final List<PlanOffer> offers;
   final VoidCallback onRefresh;
+  final VoidCallback? onPayByCard;
   final bool loading;
 
   @override
@@ -101,16 +103,26 @@ class LicenseView extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 6),
+          if (onPayByCard != null && verified?.snapshot.cardPayment == true) ...[
+            PrimaryButton(
+              label: 'الدفع بالبطاقة',
+              icon: Icons.credit_card_rounded,
+              height: 54,
+              expand: true,
+              onTap: onPayByCard,
+            ),
+            const SizedBox(height: 10),
+          ],
           CardBox(
             child: Text(
-              'افتح صفحة الباقات من لوحة التحكم، وادفع بالبطاقة أو حوّل على إنستاباي ثم اضغط «التحقق من التجديد».',
+              'إذا دفعت من لوحة التحكم أو حوّلت على إنستاباي، اضغط «التحقق من التجديد».',
               style: T.small.copyWith(color: p.t4, height: 1.7, fontSize: 12.5),
             ),
           ),
           const SizedBox(height: 14),
-          PrimaryButton(
+          SoftButton(
             label: loading ? 'جارٍ التحقق…' : 'التحقق من التجديد',
-            height: 54,
+            height: 48,
             expand: true,
             onTap: onRefresh,
           ),

@@ -6,6 +6,7 @@ import '../../../core/db/kv_cache.dart';
 import '../controllers/license_gate.dart';
 import '../controllers/packages_controller.dart';
 import '../data/license_repository.dart';
+import '../../plan_payment/ui/plan_payment_dialog.dart';
 import 'license_view.dart';
 
 
@@ -25,6 +26,12 @@ final licenseProvider = FutureProvider.autoDispose<VerifiedLicense>((ref) async 
 class LicenseScreen extends ConsumerWidget {
   const LicenseScreen({super.key});
 
+  void _refresh(WidgetRef ref) {
+    ref.invalidate(licenseProvider);
+    ref.invalidate(packagesProvider);
+    ref.invalidate(licenseGateProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final license = ref.watch(licenseProvider);
@@ -36,10 +43,9 @@ class LicenseScreen extends ConsumerWidget {
       restaurantName: session.restaurantName ?? 'المطعم',
       planName: packages?.planName,
       offers: packages?.offers ?? const [],
-      onRefresh: () {
-        ref.invalidate(licenseProvider);
-        ref.invalidate(packagesProvider);
-        ref.invalidate(licenseGateProvider);
+      onRefresh: () => _refresh(ref),
+      onPayByCard: () async {
+        if (await showPlanPaymentDialog(context)) _refresh(ref);
       },
     );
   }

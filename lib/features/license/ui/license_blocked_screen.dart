@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import '../../plan_payment/ui/plan_payment_dialog.dart';
 import '../controllers/license_gate.dart';
 
 /// Shown instead of the till when the plan or the device may not sell.
@@ -40,6 +41,17 @@ class LicenseBlockedScreen extends ConsumerWidget {
                 expand: true,
                 onTap: checking ? null : () => ref.invalidate(licenseGateProvider),
               ),
+              if (reason != deviceRemovedReason) ...[
+                const SizedBox(height: 10),
+                SoftButton(
+                  label: 'تجديد الاشتراك بالبطاقة',
+                  icon: Icons.credit_card_rounded,
+                  expand: true,
+                  onTap: () async {
+                    if (await showPlanPaymentDialog(context)) ref.invalidate(licenseGateProvider);
+                  },
+                ),
+              ],
               if (reason == deviceRemovedReason) ...[
                 const SizedBox(height: 10),
                 GhostButton(

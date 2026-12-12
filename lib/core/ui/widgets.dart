@@ -766,6 +766,7 @@ class PosField extends StatelessWidget {
     this.style,
     this.hintStyle,
     this.latin = false,
+    this.inputFormatters,
   });
 
   final String label;
@@ -789,6 +790,7 @@ class PosField extends StatelessWidget {
   /// that inherits RTL lays Latin characters out in reverse as they are typed,
   /// so these fields are pinned to LTR. Numeric keyboards get this too.
   final bool latin;
+  final List<TextInputFormatter>? inputFormatters;
 
   static bool _latinKeyboard(TextInputType? type) {
     if (type == null) return false;
@@ -826,6 +828,7 @@ class PosField extends StatelessWidget {
                   enabled: enabled,
                   obscureText: obscure,
                   keyboardType: keyboardType,
+                  inputFormatters: inputFormatters,
                   onChanged: onChanged,
                   textAlign: textAlign ?? TextAlign.right,
                   cursorColor: Palette.accent,

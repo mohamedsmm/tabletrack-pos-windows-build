@@ -17,6 +17,7 @@ class LicenseSnapshot {
     this.serverTime,
     this.machinesLimit,
     this.machinesUsed,
+    this.cardPayment = false,
     this.error,
   });
 
@@ -31,6 +32,9 @@ class LicenseSnapshot {
   /// The plan's device limit for the branch; null means no limit.
   final int? machinesLimit;
   final int? machinesUsed;
+
+  /// The server takes plan payments by card.
+  final bool cardPayment;
   final String? error;
 
   bool get isLocked => state == 'locked';
@@ -57,6 +61,7 @@ class LicenseSnapshot {
         serverTime: licenseDate(pick(json, ['server_time'])),
         machinesLimit: asInt(pick(json, ['machines_limit'])),
         machinesUsed: asInt(pick(json, ['machines_used'])),
+        cardPayment: asBool(pick(json, ['card_payment'])),
       );
 
   static LicenseSnapshot unknown(String error) => LicenseSnapshot(

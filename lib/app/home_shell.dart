@@ -178,8 +178,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       if (result.didAnything) {
         ref.invalidate(ordersProvider);
       }
-      if (result.online && (await services.sync.deviceProfile()).offlineFirst) {
+      if (!(await services.sync.deviceProfile()).offlineFirst) {
+        await services.mirror.forget();
+      } else if (result.online) {
         await services.mirror.refresh(ref.read(sessionProvider)).timeout(const Duration(minutes: 2));
+        ref.invalidate(tablesProvider);
       }
     } catch (error) {
       trace('sync failed: $error');

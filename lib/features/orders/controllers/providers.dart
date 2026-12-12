@@ -75,6 +75,8 @@ final openTableOrdersProvider =
 
 final tablesProvider = FutureProvider<List<PosTable>>((ref) async {
   final services = ref.read(servicesProvider);
+  final session = ref.read(sessionProvider);
+  if (await services.mirror.ready(session)) return FloorRepository.fromCopy(services.mirror, session);
   final tables = await FloorRepository(services.api, KvCache(services.db)).tables();
   final List<PosOrder> open;
   try {

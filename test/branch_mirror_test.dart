@@ -3,6 +3,8 @@ import 'package:tabletrack_pos/core/api/api_client.dart';
 import 'package:tabletrack_pos/core/db/database.dart';
 import 'package:tabletrack_pos/core/session/session.dart';
 import 'package:tabletrack_pos/core/sync/branch_mirror.dart';
+import 'package:tabletrack_pos/features/floor/data/floor_repository.dart';
+import 'package:tabletrack_pos/features/floor/domain/models.dart';
 
 class FakeServer extends ApiClient {
   int seq = 10;
@@ -228,5 +230,39 @@ void main() {
     await mirror.refresh(session);
 
     await expectLater(heard.timeout(const Duration(seconds: 2)), completes);
+  });
+
+  test('the floor read from the copy marks running, held-on-this-till and locked tables like the server', () async {
+    for (final sql in [
+      'CREATE TABLE "tables" (id INTEGER PRIMARY KEY, branch_id INTEGER, table_code TEXT, status TEXT, available_status TEXT, area_id INTEGER, seating_capacity INTEGER)',
+      'CREATE TABLE "areas" (id INTEGER PRIMARY KEY, area_name TEXT)',
+      'CREATE TABLE "table_sessions" (id INTEGER PRIMARY KEY, table_id INTEGER, locked_by_user_id INTEGER, locked_at TEXT)',
+      'CREATE TABLE "users" (id INTEGER PRIMARY KEY, name TEXT)',
+      'DROP TABLE "orders"',
+      'CREATE TABLE "orders" (id INTEGER PRIMARY KEY, table_id INTEGER, status TEXT, date_time TEXT, waiter_id INTEGER)',
+      "INSERT INTO areas VALUES (1, 'Hall')",
+      "INSERT INTO users VALUES (3, 'Mona'), (4, 'Ali')",
+      "INSERT INTO tables VALUES (1, 7, 'T1', 'active', 'available', 1, 4), (2, 7, 'T2', 'active', 'running', 1, 2), (3, 7, 'T3', 'active', 'available', 1, 2), (4, 7, 'T4', 'active', 'available', 1, 2), (5, 8, 'X', 'active', 'available', 1, 2)",
+      "INSERT INTO orders VALUES (1, 1, 'kot', '2026-12-12 10:00:00', 3), (2, 2, 'paid', '2026-12-12 09:00:00', 3)",
+      "INSERT INTO table_sessions VALUES (1, 4, 4, '2026-12-12 10:00:00')",
+    ]) {
+      await db.customStatement(sql);
+    }
+    await db.into(db.offlineOrders).insert(OfflineOrdersCompanion.insert(
+          uuid: 'u1',
+          payload: '{"table_id": 3}',
+          createdAt: DateTime.now(),
+          tempNumber: 'K1-0001',
+        ));
+
+    final floor = await FloorRepository.fromCopy(mirror, Session(deviceId: 'POS-TEST', restaurantId: 1, branchId: 7, userId: 3));
+
+    expect(floor.map((table) => table.code), ['T1', 'T2', 'T3', 'T4']);
+    expect(floor[0].state, TableState.running);
+    expect(floor[0].waiterName, 'Mona');
+    expect(floor[0].areaName, 'Hall');
+    expect(floor[1].state, TableState.available);
+    expect(floor[2].state, TableState.running);
+    expect(floor[3].state, TableState.lockedByOther);
   });
 }

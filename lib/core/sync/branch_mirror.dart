@@ -27,6 +27,11 @@ class BranchMirror {
 
   Future<bool> ready(Session session) async => await _db.readKv(_scopeKey) == _scopeOf(session);
 
+  // With saving on the device switched off the copy stops being refreshed, so screens stop trusting it.
+  Future<void> forget() async {
+    if (await _db.readKv(_scopeKey) != '') await _db.writeKv(_scopeKey, '');
+  }
+
   // Runs once at a time; a call made while one runs waits for it.
   Future<void> refresh(Session session) => _running ??= _refresh(session).whenComplete(() => _running = null);
 

@@ -79,7 +79,7 @@ void main() {
         expect(image.height, greaterThan(1500));
         final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
         final bitmap = bitmapFromRgba(rgba!.buffer.asUint8List(), image.width, image.height);
-        expect(bitmap.width, 576);
+        expect(bitmap.widthDots, 576);
         final folder = Platform.environment['RECEIPT_PREVIEW_DIR'];
         if (folder != null) {
           final png = await image.toByteData(format: ui.ImageByteFormat.png);

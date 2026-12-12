@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:uuid/uuid.dart';
@@ -41,6 +42,21 @@ class ShiftRepository {
       }
       if (!error.isOffline) rethrow;
       return await _offlineOpened() ?? await _lastKnownSession();
+    }
+  }
+
+  // Sign-in must not wait on a slow line when this till already knows its open shift.
+  Future<CashSession?> quickActiveSession() async {
+    final fresh = activeSession();
+    try {
+      return await fresh.timeout(const Duration(seconds: 1));
+    } on TimeoutException {
+      final known = await _offlineOpened() ?? await _lastKnownSession();
+      if (known != null) {
+        unawaited(fresh.then<void>((_) {}, onError: (Object _) {}));
+        return known;
+      }
+      return fresh;
     }
   }
 

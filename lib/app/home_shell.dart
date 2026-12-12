@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/config/app_config.dart';
+import '../core/db/kv_cache.dart';
 import '../core/diag/trace.dart';
 import '../core/feedback/alerts_watcher.dart';
 import '../core/theme/tokens.dart';
@@ -61,6 +62,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   late PosPage _page = widget.initialPage;
   Timer? _syncTimer;
   Timer? _lockTimer;
+  Timer? _changedRefresh;
+  StreamSubscription<String>? _cacheChanges;
+  DateTime _lastChangedRefresh = DateTime(0);
 
   // The last field is the dashboard permission that opens the page; null is open to every signed-in user.
   static const _rail = <(PosPage, IconData, String, String?)>[
@@ -88,9 +92,23 @@ class _HomeShellState extends ConsumerState<HomeShell> {
         ref.invalidate(platformOrdersProvider);
       }
     });
+    _cacheChanges = KvCache.changes.stream.listen((_) => _onCacheChanged());
     _resetLockTimer();
     Future.microtask(_sync);
     Future.microtask(_warmUp);
+  }
+
+  // Pages open on the saved answer; when the server's differs, the open page reloads once it settles.
+  void _onCacheChanged() {
+    if (_changedRefresh?.isActive ?? false) return;
+    // At most one reload every few seconds, so data that changes on every answer cannot loop.
+    final wait = _lastChangedRefresh.add(const Duration(seconds: 3)).difference(DateTime.now());
+    _changedRefresh = Timer(wait > const Duration(milliseconds: 300) ? wait : const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      _lastChangedRefresh = DateTime.now();
+      _refresh(_page);
+      if (ref.read(sessionProvider).can('Show Order')) ref.invalidate(ordersProvider);
+    });
   }
 
   // Loaded right after sign-in, so the busy pages open on data instead of a spinner.
@@ -175,6 +193,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   void dispose() {
+    _cacheChanges?.cancel();
+    _changedRefresh?.cancel();
     _syncTimer?.cancel();
     _lockTimer?.cancel();
     super.dispose();

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -35,6 +37,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   bool _noteIsError = false;
   PaymentOutcome? _outcome;
   bool _queued = false;
+  StreamSubscription<String>? _cacheChanges;
 
   OrdersRepository get _repo {
     final services = ref.read(servicesProvider);
@@ -45,6 +48,16 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   void initState() {
     super.initState();
     _load();
+    // The screen opened on the saved order; the server's newer copy replaces it.
+    _cacheChanges = KvCache.changes.stream.listen((key) {
+      if (key.startsWith('/pos/orders/${widget.orderId}?') && !_busy) _load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _cacheChanges?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {

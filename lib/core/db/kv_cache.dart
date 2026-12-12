@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -14,19 +15,33 @@ class KvCache {
 
   final PosDatabase _db;
 
-  /// Online: returns the fresh answer and remembers it. Offline: returns the
-  /// remembered one, or rethrows when there is none yet.
+  /// Keys whose saved answer changed after the page already showed the old one.
+  static final changes = StreamController<String>.broadcast();
+
+  // A slow line must never hold a page: the saved answer shows at once and the fresh one replaces it.
+  static const _patience = Duration(milliseconds: 700);
+
   Future<dynamic> fetch(String key, Future<dynamic> Function() load) async {
+    final cached = await read(key);
+    final fresh = _loadAndKeep(key, load, cached);
+    if (cached == null) return fresh;
+    // The page already has the saved answer; a late failure only means it stays.
+    unawaited(fresh.then<void>((_) {}, onError: (Object error) => trace('kv refresh $key failed: $error')));
     try {
-      final fresh = await load();
-      await write(key, fresh);
-      return fresh;
+      return await fresh.timeout(_patience);
+    } on TimeoutException {
+      return cached;
     } on ApiException catch (error) {
       if (!error.isOffline) rethrow;
-      final cached = await read(key);
-      if (cached == null) rethrow;
       return cached;
     }
+  }
+
+  Future<dynamic> _loadAndKeep(String key, Future<dynamic> Function() load, Object? cached) async {
+    final answer = await load();
+    await write(key, answer);
+    if (cached != null && jsonEncode(answer) != jsonEncode(cached)) changes.add(key);
+    return answer;
   }
 
   Future<dynamic> read(String key) async {

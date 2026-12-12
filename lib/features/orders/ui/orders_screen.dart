@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,6 +29,23 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   PosOrder? _selected;
   List<Kot> _kots = const [];
   bool _loadingDetail = false;
+  StreamSubscription<String>? _cacheChanges;
+
+  @override
+  void initState() {
+    super.initState();
+    // The panel opened on the saved order; the server's newer copy replaces it.
+    _cacheChanges = KvCache.changes.stream.listen((key) {
+      final selected = _selected;
+      if (selected != null && key.startsWith('/pos/orders/${selected.id}')) _select(selected);
+    });
+  }
+
+  @override
+  void dispose() {
+    _cacheChanges?.cancel();
+    super.dispose();
+  }
 
   OrdersRepository get _repo {
     final services = ref.read(servicesProvider);

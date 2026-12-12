@@ -52,6 +52,14 @@ class LockController extends Notifier<LockScreenState> {
 
   Future<void> load() async {
     state = state.copyWith(loading: true, clearError: true);
+    // Staff who signed in here before show at once; the server's list replaces them when it answers.
+    final known = await _staff.all();
+    if (known.isNotEmpty && state.users.isEmpty) {
+      state = state.copyWith(
+        users: [for (final row in known) PinUser(id: row.userId, name: row.name)],
+        loading: false,
+      );
+    }
     try {
       final users = await _auth.pinUsers();
       ref.read(connectivityProvider.notifier).markOnline();
@@ -266,7 +274,7 @@ class LockController extends Notifier<LockScreenState> {
     try {
       trace('shift session start');
       final active = await ShiftRepository(services.api, services.sync, KvCache(services.db))
-          .activeSession()
+          .quickActiveSession()
           .timeout(const Duration(seconds: 12));
       trace('shift session done active=${active?.id}');
       state = state.copyWith(

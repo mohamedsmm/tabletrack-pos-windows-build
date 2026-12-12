@@ -55,6 +55,17 @@ class HubClient {
     );
   }
 
+  // The calls the restaurant phone reported after [after]; `last` primes a till that just started.
+  Future<({int last, List<IncomingCall> calls})> calls(String address, String? token, int after) async {
+    final reply = await _dio.get<dynamic>(
+      '$address/hub/calls',
+      queryParameters: {'after': after},
+      options: Options(headers: {'x-hub-token': ?token}),
+    );
+    final body = asMap(reply.data);
+    return (last: asInt(body['last']) ?? after, calls: asMapList(body['data']).map(IncomingCall.fromJson).toList());
+  }
+
   /// The main till's verdict on this till; 'unreachable' when it does not answer.
   Future<String> status(String address, String token) async {
     try {
@@ -71,4 +82,5 @@ class HubClient {
 
 // SUMMARY
 // Branch till network client: broadcasts to find main tills on the local network, joins one
-// with this device's id and name, and checks whether the main till approved, removed or lost it.
+// with this device's id and name, checks whether the main till approved, removed or lost it,
+// and reads the calls the restaurant phone reported.

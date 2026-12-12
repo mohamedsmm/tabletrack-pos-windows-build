@@ -22,6 +22,8 @@ class HubServer {
   final HubStore _store;
   late final HubGateway _gateway;
   HttpServer? _http;
+  final _calls = <IncomingCall>[];
+  int _callSeq = 0;
   RawDatagramSocket? _udp;
   Timer? _uploads;
   String _name = '';
@@ -108,6 +110,22 @@ class HubServer {
     if (request.method == 'GET' && path == '/hub/status') {
       return _status(request.headers.value('x-hub-token'), request.connectionInfo?.remoteAddress.address);
     }
+    if (request.method == 'POST' && path == '/hub/call') {
+      final body = asMap(jsonDecode(await utf8.decoder.bind(request).join()));
+      return _call(request.headers.value('x-hub-token'), asString(body['number']));
+    }
+    if (request.method == 'GET' && path == '/hub/calls') {
+      if (!await _isTill(request)) return (status: 403, body: {'success': false, 'message': 'Not approved'});
+      final after = int.tryParse(request.uri.queryParameters['after'] ?? '') ?? 0;
+      return (
+        status: 200,
+        body: {
+          'success': true,
+          'last': _callSeq,
+          'data': [for (final call in _calls) if (call.id > after) call.toJson()],
+        },
+      );
+    }
     return (status: 404, body: {'success': false, 'message': 'Not found'});
   }
 
@@ -135,6 +153,7 @@ class HubServer {
             status: 'pending',
             address: address,
             lastSeen: DateTime.now(),
+            kind: body['kind'] == 'phone' ? 'phone' : 'till',
           );
     if (index >= 0) {
       list[index] = device;
@@ -164,7 +183,23 @@ class HubServer {
     if (request.connectionInfo?.remoteAddress.isLoopback ?? false) return true;
     final token = request.headers.value('x-hub-token');
     if (token == null) return false;
-    return (await devices()).any((device) => device.token == token && device.isApproved);
+    return (await devices()).any((device) => device.token == token && device.isApproved && !device.isPhone);
+  }
+
+  // Only an approved phone may ring the tills.
+  Future<({int status, Map<String, dynamic> body})> _call(String? token, String? number) async {
+    final list = await devices();
+    final index = list.indexWhere((device) => device.token == token && device.isApproved && device.isPhone);
+    if (token == null || index < 0) return (status: 403, body: {'success': false, 'message': 'Not approved'});
+    final phone = localPhone(number ?? '');
+    if (phone.length < 3 || phone.length > 20) {
+      return (status: 422, body: {'success': false, 'message': 'A phone number is required'});
+    }
+    list[index] = list[index].copyWith(lastSeen: DateTime.now());
+    await saveDevices(list);
+    _calls.add(IncomingCall(id: ++_callSeq, number: phone, from: list[index].alias, at: DateTime.now()));
+    if (_calls.length > 50) _calls.removeAt(0);
+    return (status: 200, body: {'success': true});
   }
 
   String _newToken() {
@@ -176,5 +211,6 @@ class HubServer {
 // SUMMARY
 // Local network server run by the main till: answers discovery broadcasts with its name,
 // registers tills that join (pending until approved), reports each till's status on its
-// heartbeat, keeps the device list, and serves the API gateway to itself and approved tills,
-// uploading the writes taken offline every 20 seconds.
+// heartbeat, keeps the device list, serves the API gateway to itself and approved tills,
+// uploading the writes taken offline every 20 seconds, and passes the calls the approved
+// restaurant phone reports on to every till.

@@ -244,9 +244,10 @@ class LanController extends Notifier<LanState> {
 
   Future<void> approve(String deviceId) async {
     final limit = LicenseSnapshot.fromJson(asMap(await _cache.read('license'))).machinesLimit;
-    final approved = state.devices.where((device) => device.isApproved).length;
-    // The main till is a device of the plan too.
-    if (limit != null && approved + 1 >= limit) {
+    final approved = state.devices.where((device) => device.isApproved && !device.isPhone).length;
+    final phone = state.devices.any((device) => device.deviceId == deviceId && device.isPhone);
+    // The main till is a device of the plan too; the calls phone is not.
+    if (!phone && limit != null && approved + 1 >= limit) {
       state = state.copyWith(error: 'وصلت لحد الأجهزة في الباقة ($limit). جدّد الباقة أو احذف جهازًا.');
       return;
     }

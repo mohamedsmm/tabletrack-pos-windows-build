@@ -50,11 +50,15 @@ class LanDevice {
     required this.status,
     this.address,
     this.lastSeen,
+    this.kind = 'till',
   });
 
   final String deviceId;
   final String alias;
   final String token;
+
+  // 'phone' for the restaurant mobile that reports incoming calls; it is not a till of the plan.
+  final String kind;
 
   // pending until the main till approves it; removed devices keep their row.
   final String status;
@@ -62,6 +66,7 @@ class LanDevice {
   final DateTime? lastSeen;
 
   bool get isApproved => status == 'approved';
+  bool get isPhone => kind == 'phone';
   bool get isOnline =>
       lastSeen != null && DateTime.now().difference(lastSeen!).inSeconds < 45;
 
@@ -73,6 +78,7 @@ class LanDevice {
         status: status ?? this.status,
         address: address ?? this.address,
         lastSeen: lastSeen ?? this.lastSeen,
+        kind: kind,
       );
 
   factory LanDevice.fromJson(Map<String, dynamic> json) => LanDevice(
@@ -82,6 +88,7 @@ class LanDevice {
         status: asString(json['status']) ?? 'pending',
         address: asString(json['address']),
         lastSeen: DateTime.tryParse('${json['last_seen']}'),
+        kind: asString(json['kind']) ?? 'till',
       );
 
   Map<String, dynamic> toJson() => {
@@ -91,6 +98,7 @@ class LanDevice {
         'status': status,
         'address': address,
         'last_seen': lastSeen?.toIso8601String(),
+        'kind': kind,
       };
 }
 
@@ -108,6 +116,32 @@ class BranchMachine {
       );
 }
 
+class IncomingCall {
+  const IncomingCall({required this.id, required this.number, required this.from, required this.at});
+
+  final int id;
+  final String number;
+  final String from;
+  final DateTime at;
+
+  factory IncomingCall.fromJson(Map<String, dynamic> json) => IncomingCall(
+        id: asInt(json['id']) ?? 0,
+        number: asString(json['number']) ?? '',
+        from: asString(json['from']) ?? '',
+        at: DateTime.tryParse('${json['at']}')?.toLocal() ?? DateTime.now(),
+      );
+
+  Map<String, dynamic> toJson() => {'id': id, 'number': number, 'from': from, 'at': at.toUtc().toIso8601String()};
+}
+
+// Egyptian numbers as customers are saved: +20 1001234567 and 0020… become 01001234567.
+String localPhone(String raw) {
+  final digits = raw.replaceAll(RegExp(r'[^0-9+]'), '');
+  if (digits.startsWith('+20')) return '0${digits.substring(3)}';
+  if (digits.startsWith('0020')) return '0${digits.substring(4)}';
+  return digits;
+}
+
 class FoundHub {
   const FoundHub({required this.name, required this.address});
 
@@ -117,5 +151,6 @@ class FoundHub {
 
 // SUMMARY
 // Local network models: this till's role (main, branch till or standalone) with the main till
-// it joined, the devices the main till knows with their approval and last contact, the branch's
-// activated tills as TableTrack lists them, and a main till found on the network.
+// it joined, the tills and phones the main till knows with their approval and last contact, the branch's
+// activated tills as TableTrack lists them, an incoming call the restaurant mobile reported,
+// and a main till found on the network.

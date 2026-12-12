@@ -318,6 +318,27 @@ class SaleController extends Notifier<SaleState> {
 
   void setPax(int pax) => state = state.copyWith(pax: pax < 1 ? 1 : pax);
 
+  // A fresh delivery order for a caller; the delivery details are asked for next.
+  void startDelivery(Customer customer) {
+    OrderType? delivery;
+    for (final type in state.orderTypes) {
+      if (type.isDelivery) {
+        delivery = type;
+        break;
+      }
+    }
+    state = state.copyWith(
+      cart: const [],
+      discount: Money.zero,
+      clearCustomer: true,
+      clearTable: true,
+      clearAppendTo: true,
+      clearLastOrder: true,
+      clearMessages: true,
+    );
+    state = state.copyWith(orderType: delivery, customer: customer);
+  }
+
   void setCustomer(Customer? customer) => state = customer == null
       ? state.copyWith(clearCustomer: true)
       : state.copyWith(customer: customer);

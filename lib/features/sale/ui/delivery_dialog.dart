@@ -4,10 +4,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/kv_cache.dart';
-import '../../../core/json.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import '../../customers/data/customer_lookup.dart';
 import '../../customers/domain/models.dart';
 import '../../delivery/data/delivery_repository.dart';
 import '../../delivery/domain/models.dart';
@@ -47,6 +47,8 @@ class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
     super.initState();
     _loadDrivers();
     _loadSettings();
+    // Opened from an incoming call: the number is there, so the saved name and address are looked up at once.
+    if (_phone.text.trim().isNotEmpty && _address.text.trim().isEmpty) _findCustomer();
   }
 
   @override
@@ -93,18 +95,12 @@ class _DeliveryDialogState extends ConsumerState<_DeliveryDialog> {
     });
     try {
       final services = ref.read(servicesProvider);
-      // Offline the phone is matched against the customer list the till last saw.
-      final data = await services.api.get('/pos/customers', query: {'search': phone}).catchError(
-            (Object error) async => await KvCache(services.db).read('customers:') ?? (throw error),
-            test: (error) => error is ApiException && error.isOffline,
-          );
-      final found = asMapList(data).map(Customer.fromJson).where((customer) => customer.phone.endsWith(phone) || phone.endsWith(customer.phone));
+      final customer = await findCustomerByPhone(services.api, KvCache(services.db), phone);
       if (!mounted) return;
-      if (found.isEmpty) {
+      if (customer == null) {
         setState(() => _error = 'لا يوجد عميل بهذا الرقم، أدخل اسمه وعنوانه.');
         return;
       }
-      final customer = found.first;
       _name.text = customer.name;
       if (customer.addresses.isNotEmpty && _address.text.trim().isEmpty) {
         final address = customer.addresses.firstWhere((item) => item.isDefault, orElse: () => customer.addresses.first);

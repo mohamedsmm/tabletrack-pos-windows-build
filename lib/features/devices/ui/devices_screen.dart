@@ -122,7 +122,7 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
               _Node(
                 id: 'lan:${device.deviceId}',
                 name: device.alias,
-                kind: 'كاشير على شبكة المطعم',
+                kind: device.isPhone ? 'موبايل المكالمات · يعرض رقم المتصل' : 'كاشير على شبكة المطعم',
                 status: !device.isApproved
                     ? 'بانتظار الموافقة'
                     : device.isOnline

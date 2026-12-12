@@ -11,6 +11,7 @@ import '../core/feedback/alerts_watcher.dart';
 import '../core/theme/tokens.dart';
 import '../core/sync/ui/sync_toast.dart';
 import '../core/ui/widgets.dart';
+import '../features/calls/ui/incoming_call_card.dart';
 import '../features/customers/ui/customers_screen.dart';
 import '../features/delivery/ui/delivery_screen.dart';
 import '../features/floor/ui/floor_screen.dart';
@@ -363,6 +364,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                             ),
                             // The settings page shows the sync state itself, and the toast covered its menu.
                             if (_page != PosPage.settings) const SyncToast(),
+                            Positioned(
+                              top: 8,
+                              left: 8,
+                              child: IncomingCallCard(onOpenSale: () => setState(() => _page = PosPage.sale)),
+                            ),
                       if (notice != null)
                         Positioned(
                           bottom: 12,

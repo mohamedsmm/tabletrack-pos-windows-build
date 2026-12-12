@@ -145,7 +145,8 @@ class _PreviewApp extends StatelessWidget {
               platformLinksProvider.overrideWith((ref) async => [
                     PlatformLink.fromJson(const {'id': 1, 'provider': 'twista', 'store_name': 'مطعم الشيف', 'is_active': true}),
                   ]),
-              platformOrdersProvider.overrideWith((ref) async => const []),
+              platformOrdersProvider.overrideWith((ref) async => _platformOrders),
+              platformSelectedOrderProvider.overrideWith(_PreviewSelectedOrder.new),
               sessionProvider.overrideWith(_PreviewSession.new),
             ],
             child: const PlatformOrdersScreen(),
@@ -1390,3 +1391,45 @@ class _PreviewSession extends SessionController {
   @override
   Session build() => Session(permissions: const ['Manage Settings', 'Show Order']);
 }
+
+class _PreviewSelectedOrder extends PlatformSelectedOrderController {
+  @override
+  int? build() => 2;
+}
+
+final _platformOrders = [
+  for (final (id, status, type, pay, by, unmapped) in const [
+    (1, 'pending', 'delivery', 'cash_on_delivery', 'platform', false),
+    (2, 'confirmed', 'delivery', 'digital_payment', 'store', true),
+    (3, 'processing', 'take_away', 'cash_on_delivery', null, false),
+    (4, 'handover', 'delivery', 'digital_payment', 'platform', false),
+    (5, 'picked_up', 'delivery', 'digital_payment', 'platform', false),
+  ])
+    PlatformOrder.fromJson({
+      'id': id,
+      'provider': 'twista',
+      'external_id': '${100450 + id}',
+      'status': status,
+      'order_type': type,
+      'payment_method': pay,
+      'payment_status': pay == 'digital_payment' ? 'paid' : 'unpaid',
+      'delivered_by': by,
+      'total': 180 + id * 45,
+      'received_at': DateTime.now().subtract(Duration(minutes: 4 + id * 6)).toIso8601String(),
+      'unmapped_item_ids': unmapped ? ['77'] : <String>[],
+      'details': {
+        'processing_time': status == 'processing' ? 20 : null,
+        'note': id == 2 ? 'بدون بصل من فضلك' : null,
+        'customer': {
+          'name': ['منى', 'كريم', 'سارة', 'هشام', 'نهى'][id - 1],
+          'phone': by == 'store' ? '01012345678' : null,
+          'address': by == 'store' ? {'text': 'مدينة نصر، شارع عباس العقاد'} : null,
+        },
+        'items': [
+          {'item_id': 10, 'name': 'شاورما لحمة كبير', 'quantity': 2, 'price': 85},
+          {'item_id': 77, 'name': 'بطاطس محمرة', 'quantity': 1, 'price': 35},
+          {'item_id': 12, 'name': 'بيبسي', 'quantity': 2, 'price': 20},
+        ],
+      },
+    }),
+];

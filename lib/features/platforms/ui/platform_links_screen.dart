@@ -8,6 +8,7 @@ import '../../../core/ui/admin_dialogs.dart';
 import '../../../core/ui/widgets.dart';
 import '../controllers/providers.dart';
 import '../domain/models.dart';
+import 'platform_badge.dart';
 import 'platform_items_dialog.dart';
 
 class PlatformLinksScreen extends ConsumerWidget {
@@ -62,7 +63,7 @@ class PlatformLinksScreen extends ConsumerWidget {
             _ProviderCard(
               name: 'تويستا',
               about: 'منصة توصيل مصرية للمطاعم والبقالة والصيدليات. تصل طلبات التوصيل والاستلام، ويوصّلها مندوب تويستا أو مندوب المطعم حسب إعداد المتجر.',
-              logo: const _Logo(asset: 'assets/platforms/twista.png'),
+              logo: const PlatformBadge(provider: 'twista'),
               link: twista,
               onLink: () => _link(context, ref),
               onItems: twista == null
@@ -103,47 +104,19 @@ const _soon = [
   _ProviderCard(
     name: 'طلبات',
     about: 'منصة توصيل طعام وبقالة تعمل في عدد من دول الشرق الأوسط، منها مصر.',
-    logo: _Logo(letter: 'ط', color: Color(0xFFFF5A00)),
+    logo: PlatformBadge(provider: 'talabat'),
   ),
   _ProviderCard(
     name: 'مرسول',
     about: 'تطبيق سعودي لتوصيل الطلبات عبر مناديب مستقلين.',
-    logo: _Logo(letter: 'م', color: Color(0xFF00A859)),
+    logo: PlatformBadge(provider: 'mrsool'),
   ),
   _ProviderCard(
     name: 'جاهز',
     about: 'تطبيق سعودي لتوصيل الطعام من المطاعم.',
-    logo: _Logo(letter: 'ج', color: Color(0xFFE31E24)),
+    logo: PlatformBadge(provider: 'jahez'),
   ),
 ];
-
-// A platform's official logo file goes in assets/platforms/ and replaces its letter badge.
-class _Logo extends StatelessWidget {
-  const _Logo({this.asset, this.letter, this.color});
-
-  final String? asset;
-  final String? letter;
-  final Color? color;
-
-  @override
-  Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(14),
-      child: SizedBox(
-        width: 52,
-        height: 52,
-        child: asset != null
-            ? Image.asset(asset!, fit: BoxFit.cover)
-            : ColoredBox(
-                color: color!,
-                child: Center(
-                  child: Text(letter!, style: T.h2.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
-                ),
-              ),
-      ),
-    );
-  }
-}
 
 class _ProviderCard extends StatelessWidget {
   const _ProviderCard({

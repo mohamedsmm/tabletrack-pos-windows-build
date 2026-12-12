@@ -23,6 +23,15 @@ class PlatformWholeDayController extends Notifier<bool> {
 
 final platformWholeDayProvider = NotifierProvider<PlatformWholeDayController, bool>(PlatformWholeDayController.new);
 
+class PlatformSelectedOrderController extends Notifier<int?> {
+  @override
+  int? build() => null;
+  void select(int? orderId) => state = orderId;
+}
+
+final platformSelectedOrderProvider =
+    NotifierProvider<PlatformSelectedOrderController, int?>(PlatformSelectedOrderController.new);
+
 final platformOrdersProvider = FutureProvider<List<PlatformOrder>>(
   (ref) => ref.read(platformsRepositoryProvider).orders(wholeDay: ref.watch(platformWholeDayProvider)),
 );
@@ -38,4 +47,5 @@ final mappableMenuItemsProvider = FutureProvider.autoDispose<List<MenuItem>>((re
 
 // SUMMARY
 // Riverpod providers for delivery platforms: the branch's links, the platform orders (open only, or the whole day
-// when the cashier asks), a linked store's items, and the menu items a platform item can be linked to.
+// when the cashier asks), the order picked on the orders page, a linked store's items, and the menu items a platform
+// item can be linked to.

@@ -87,6 +87,7 @@ class PlatformOrder {
     this.note,
     this.courierName,
     this.receivedAt,
+    this.processingMinutes,
   });
 
   final int id;
@@ -107,11 +108,14 @@ class PlatformOrder {
   final String? note;
   final String? courierName;
   final DateTime? receivedAt;
+  final int? processingMinutes;
 
   String get providerName => platformName(provider);
   bool get isPickup => orderType == 'take_away';
   bool get storeDelivers => deliveredBy == 'store';
   bool get hasUnmapped => unmappedItemIds.isNotEmpty;
+  // Twista lets a store turn an order down only before anyone has accepted it.
+  bool get canReject => status == 'pending';
   int get itemsCount => lines.fold(0, (sum, line) => sum + line.quantity);
 
   // Only cash the restaurant takes itself goes into the drawer; the platform holds the rest.
@@ -119,8 +123,9 @@ class PlatformOrder {
       paymentMethod == 'cash_on_delivery' && paymentStatus != 'paid' && (storeDelivers || isPickup);
 
   PlatformLane get lane => switch (status) {
-        'pending' || 'accepted' => PlatformLane.incoming,
-        'confirmed' || 'processing' => PlatformLane.kitchen,
+        // Orders paid online reach the store already confirmed, and still wait for it to accept them.
+        'pending' || 'accepted' || 'confirmed' => PlatformLane.incoming,
+        'processing' => PlatformLane.kitchen,
         'handover' => PlatformLane.ready,
         'delivered' || 'canceled' || 'refunded' || 'failed' || 'refund_requested' => PlatformLane.done,
         _ => PlatformLane.out,
@@ -162,6 +167,7 @@ class PlatformOrder {
       unmappedItemIds: {for (final id in (json['unmapped_item_ids'] as List? ?? const [])) id.toString()},
       orderId: asInt(json['order_id']),
       receivedAt: asDate(json['received_at']),
+      processingMinutes: asInt(details['processing_time']),
     );
   }
 }

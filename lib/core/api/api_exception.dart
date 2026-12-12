@@ -39,6 +39,8 @@ class ApiException implements Exception {
   /// plain Arabic line with the server's own words under it, so an English
   /// sentence is never the only thing on screen.
   String? _knownArabic() {
+    // The server already words some refusals in Arabic for the cashier.
+    if (RegExp(r'[\u0600-\u06FF]').hasMatch(message)) return message;
     final text = message.toLowerCase();
     if (text.contains('link code is wrong')) {
       return 'كود الربط غير صحيح أو انتهت صلاحيته. أصدر كودًا جديدًا من لوحة تويستا.';

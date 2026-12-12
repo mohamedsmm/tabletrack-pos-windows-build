@@ -7,7 +7,10 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../controllers/providers.dart';
 import '../domain/models.dart';
-import 'platform_order_dialog.dart';
+import '../controllers/platform_order_flow.dart';
+import 'platform_badge.dart';
+import 'platform_order_actions.dart';
+import 'platform_order_panel.dart';
 
 class PlatformOrdersScreen extends ConsumerWidget {
   const PlatformOrdersScreen({super.key, this.onOpenLinks});
@@ -33,7 +36,31 @@ class PlatformOrdersScreen extends ConsumerWidget {
     final active = links.where((link) => link.isActive).toList();
     final wholeDay = ref.watch(platformWholeDayProvider);
     final open = list.where((order) => order.lane != PlatformLane.done).length;
+    final selectedId = ref.watch(platformSelectedOrderProvider);
+    final selected = list.where((order) => order.id == selectedId).firstOrNull;
 
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: _board(context, ref, p, online, orders, list, active, wholeDay, open, selectedId)),
+        const SizedBox(width: 12),
+        PlatformOrderPanel(order: selected),
+      ],
+    );
+  }
+
+  Widget _board(
+    BuildContext context,
+    WidgetRef ref,
+    Palette p,
+    bool online,
+    AsyncValue<List<PlatformOrder>> orders,
+    List<PlatformOrder> list,
+    List<PlatformLink> active,
+    bool wholeDay,
+    int open,
+    int? selectedId,
+  ) {
     return CardBox(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
       child: Column(
@@ -74,7 +101,7 @@ class PlatformOrdersScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           _InternetNote(online: online),
           const SizedBox(height: 12),
-          Expanded(child: _body(context, ref, p, orders, list, active.isEmpty, wholeDay)),
+          Expanded(child: _body(context, ref, orders, list, active.isEmpty, wholeDay, selectedId)),
         ],
       ),
     );
@@ -83,11 +110,11 @@ class PlatformOrdersScreen extends ConsumerWidget {
   Widget _body(
     BuildContext context,
     WidgetRef ref,
-    Palette p,
     AsyncValue<List<PlatformOrder>> orders,
     List<PlatformOrder> list,
     bool noLinks,
     bool wholeDay,
+    int? selectedId,
   ) {
     if (noLinks && list.isEmpty) {
       return const EmptyState(
@@ -111,10 +138,9 @@ class PlatformOrdersScreen extends ConsumerWidget {
               title: lane.$2,
               color: lane.$3,
               orders: list.where((order) => order.lane == lane.$1).toList(),
-              onOpen: (order) => showDialog<void>(
-                context: context,
-                builder: (_) => PlatformOrderDialog(orderId: order.id),
-              ),
+              selectedId: selectedId,
+              onOpen: (order) => ref.read(platformSelectedOrderProvider.notifier).select(order.id),
+              onStep: (order) => runPlatformStep(context, ref, order),
             ),
           ),
         ],
@@ -193,12 +219,21 @@ class _InternetNote extends StatelessWidget {
 }
 
 class _Lane extends StatelessWidget {
-  const _Lane({required this.title, required this.color, required this.orders, required this.onOpen});
+  const _Lane({
+    required this.title,
+    required this.color,
+    required this.orders,
+    required this.selectedId,
+    required this.onOpen,
+    required this.onStep,
+  });
 
   final String title;
   final Color color;
   final List<PlatformOrder> orders;
+  final int? selectedId;
   final ValueChanged<PlatformOrder> onOpen;
+  final ValueChanged<PlatformOrder> onStep;
 
   @override
   Widget build(BuildContext context) {
@@ -225,7 +260,12 @@ class _Lane extends StatelessWidget {
                 : ListView.separated(
                     itemCount: orders.length,
                     separatorBuilder: (_, _) => const SizedBox(height: 8),
-                    itemBuilder: (_, index) => _OrderCard(order: orders[index], onTap: () => onOpen(orders[index])),
+                    itemBuilder: (_, index) => _OrderCard(
+                      order: orders[index],
+                      selected: orders[index].id == selectedId,
+                      onTap: () => onOpen(orders[index]),
+                      onStep: () => onStep(orders[index]),
+                    ),
                   ),
           ),
         ],
@@ -235,25 +275,29 @@ class _Lane extends StatelessWidget {
 }
 
 class _OrderCard extends StatelessWidget {
-  const _OrderCard({required this.order, required this.onTap});
+  const _OrderCard({required this.order, required this.selected, required this.onTap, required this.onStep});
 
   final PlatformOrder order;
+  final bool selected;
   final VoidCallback onTap;
+  final VoidCallback onStep;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final age = order.receivedAt == null ? null : DateTime.now().difference(order.receivedAt!).inMinutes;
+    final step = platformNextStep(order);
     return CardBox(
       padding: const EdgeInsets.all(12),
       radius: R.chip,
+      color: selected ? Palette.accent.withValues(alpha: 0.10) : null,
       onTap: onTap,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              StatusPill(label: order.providerName, tone: PillTone.warn),
+              PlatformBadge(provider: order.provider, size: 24),
               const SizedBox(width: 8),
               Text('#${order.externalId}', style: T.label.copyWith(color: p.t1)),
               const Spacer(),
@@ -287,6 +331,10 @@ class _OrderCard extends StatelessWidget {
               if (order.hasUnmapped) const StatusPill(label: 'صنف غير مربوط', tone: PillTone.bad, fontSize: 11),
             ],
           ),
+          if (step != null) ...[
+            const SizedBox(height: 10),
+            PrimaryButton(label: platformStepLabel(step), height: 42, fontSize: 14, onTap: onStep),
+          ],
         ],
       ),
     );
@@ -296,4 +344,4 @@ class _OrderCard extends StatelessWidget {
 // SUMMARY
 // «طلبات التطبيقات» page: the delivery-platform orders in lanes (new, in the kitchen, ready, with the courier, and
 // finished when the whole day is shown), a switch between open orders and the whole day, the linked platforms, and a
-// note that these orders need the internet; tapping an order opens it.
+// note that these orders need the internet; each card carries its next step, and tapping one shows it in the side panel.

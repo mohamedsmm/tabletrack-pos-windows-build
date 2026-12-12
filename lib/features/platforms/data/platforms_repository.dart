@@ -19,12 +19,13 @@ class PlatformsRepository {
         await _api.get('/pos/platform-orders', query: {if (wholeDay) 'scope': 'today'}),
       ).map(PlatformOrder.fromJson).toList();
 
-  Future<void> setStatus(int orderId, String status, {int? processingTime, String? reason}) => _api.post(
+  Future<void> setStatus(int orderId, String status, {int? processingTime, String? reason, String? otp}) => _api.post(
         '/pos/platform-orders/$orderId/status',
         body: {
           'status': status,
           if (processingTime != null) 'processing_time': processingTime,
           if (reason != null) 'reason': reason,
+          if (otp != null) 'otp': otp,
         },
       );
 

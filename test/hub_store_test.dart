@@ -127,6 +127,42 @@ void main() {
     expect(store.outbox.length, 7);
   });
 
+  test('kitchen screens see tickets sent while offline and their status changes', () async {
+    await cache.write(HubStore.cacheKey('/pos/kots', const {'limit': '100'}), {
+      'success': true,
+      'data': [
+        {'id': 30, 'kot_number': '12', 'status': 'in_kitchen', 'items': []},
+      ],
+    });
+    final order = data(await call('POST', '/pos/orders', dineIn(5, action: '')));
+    final kot = data(await call('POST', '/pos/orders/${order['id']}/kot', {'order_id': order['id'], 'uuid': 'k1'}));
+
+    Future<List<Map<String, dynamic>>> tickets() async {
+      final reply = await call('GET', '/pos/kots', const {}, const {'limit': '100'});
+      return [for (final row in reply!.body['data'] as List) Map<String, dynamic>.from(row as Map)];
+    }
+
+    final list = await tickets();
+    expect(list.map((row) => row['id']), [kot['kot_id'], 30]);
+    expect(list.first['table_name'], 'T5');
+    expect(list.first['status'], 'pending_confirmation');
+    expect((list.first['items'] as List).single['name'], 'Burger');
+    expect((list.first['items'] as List).single['quantity'], 2);
+
+    expect((await call('PUT', '/pos/kots/${kot['kot_id']}/status', {'status': 'food_ready'}))!.status, 200);
+    expect((await call('PUT', '/pos/kots/30/status', {'status': 'cancelled'}))!.status, 200);
+    expect((await call('PUT', '/pos/kots/30/status', {'status': 'done'}))!.status, 400);
+    expect((await call('PUT', '/pos/kots/-999/status', {'status': 'served'}))!.status, 404);
+
+    final after = await tickets();
+    expect(after.first['status'], 'food_ready');
+    expect(after.last['status'], 'cancelled');
+    final ready = await call('GET', '/pos/kots', const {}, const {'limit': '100', 'status': 'food_ready'});
+    expect((ready!.body['data'] as List).length, 1);
+    // create, KOT and the two accepted status changes wait for upload
+    expect(store.outbox.length, 4);
+  });
+
   test('a move onto a table with an open order is refused', () async {
     final first = data(await call('POST', '/pos/orders', dineIn(5)));
     await call('POST', '/pos/orders', dineIn(6, uuid: 'u2'));
@@ -155,6 +191,8 @@ void main() {
             ],
           },
         };
+      } else if (path.endsWith('/kot')) {
+        reply = {'success': true, 'data': {'kot_id': 77}};
       } else if (path.endsWith('/items')) {
         reply = {
           'success': true,
@@ -178,7 +216,8 @@ void main() {
         {'id': 1, 'quantity': 1},
       ],
     }));
-    await call('POST', '/pos/orders/$id/kot', {'order_id': id, 'order_item_ids': added['added_items'], 'uuid': 'k1'});
+    final kot = data(await call('POST', '/pos/orders/$id/kot', {'order_id': id, 'order_item_ids': added['added_items'], 'uuid': 'k1'}));
+    await call('PUT', '/pos/kots/${kot['kot_id']}/status', {'status': 'food_ready'});
     await gateway.flush();
     await server.close(force: true);
 
@@ -189,6 +228,7 @@ void main() {
       'GET /api/pos/orders/900',
       'PUT /api/pos/orders/900/items',
       'POST /api/pos/orders/900/kot',
+      'PUT /api/pos/kots/77/status',
     ]);
     expect(store.serverIds['$id'], 900);
     expect(store.serverItemIds['${added['added_items'][0]}'], 42);

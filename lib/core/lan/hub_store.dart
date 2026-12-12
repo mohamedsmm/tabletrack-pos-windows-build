@@ -43,6 +43,10 @@ class HubStore {
   // Local order and line ids mapped to the ids the server gave them on upload.
   Map<String, dynamic> serverIds = {};
   Map<String, dynamic> serverItemIds = {};
+  Map<String, dynamic> serverKotIds = {};
+
+  // Kitchen ticket statuses changed here while offline, by ticket id.
+  Map<String, dynamic> _kotStatus = {};
 
   // Writes the server refused on upload, kept so the manager can see them.
   List<Map<String, dynamic>> failed = [];
@@ -59,6 +63,8 @@ class HubStore {
     _autoComplete = state['auto_complete'] != false;
     serverIds = asMap(state['server_ids']);
     serverItemIds = asMap(state['server_item_ids']);
+    serverKotIds = asMap(state['server_kot_ids']);
+    _kotStatus = asMap(state['kot_status']);
     failed = asMapList(state['failed']);
   }
 
@@ -71,6 +77,8 @@ class HubStore {
         'auto_complete': _autoComplete,
         'server_ids': serverIds,
         'server_item_ids': serverItemIds,
+        'server_kot_ids': serverKotIds,
+        'kot_status': _kotStatus,
         'failed': failed,
       });
 
@@ -79,6 +87,7 @@ class HubStore {
     if (outbox.isNotEmpty) return;
     _orders = {};
     _freed = [];
+    _kotStatus = {};
     await save();
   }
 
@@ -126,6 +135,8 @@ class HubStore {
 
   static final _orderPath = RegExp(r'^/pos/orders/(-?\d+)$');
   static final _orderAction = RegExp(r'^/pos/orders/(-?\d+)/(items|kot|status|cancel|pay)$');
+  static final _kotStatusPath = RegExp(r'^/pos/kots/(-?\d+)/status$');
+  static const _kotStatuses = ['pending_confirmation', 'in_kitchen', 'food_ready', 'served', 'cancelled'];
 
   /// The local answer for an order or table route, or null when the route is not handled offline.
   Future<HubReply?> handle(
@@ -137,14 +148,18 @@ class HubStore {
   ) async {
     if (method == 'GET' && path == '/pos/tables') return _tables(query);
     if (method == 'GET' && path == '/pos/orders') return _list(query);
+    if (method == 'GET' && path == '/pos/kots') return _kotList(query);
     final single = _orderPath.firstMatch(path);
     if (single != null && method == 'GET') {
       final order = await _order(single.group(1)!);
       return order == null ? null : HubReply.ok(_describe(order));
     }
     HubReply? reply;
+    final kotStatus = _kotStatusPath.firstMatch(path);
     if (method == 'POST' && path == '/pos/orders') {
       reply = await _create(body);
+    } else if (kotStatus != null && method == 'PUT') {
+      reply = await _setKotStatus(kotStatus.group(1)!, body);
     } else if (single != null && method == 'PUT') {
       reply = await _withOrder(single.group(1)!, (order) => _update(order, body));
     } else {
@@ -170,6 +185,7 @@ class HubStore {
         'auth': auth,
         if (reply.body['local_items'] != null) 'local_items': reply.body.remove('local_items'),
         if (method == 'POST' && path == '/pos/orders') 'local_id': asMap(reply.body['data'])['id'],
+        if (method == 'POST' && path.endsWith('/kot')) 'local_kot': asMap(reply.body['data'])['kot_id'],
       });
     }
     await save();
@@ -505,10 +521,39 @@ class HubStore {
       return HubReply.refuse('Cannot create KOT for a cancelled order', 400);
     }
     final requested = [for (final id in (body['order_item_ids'] as List? ?? const [])) asInt(id)];
-    final items = asMapList(order['items']);
-    final count = requested.isEmpty ? items.length : items.where((line) => requested.contains(asInt(line['id']))).length;
-    if (count == 0) return HubReply.refuse('No items to create KOT', 400);
-    final kot = {'kot_id': -(++_seq), 'uuid': uuid, 'order_id': order['id'], 'items_count': count};
+    final lines = [
+      for (final line in asMapList(order['items']))
+        if (requested.isEmpty || requested.contains(asInt(line['id']))) line,
+    ];
+    if (lines.isEmpty) return HubReply.refuse('No items to create KOT', 400);
+    final id = -(++_seq);
+    // Shaped like a row of GET /pos/kots, so the kitchen screens on the network show it as it is.
+    final kot = {
+      'kot_id': id,
+      'id': id,
+      'uuid': uuid,
+      'kot_number': 'L${-id}',
+      'order_id': order['id'],
+      'order_number': order['order_number'],
+      'order_type': order['order_type_slug'] ?? order['order_type'],
+      'table_name': order['table_name'],
+      'status': 'pending_confirmation',
+      'note': body['note'],
+      'items': [
+        for (final line in lines)
+          {
+            'id': line['id'],
+            'name': line['item_name'] ?? line['name'],
+            'variation': line['variation_name'],
+            'quantity': line['quantity'],
+            'status': 'pending',
+            'note': line['note'],
+            'modifiers': line['modifiers'] ?? const [],
+          },
+      ],
+      'items_count': lines.length,
+      'created_at': DateTime.now().toIso8601String(),
+    };
     order['local_kots'] = [...kots, kot];
     order['kot_ids'] = [...(order['kot_ids'] as List? ?? const []), kot['kot_id']];
     if (const ['draft', 'placed'].contains(_money(order))) {
@@ -517,6 +562,57 @@ class HubStore {
     }
     _put(order);
     return HubReply(200, {'success': true, 'message': 'KOT created successfully', 'data': kot});
+  }
+
+  Iterable<Map<String, dynamic>> get _localKots sync* {
+    for (final order in _orders.values) {
+      yield* asMapList(asMap(order)['local_kots']);
+    }
+  }
+
+  Map<String, dynamic> _withKotStatus(Map<String, dynamic> kot) {
+    final status = asString(_kotStatus['${kot['id'] ?? kot['kot_id']}']);
+    if (status == null) return kot;
+    return {
+      ...kot,
+      'status': status,
+      if (status == 'cancelled')
+        'items': [for (final item in asMapList(kot['items'])) {...item, 'status': 'cancelled'}],
+    };
+  }
+
+  // The last server list, with the tickets sent to the kitchen here and the statuses changed here on top.
+  Future<HubReply> _kotList(Map<String, String> query) async {
+    final cached = asMap(await cachedGet('/pos/kots', query));
+    final today = DateTime.now().toIso8601String().substring(0, 10);
+    final date = query['date'] ?? today;
+    final status = query['status'];
+    final rows = [
+      for (final kot in [
+        for (final local in _localKots)
+          if (asString(local['created_at'])?.startsWith(date) ?? false) local,
+        ...asMapList(cached['data']),
+      ])
+        _withKotStatus(kot),
+    ].where((kot) => status == null || status.isEmpty || kot['status'] == status).toList();
+    return HubReply(200, {
+      'success': true,
+      'data': rows,
+      'meta': {'total': rows.length, 'offset': 0, 'limit': rows.length},
+    });
+  }
+
+  Future<HubReply> _setKotStatus(String id, Map<String, dynamic> body) async {
+    final status = asString(body['status']);
+    if (!_kotStatuses.contains(status)) {
+      return HubReply.refuse('Invalid status. Valid statuses: ${_kotStatuses.join(', ')}', 400);
+    }
+    // A server ticket is checked again by the server on upload; a local one must be from here.
+    if ((asInt(id) ?? 0) < 0 && !_localKots.any((kot) => '${kot['kot_id']}' == id)) {
+      return HubReply.refuse('KOT not found', 404);
+    }
+    _kotStatus[id] = status;
+    return HubReply.ok({'id': asInt(id), 'status': status}, 'KOT status updated');
   }
 
   Future<HubReply> _status(Map<String, dynamic> order, Map<String, dynamic> body) async {
@@ -656,6 +752,6 @@ class HubStore {
 
 // SUMMARY
 // The main till's offline order book: keeps the last server answers, answers the table,
-// order list, order, create, add-items, KOT, status, cancel, pay and update routes with the
-// backend's rules (table holding, cancel and payment targets, per-type status graphs, line
+// order list, order, create, add-items, KOT, kitchen ticket list and ticket status, status,
+// cancel, pay and update routes with the backend's rules (table holding, cancel and payment targets, per-type status graphs, line
 // pricing from the cached menu and tax settings), and queues each accepted write for upload.

@@ -29,6 +29,7 @@ class HubGateway {
 
   static const _passHeaders = ['authorization', 'content-type', 'accept', 'accept-language'];
   static final _localOrder = RegExp(r'/pos/orders/(-\d+)');
+  static final _localKot = RegExp(r'/pos/kots/(-\d+)');
 
   Future<void> handle(HttpRequest request, String path) async {
     final builder = await request.fold<BytesBuilder>(BytesBuilder(), (b, chunk) => b..add(chunk));
@@ -38,7 +39,7 @@ class HubGateway {
       for (final name in _passHeaders)
         if (request.headers.value(name) != null) name: request.headers.value(name)!,
     };
-    final orderRoute = path.startsWith('/pos/orders') || path.startsWith('/pos/tables');
+    final orderRoute = path.startsWith('/pos/orders') || path.startsWith('/pos/tables') || path.startsWith('/pos/kots');
     // While writes wait for upload, the order book here is ahead of the server.
     if (!(orderRoute && _store.hasPending)) {
       final reply = await _send(request.method, _mapPath(path), query, bytes, headers);
@@ -100,9 +101,14 @@ class HubGateway {
   }
 
   // A till may still hold the local id of an order that has since been uploaded.
-  String _mapPath(String path) => path.replaceAllMapped(
+  String _mapPath(String path) => path
+      .replaceAllMapped(
         _localOrder,
         (match) => '/pos/orders/${_store.serverIds[match.group(1)] ?? match.group(1)}',
+      )
+      .replaceAllMapped(
+        _localKot,
+        (match) => '/pos/kots/${_store.serverKotIds[match.group(1)] ?? match.group(1)}',
       );
 
   /// Null when TableTrack cannot be reached.
@@ -165,6 +171,10 @@ class HubGateway {
     if (local != null && _store.serverIds[local] == null) {
       return _fail(entry, 'The order this write belongs to was not uploaded.');
     }
+    final localKot = _localKot.firstMatch(path)?.group(1);
+    if (localKot != null && _store.serverKotIds[localKot] == null) {
+      return _fail(entry, 'The kitchen ticket this write belongs to was not uploaded.');
+    }
     final body = Map<String, dynamic>.from(asMap(entry['body']));
     final orderId = asInt(body['order_id']);
     if (orderId != null && orderId < 0) body['order_id'] = _store.serverIds['$orderId'];
@@ -203,6 +213,9 @@ class HubGateway {
       if (serverId == null) return _fail(entry, 'The server did not return the new order id.');
       _store.serverIds['${entry['local_id']}'] = serverId;
       await _mapCreatedItems(serverId, localItems, auth);
+    } else if (entry['local_kot'] != null) {
+      final serverKot = asInt(data['kot_id'] ?? data['id']);
+      if (serverKot != null) _store.serverKotIds['${entry['local_kot']}'] = serverKot;
     } else if (data['added_items'] is List) {
       final added = data['added_items'] as List;
       for (var i = 0; i < localItems.length && i < added.length; i++) {
@@ -251,6 +264,6 @@ class HubGateway {
 
 // SUMMARY
 // Gateway the main till runs for every till on the network: passes requests to TableTrack
-// unchanged and remembers the answers, answers order and table routes from the local order
+// unchanged and remembers the answers, answers order, table and kitchen routes from the local order
 // book when offline or while uploads are waiting, reports other routes as offline, and
-// uploads the queued writes in order, mapping local order and line ids to the server's.
+// uploads the queued writes in order, mapping local order, line and kitchen ticket ids to the server's.

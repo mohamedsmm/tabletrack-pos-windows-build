@@ -24,6 +24,13 @@ class AppTheme {
     return base.copyWith(
       extensions: [palette],
       splashFactory: NoSplash.splashFactory,
+      // Screens opened on top (pickers, detail pages) zoom in instead of sliding like a phone.
+      pageTransitionsTheme: const PageTransitionsTheme(builders: {
+        TargetPlatform.windows: ZoomPageTransitionsBuilder(),
+        TargetPlatform.android: ZoomPageTransitionsBuilder(),
+        TargetPlatform.linux: ZoomPageTransitionsBuilder(),
+        TargetPlatform.macOS: ZoomPageTransitionsBuilder(),
+      }),
       highlightColor: Colors.transparent,
       hoverColor: palette.w04,
       // One dialog shape for the whole app: no Material shadow frame (the

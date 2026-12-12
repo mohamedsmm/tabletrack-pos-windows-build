@@ -474,7 +474,7 @@ class _ChartCard extends StatelessWidget {
                 Container(
                   width: 12,
                   height: 12,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: Palette.accent,
                     shape: BoxShape.circle,
                   ),

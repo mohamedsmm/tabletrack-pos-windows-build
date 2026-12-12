@@ -15,6 +15,7 @@ import '../features/customers/ui/customers_screen.dart';
 import '../features/delivery/ui/delivery_screen.dart';
 import '../features/floor/ui/floor_screen.dart';
 import '../features/kitchen/ui/kitchen_screen.dart';
+import '../features/settings/manager/sections/appearance_section.dart';
 import '../features/orders/controllers/providers.dart';
 import '../features/orders/ui/orders_screen.dart';
 import '../features/platforms/controllers/providers.dart';
@@ -314,6 +315,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   onThemeToggle: () => ref
                       .read(sessionProvider.notifier)
                       .setTheme(!session.themeDark),
+                  workOffline: session.offlineTestMode,
+                  onOfflineToggle: () => setWorkOffline(ref, !session.offlineTestMode),
                   onLock: () => ref.read(sessionProvider.notifier).signOut(),
                   // The design's avatar switches cashier, the same as locking the till.
                   onUserTap: () => ref.read(sessionProvider.notifier).signOut(),
@@ -331,7 +334,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                             Positioned.fill(
                               child: AnimatedSwitcher(
                                 // Short enough that a cashier switching pages never waits on the animation.
-                                duration: const Duration(milliseconds: 120),
+                                duration: Motion.of(200),
+                                reverseDuration: Motion.of(90),
                                 switchInCurve: Curves.easeOutCubic,
                                 switchOutCurve: Curves.easeInCubic,
                                 // Pages fill the slot, as they did before the switcher wrapped them.
@@ -343,8 +347,17 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                                     ?current,
                                   ],
                                 ),
-                                transitionBuilder: (child, animation) =>
-                                    FadeTransition(opacity: animation, child: child),
+                                // The new page rises a few pixels into place as it fades in.
+                                transitionBuilder: (child, animation) => FadeTransition(
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: Tween(begin: const Offset(0, 0.012), end: Offset.zero).animate(animation),
+                                    child: ScaleTransition(
+                                      scale: Tween(begin: 0.992, end: 1.0).animate(animation),
+                                      child: child,
+                                    ),
+                                  ),
+                                ),
                                 child: KeyedSubtree(key: ValueKey(_page), child: _pageWidget(_page)),
                               ),
                             ),
@@ -408,7 +421,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                                   ),
                                   const SizedBox(width: 6),
                                   Text(
-                                    'بدون اتصال · الطلبات تُحفظ على الجهاز وتُرفع تلقائيًا',
+                                    session.offlineTestMode
+                                        ? 'العمل بدون إنترنت مفعّل · الطلبات تُحفظ على الجهاز وتُرفع عند إيقافه'
+                                        : 'بدون اتصال · الطلبات تُحفظ على الجهاز وتُرفع تلقائيًا',
                                     style: T.tiny.copyWith(
                                       color: Colors.white,
                                       fontSize: 11,

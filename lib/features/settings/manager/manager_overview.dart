@@ -69,6 +69,7 @@ class ManagerOverviewData {
         'devices' => '$devicesUsed من $devicesLimit أجهزة',
         'license' => packageName,
         'restaurant' => '$branchName · ${roles.isEmpty ? 'مستخدم' : roles.first}',
+        'appearance' => 'اللون والوضع والعمل بدون إنترنت',
         'sync' => online ? 'متصل · $lastSyncLabel' : 'بدون اتصال',
         'backup' => 'نسخة قاعدة البيانات المحلية',
         'about' => 'الإصدار والجهاز والسيرفر',

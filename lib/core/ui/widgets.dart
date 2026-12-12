@@ -115,18 +115,23 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = enabled && onTap != null;
+    final fill = color ?? Palette.accent;
     final button = Tappable(
       dimWhenDisabled: true,
       onTap: active ? onTap : null,
-      child: Container(
+      child: AnimatedContainer(
+        duration: Motion.of(180),
+        curve: Curves.easeOut,
         height: height,
         padding: EdgeInsets.symmetric(horizontal: icon == null ? 18 : 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active
-              ? (color ?? Palette.accent)
-              : (color ?? Palette.accent).withValues(alpha: 0.45),
+          color: active ? fill : fill.withValues(alpha: 0.45),
           borderRadius: BorderRadius.circular(radius),
+          boxShadow: [
+            if (active)
+              BoxShadow(color: fill.withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 5)),
+          ],
         ),
         child: Row(
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -198,7 +203,9 @@ class SoftButton extends StatelessWidget {
     return Tappable(
       dimWhenDisabled: true,
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: Motion.of(180),
+        curve: Curves.easeOut,
         height: height,
         padding: EdgeInsets.symmetric(horizontal: icon == null ? 16 : 8),
         alignment: Alignment.center,
@@ -335,9 +342,14 @@ class _TappableState extends State<Tappable> {
   @override
   Widget build(BuildContext context) {
     final clickable = widget.onTap != null;
-    final opacity = !clickable
-        ? (widget.dimWhenDisabled ? 0.55 : 1.0)
-        : (_down ? 0.85 : (_hover ? 0.92 : 1.0));
+    final opacity = !clickable ? (widget.dimWhenDisabled ? 0.55 : 1.0) : (_down ? 0.88 : 1.0);
+    // A small lift under the mouse, a firm press, and a short spring back on release.
+    final lift = (1 - widget.pressedScale) * 0.35;
+    final scale = Motion.calm || !clickable
+        ? 1.0
+        : _down
+            ? widget.pressedScale - 0.01
+            : (_hover ? 1 + lift : 1.0);
     return MouseRegion(
       cursor: clickable ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hover = true),
@@ -352,12 +364,12 @@ class _TappableState extends State<Tappable> {
           onTap: clickable ? _tap : null,
           onTapCancel: clickable ? () => _press(false) : null,
           child: AnimatedScale(
-            scale: _down ? widget.pressedScale : 1,
-            duration: const Duration(milliseconds: 90),
-            curve: Curves.easeOutCubic,
+            scale: scale,
+            duration: Motion.of(_down ? 70 : 220),
+            curve: _down ? Curves.easeOutCubic : Curves.easeOutBack,
             child: AnimatedOpacity(
               opacity: opacity,
-              duration: const Duration(milliseconds: 90),
+              duration: Motion.of(90),
               child: widget.child,
             ),
           ),
@@ -365,6 +377,25 @@ class _TappableState extends State<Tappable> {
       ),
     );
   }
+}
+
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.child});
+
+  final Widget child;
+
+  // Runs once when the child first appears; later rebuilds leave it in place.
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Motion.of(220),
+        curve: Curves.easeOutBack,
+        child: child,
+        builder: (context, value, child) => Opacity(
+          opacity: value.clamp(0, 1),
+          child: Transform.scale(scale: 0.94 + 0.06 * value, child: child),
+        ),
+      );
 }
 
 enum PillTone { neutral, good, bad, warn, accent, info }
@@ -921,6 +952,8 @@ class SideRail extends StatelessWidget {
     this.onUserTap,
     this.onThemeToggle,
     this.dark = false,
+    this.onOfflineToggle,
+    this.workOffline = false,
     this.onLock,
     this.width = 72,
   });
@@ -933,6 +966,8 @@ class SideRail extends StatelessWidget {
   final VoidCallback? onUserTap;
   final VoidCallback? onThemeToggle;
   final bool dark;
+  final VoidCallback? onOfflineToggle;
+  final bool workOffline;
   final VoidCallback? onLock;
   final double width;
 
@@ -952,7 +987,7 @@ class SideRail extends StatelessWidget {
               color: Palette.accent,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.storefront_outlined,
               size: 24,
               color: Palette.onAccent,
@@ -984,6 +1019,14 @@ class SideRail extends StatelessWidget {
               },
             ),
           ),
+          if (onOfflineToggle != null)
+            _RailButton(
+              icon: workOffline ? Icons.cloud_off_outlined : Icons.cloud_done_outlined,
+              label: workOffline ? 'يعمل بدون إنترنت · اضغط للاتصال' : 'متصل · اضغط للعمل بدون إنترنت',
+              active: workOffline,
+              color: workOffline ? const Color(0xFFB45309) : null,
+              onTap: onOfflineToggle!,
+            ),
           if (onThemeToggle != null)
             _RailButton(
               icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -1027,6 +1070,7 @@ class _RailButton extends StatefulWidget {
     required this.onTap,
     this.active = false,
     this.size = 44,
+    this.color,
   });
 
   final IconData icon;
@@ -1034,6 +1078,7 @@ class _RailButton extends StatefulWidget {
   final VoidCallback onTap;
   final bool active;
   final double size;
+  final Color? color;
 
   @override
   State<_RailButton> createState() => _RailButtonState();
@@ -1045,8 +1090,9 @@ class _RailButtonState extends State<_RailButton> {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final tint = widget.color ?? Palette.accent;
     final bg = widget.active
-        ? Palette.accent.withValues(alpha: 0.14)
+        ? tint.withValues(alpha: 0.14)
         : (_hover ? p.w06 : Colors.transparent);
     return Tooltip(
       message: widget.label,
@@ -1054,12 +1100,12 @@ class _RailButtonState extends State<_RailButton> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
+        child: Tappable(
           onTap: widget.onTap,
-          // The design moves the rail highlight with `transition: background .15s ease`.
+          pressedScale: 0.9,
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 150),
-            curve: Curves.ease,
+            duration: Motion.of(180),
+            curve: Curves.easeOutCubic,
             width: 44,
             height: widget.size,
             margin: const EdgeInsets.symmetric(vertical: 2),
@@ -1068,10 +1114,15 @@ class _RailButtonState extends State<_RailButton> {
               color: bg,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(
-              widget.icon,
-              size: 22,
-              color: widget.active ? Palette.accent : p.t3,
+            child: AnimatedScale(
+              scale: widget.active ? 1.12 : 1,
+              duration: Motion.of(240),
+              curve: Curves.easeOutBack,
+              child: Icon(
+                widget.icon,
+                size: 22,
+                color: widget.active ? tint : p.t3,
+              ),
             ),
           ),
         ),

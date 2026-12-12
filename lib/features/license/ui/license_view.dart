@@ -161,7 +161,7 @@ class LicenseView extends StatelessWidget {
                     color: Palette.accent.withValues(alpha: 0.12),
                     borderRadius: BorderRadius.circular(26),
                   ),
-                  child: const Icon(Icons.receipt_long_outlined,
+                  child: Icon(Icons.receipt_long_outlined,
                       size: 36, color: Palette.accent),
                 ),
                 const SizedBox(height: 18),

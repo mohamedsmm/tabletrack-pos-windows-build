@@ -20,6 +20,8 @@ class PosApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     final palette = session.themeDark ? Palette.dark : Palette.light;
+    // The brand colour is read straight from Palette, so every screen is rebuilt in place when it changes.
+    ref.listen(sessionProvider.select((s) => s.accentColor), (_, _) => WidgetsBinding.instance.reassembleApplication());
 
     return MaterialApp(
       title: 'iCodet POS',
@@ -35,8 +37,8 @@ class PosApp extends ConsumerWidget {
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: MediaQuery.withClampedTextScaling(
-          minScaleFactor: 1,
-          maxScaleFactor: 1.15,
+          minScaleFactor: session.largeText ? 1.12 : 1,
+          maxScaleFactor: session.largeText ? 1.25 : 1.15,
           child: child ?? const SizedBox.shrink(),
         ),
       ),

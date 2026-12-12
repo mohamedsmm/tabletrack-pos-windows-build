@@ -181,6 +181,12 @@ const managerGroups = <ManagerGroup>[
       icon: Icons.password_outlined,
     ),
     ManagerSection(
+      id: 'appearance',
+      title: 'المظهر والاتصال',
+      subtitle: 'اللون والوضع والعمل بدون إنترنت',
+      icon: Icons.palette_outlined,
+    ),
+    ManagerSection(
       id: 'sync',
       title: 'الجهاز والمزامنة',
       subtitle: 'الاتصال والبيانات المحلية',

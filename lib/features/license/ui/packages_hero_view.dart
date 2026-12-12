@@ -128,7 +128,7 @@ class PackagesHeroView extends StatelessWidget {
               color: Palette.accent,
               borderRadius: BorderRadius.circular(13),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.diamond_outlined,
               size: 20,
               color: Palette.onAccent,
@@ -317,7 +317,7 @@ class PackagesHeroView extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.check_circle, size: 17, color: Palette.accent),
+          Icon(Icons.check_circle, size: 17, color: Palette.accent),
           const SizedBox(width: 7),
           Text(
             'الباقة الحالية',

@@ -113,9 +113,12 @@ class HubGateway {
     List<int> bytes,
     Map<String, String> headers,
   ) async {
+    final upstream = _upstream();
+    // No upstream means this till works without internet on purpose: answer from the hub.
+    if (upstream.isEmpty) return null;
     try {
       final response = await _dio.request<List<int>>(
-        '${_upstream()}$path',
+        '$upstream$path',
         data: bytes.isEmpty ? null : Stream.fromIterable([bytes]),
         queryParameters: query,
         options: Options(method: method, headers: {...headers, if (bytes.isNotEmpty) 'content-length': bytes.length}),

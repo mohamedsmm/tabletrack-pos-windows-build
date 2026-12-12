@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_exception.dart';
@@ -27,6 +28,9 @@ class SessionController extends Notifier<Session> {
     api.baseUrl = session.baseUrl ?? AppConfig.defaultBaseUrl;
     api.userToken = session.userToken;
     api.machineToken = session.machineToken;
+    api.workOffline = session.offlineTestMode;
+    Palette.useAccent(Color(session.accentColor ?? Palette.brand.toARGB32()));
+    Motion.calm = session.calmMotion;
   }
 
   Future<void> update(Session next) async {

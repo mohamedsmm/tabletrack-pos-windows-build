@@ -168,7 +168,7 @@ class PaymentDoneDialog extends StatelessWidget {
     Widget money(Money? value) => value == null
         ? Text('بانتظار السيرفر', style: T.small.copyWith(color: p.t4))
         : MoneyText(value, style: T.money, symbol: true);
-    return Dialog(
+    return PopIn(child: Dialog(
       backgroundColor: Colors.transparent,
       elevation: 0,
       child: SizedBox(
@@ -218,6 +218,6 @@ class PaymentDoneDialog extends StatelessWidget {
           ),
         ),
       ),
-    );
+    ));
   }
 }

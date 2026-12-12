@@ -87,7 +87,7 @@ class LanController extends Notifier<LanState> {
   static const _configKey = 'lan.config';
 
   late final KvCache _cache = KvCache(ref.read(servicesProvider).db);
-  late final HubServer _server = HubServer(_cache, () => _api.baseUrl);
+  late final HubServer _server = HubServer(_cache, () => _api.workOffline ? '' : _api.baseUrl);
   final _client = HubClient();
   Timer? _heartbeat;
   StreamSubscription<void>? _deviceChanges;

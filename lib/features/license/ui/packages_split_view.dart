@@ -82,7 +82,7 @@ class PackagesSplitView extends StatelessWidget {
                       color: Palette.accent,
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    child: const Icon(Icons.diamond_outlined,
+                    child: Icon(Icons.diamond_outlined,
                         size: 23, color: Palette.onAccent),
                   ),
                   const SizedBox(width: 12),

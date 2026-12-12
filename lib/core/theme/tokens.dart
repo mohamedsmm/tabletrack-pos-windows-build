@@ -73,11 +73,30 @@ class Palette extends ThemeExtension<Palette> {
   final Color shadow;
 
   // iCodet brand: teal from icodet.net, neutrals tinted toward its ink #163D46.
-  static const Color accent = Color(0xFF087E8B);
-  static const Color accentSoft = Color(0xFF2A97A3);
-  static const Color accentLight = Color(0xFF8FCFD5);
-  // Text and icons on the accent: white reads on the teal where the old orange needed black.
-  static const Color onAccent = Color(0xFFFFFFFF);
+  static const Color brand = Color(0xFF087E8B);
+
+  // The colours a restaurant can pick for its till; the first is iCodet's own.
+  static const brandChoices = <Color>[
+    brand,
+    Color(0xFF2563EB),
+    Color(0xFF7C3AED),
+    Color(0xFFDB2777),
+    Color(0xFFDC2626),
+    Color(0xFFEA580C),
+    Color(0xFFCA8A04),
+    Color(0xFF16A34A),
+    Color(0xFF0F172A),
+  ];
+
+  // Set from the device's choice before the app builds; every screen reads it from here.
+  static Color accent = brand;
+  static Color onAccent = Colors.white;
+
+  static void useAccent(Color color) {
+    accent = color;
+    // A light pick such as yellow needs dark text to stay readable.
+    onAccent = color.computeLuminance() > 0.45 ? const Color(0xFF111827) : Colors.white;
+  }
 
   static const Palette light = Palette(
     isDark: false,
@@ -160,6 +179,13 @@ class Palette extends ThemeExtension<Palette> {
 }
 
 /// Radii and spacing used across the design (panels 28, cards 20-24, controls 16-20).
+class Motion {
+  // The device's "calm motion" choice: no press bounce and near-instant page changes.
+  static bool calm = false;
+
+  static Duration of(int milliseconds) => Duration(milliseconds: calm ? 0 : milliseconds);
+}
+
 class R {
   static const double panel = 28;
   static const double card = 24;

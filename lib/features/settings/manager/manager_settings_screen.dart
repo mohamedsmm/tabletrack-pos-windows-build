@@ -21,6 +21,7 @@ import '../../taxes/data/taxes_repository.dart';
 import 'manager_overview.dart';
 import 'manager_sections.dart';
 import 'manager_shell.dart';
+import 'sections/appearance_section.dart';
 import 'sections/device_sync_section.dart';
 import 'sections/operations_sections.dart';
 import '../../printers/data/local_printers.dart';
@@ -161,6 +162,7 @@ class _ManagerSettingsScreenState extends ConsumerState<ManagerSettingsScreen> {
         'kitchens' => const KitchensSection(),
         'delivery' => const DeliverySection(),
         'receipt' => const ReceiptSection(),
+        'appearance' => const AppearanceSection(),
         'sync' => const DeviceSyncSection(),
         'backup' => const BackupSection(),
         'about' => const AboutSection(),

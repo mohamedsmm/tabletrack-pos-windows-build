@@ -1084,7 +1084,7 @@ class _TablePickerState extends State<TablePicker> {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final free = widget.tables.where((t) => t.isFree).length;
-    return Dialog(
+    return PopIn(child: Dialog(
       // The app's dialogTheme supplies the shape and drops the shadow frame.
       insetPadding: const EdgeInsets.all(16),
       child: SizedBox(
@@ -1175,7 +1175,7 @@ class _TablePickerState extends State<TablePicker> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 

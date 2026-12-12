@@ -54,7 +54,7 @@ class AdminDialog extends StatelessWidget {
     final p = Palette.of(context);
     return Directionality(
       textDirection: TextDirection.rtl,
-      child: Dialog(
+      child: PopIn(child: Dialog(
         backgroundColor: p.card,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(R.card)),
@@ -91,7 +91,7 @@ class AdminDialog extends StatelessWidget {
             ],
           ),
         ),
-      ),
+      )),
     );
   }
 }

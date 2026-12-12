@@ -31,6 +31,15 @@ class ApiClient {
   String? userToken;
   String? machineToken;
 
+  // Set by the device's "work without internet" switch; the main till on the LAN still answers.
+  bool workOffline = false;
+
+  void _refuseWhenOffline() {
+    if (workOffline && _gateway == null) {
+      throw ApiException(failure: ApiFailure.offline, message: 'العمل بدون إنترنت مفعّل على هذا الجهاز.');
+    }
+  }
+
   /// Called when the server answers 401 so the app can drop to the lock screen.
   void Function()? onUnauthorized;
 
@@ -121,6 +130,7 @@ class ApiClient {
   }) async {
     final headers = <String, String>{};
     if (userToken != null) headers['Authorization'] = 'Bearer $userToken';
+    _refuseWhenOffline();
     try {
       final response = await _dio.request<dynamic>(
         path,
@@ -168,6 +178,7 @@ class ApiClient {
       data = {...body, 'pos_machine_token': machineToken};
     }
 
+    _refuseWhenOffline();
     try {
       final response = await _dio.request<dynamic>(
         path,

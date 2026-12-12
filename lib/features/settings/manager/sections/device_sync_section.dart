@@ -197,47 +197,22 @@ class DeviceSyncSection extends ConsumerWidget {
                     children: [
                       Text('التنبيهات', style: T.label.copyWith(color: p.t1)),
                       const SizedBox(height: 4),
-                      _SwitchRow(
+                      SettingSwitchRow(
                         label: 'صوت عند وصول طلب أونلاين',
                         value: ref.watch(soundOnlineProvider),
                         onChanged: (value) => ref.read(soundOnlineProvider.notifier).set(value),
                       ),
-                      _SwitchRow(
+                      SettingSwitchRow(
                         label: 'صوت عند جاهزية طلب في المطبخ',
                         value: ref.watch(soundReadyProvider),
                         onChanged: (value) => ref.read(soundReadyProvider.notifier).set(value),
                       ),
-                      _SwitchRow(
+                      SettingSwitchRow(
                         label: 'صوت الـPOS',
                         hint: 'بيب عند إضافة صنف، ونغمة عند البيع، وصوت تحذير عند الرفض.',
                         value: ref.watch(posSoundsProvider),
                         onChanged: (value) => ref.read(posSoundsProvider.notifier).set(value),
                         last: true,
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                CardBox(
-                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
-                  child: Row(
-                    children: [
-                      PosSwitch(
-                        value: session.offlineTestMode,
-                        onChanged: (value) => ref
-                            .read(sessionProvider.notifier)
-                            .update(session.copyWith(offlineTestMode: value)),
-                      ),
-                      const SizedBox(width: 10),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('تجربة العمل بدون إنترنت', style: T.small.copyWith(color: p.t1)),
-                            Text('لمحاكاة سلوك البرنامج عند انقطاع الاتصال.',
-                                style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
-                          ],
-                        ),
                       ),
                     ],
                   ),
@@ -287,8 +262,9 @@ class DeviceSyncSection extends ConsumerWidget {
   }
 }
 
-class _SwitchRow extends StatelessWidget {
-  const _SwitchRow({
+class SettingSwitchRow extends StatelessWidget {
+  const SettingSwitchRow({
+    super.key,
     required this.label,
     required this.value,
     required this.onChanged,

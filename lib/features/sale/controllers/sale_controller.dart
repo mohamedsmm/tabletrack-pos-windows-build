@@ -10,6 +10,7 @@ import '../../../core/api/api_exception.dart';
 import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
 import '../../../core/money.dart';
+import '../../../core/sync/device_profile.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../floor/data/floor_repository.dart';
 import '../../catalog/domain/models.dart';
@@ -27,12 +28,16 @@ export '../domain/sale_state.dart';
 
 class SaleController extends Notifier<SaleState> {
   final _uuid = const Uuid();
-  int _offlineCounter = 0;
   Timer? _searchTimer;
+  StreamSubscription<void>? _uploads;
 
   @override
   SaleState build() {
-    ref.onDispose(() => _searchTimer?.cancel());
+    _uploads = ref.read(servicesProvider).sync.changes.listen((_) => _adoptUploaded());
+    ref.onDispose(() {
+      _searchTimer?.cancel();
+      _uploads?.cancel();
+    });
     Future.microtask(load);
     return const SaleState();
   }
@@ -74,6 +79,7 @@ class SaleController extends Notifier<SaleState> {
       final orderTypes = _orderedTypes(await _loadOrderTypes());
       final pricing = await _loadPricing();
       final tables = await _floorTables();
+      unawaited(_refreshDeviceProfile());
       trace('menu load done categories=${categories.length} items=${items.length} '
           'types=${orderTypes.length} tables=${tables.length}');
       ref.read(connectivityProvider.notifier).markOnline();
@@ -147,6 +153,15 @@ class SaleController extends Notifier<SaleState> {
   }
 
   KvCache get _kv => KvCache(ref.read(servicesProvider).db);
+
+  Future<void> _refreshDeviceProfile() async {
+    try {
+      await ref.read(servicesProvider).sync.refreshDeviceProfile();
+    } catch (error) {
+      // The saved profile keeps working until the server answers again.
+      trace('device profile refresh failed: $error');
+    }
+  }
 
   /// The branch's tables, so the picker opens on real data instead of an empty
   /// grid. A branch with no floor yet is not an error for the sale screen.
@@ -431,6 +446,11 @@ class SaleController extends Notifier<SaleState> {
       action: action,
       approvalToken: approvalToken,
     );
+    final profile = await services.sync.deviceProfile();
+    // A discount may need a manager, which only the server can confirm, so it keeps the online path.
+    if (profile.savesLocallyFirst && state.discount.isZero) {
+      return _saveLocalFirst(uuid: uuid, payload: payload, profile: profile);
+    }
     state = state.copyWith(submitting: true, clearMessages: true);
 
     try {
@@ -473,6 +493,9 @@ class SaleController extends Notifier<SaleState> {
   /// cart goes onto that order and only the new lines reach the kitchen.
   Future<PosOrder?> _addToOpenOrder(PosOrder target, String action) async {
     final services = ref.read(servicesProvider);
+    if ((await services.sync.deviceProfile()).savesLocallyFirst) {
+      return _addToOpenOrderFirst(target, action);
+    }
     final orders = OrdersRepository(services.api);
     state = state.copyWith(submitting: true, clearMessages: true);
     try {
@@ -499,6 +522,90 @@ class SaleController extends Notifier<SaleState> {
     } catch (error) {
       trace('add to order failed: $error');
       state = state.copyWith(submitting: false, error: 'تعذّرت إضافة الأصناف: ${cashierMessage(error)}');
+      return null;
+    }
+  }
+
+  Future<PosOrder?> _addToOpenOrderFirst(PosOrder target, String action) async {
+    final sync = ref.read(servicesProvider).sync;
+    state = state.copyWith(submitting: true, clearMessages: true);
+    try {
+      final waiting = await sync.queueOrderItems(
+        orderId: target.id,
+        items: [for (final line in state.cart) line.toOrderItem()],
+        kot: action.isNotEmpty,
+      );
+      final order = waiting
+          ? target.withAddedLines(cartLines(), state.totals.total)
+          : await OrdersRepository(ref.read(servicesProvider).api).get(target.id);
+      state = state.copyWith(submitting: false, lastOrder: order, appendTo: order);
+      if (waiting) unawaited(sync.flush().then((_) => _adoptServerOrder(target.id)));
+      return order;
+    } on ApiException catch (error) {
+      state = state.copyWith(submitting: false, error: error.displayMessage);
+      return null;
+    } catch (error) {
+      trace('add to order failed: $error');
+      state = state.copyWith(submitting: false, error: 'تعذّرت إضافة الأصناف: ${cashierMessage(error)}');
+      return null;
+    }
+  }
+
+  // The device's figures are for the screen only: the server's order replaces them once it answers.
+  Future<void> _adoptServerOrder(int id) async {
+    try {
+      final fresh = await OrdersRepository(ref.read(servicesProvider).api).get(id);
+      if (!ref.mounted) return;
+      state = state.copyWith(
+        lastOrder: state.lastOrder?.id == id ? fresh : null,
+        appendTo: state.appendTo?.id == id ? fresh : null,
+      );
+    } on ApiException catch (error) {
+      trace('order $id refresh after upload failed: ${error.message}');
+    }
+  }
+
+  Future<void> _adoptUploaded() async {
+    final uuid = _offlineUuid;
+    final order = state.lastOrder;
+    if (uuid == null || order == null || !order.isOffline) return;
+    final orderId = await ref.read(servicesProvider).sync.uploadedOrderId(uuid);
+    if (orderId == null || !ref.mounted || state.lastOrder?.tempNumber != order.tempNumber) return;
+    try {
+      final fresh = await OrdersRepository(ref.read(servicesProvider).api).get(orderId);
+      if (ref.mounted && state.lastOrder?.tempNumber == order.tempNumber) {
+        state = state.copyWith(lastOrder: fresh);
+      }
+    } on ApiException catch (error) {
+      trace('uploaded order $orderId refresh failed: ${error.message}');
+    }
+  }
+
+  // Saved here with the till's own number and shown at once; the upload runs behind the cashier.
+  Future<PosOrder?> _saveLocalFirst({
+    required String uuid,
+    required Map<String, dynamic> payload,
+    required DeviceProfile profile,
+  }) async {
+    final services = ref.read(servicesProvider);
+    final session = ref.read(sessionProvider);
+    state = state.copyWith(submitting: true, clearMessages: true);
+    try {
+      final number = await services.sync.saveLocalOrder(
+        uuid: uuid,
+        payload: payload,
+        profile: profile,
+        userId: session.userId,
+        userName: session.userName,
+      );
+      _offlineUuid = uuid;
+      final order = _localOrder(number);
+      state = state.copyWith(submitting: false, lastOrder: order);
+      unawaited(services.sync.flush());
+      return order;
+    } catch (error) {
+      trace('local order save failed: $error');
+      state = state.copyWith(submitting: false, error: 'تعذّر حفظ الطلب على الجهاز: ${cashierMessage(error)}');
       return null;
     }
   }
@@ -535,6 +642,10 @@ class SaleController extends Notifier<SaleState> {
       userName: session.userName,
       createdAt: DateTime.now(),
     );
+    return _localOrder(tempNumber);
+  }
+
+  PosOrder _localOrder(String tempNumber) {
     final totals = state.totals;
     return PosOrder(
       id: 0,

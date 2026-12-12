@@ -422,7 +422,7 @@ class HubStore {
     final order = <String, dynamic>{
       'id': id,
       'uuid': uuid,
-      'order_number': 'L$_seq',
+      'order_number': asString(body['device_number']) ?? 'L$_seq',
       'order_type': type,
       'order_type_slug': type,
       'order_type_id': orderTypeId,

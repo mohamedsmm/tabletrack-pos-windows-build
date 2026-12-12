@@ -9,6 +9,7 @@ import 'package:uuid/uuid.dart';
 import '../api/api_client.dart';
 import '../api/api_exception.dart';
 import '../db/database.dart';
+import 'device_profile.dart';
 import 'settings_sync.dart';
 import '../diag/trace.dart';
 import '../json.dart';
@@ -52,6 +53,13 @@ class SyncService {
   bool online = true;
   DateTime? lastSyncedAt;
   final _controller = StreamController<void>.broadcast();
+  Future<SyncOutcome>? _flushing;
+
+  static const _profileKey = 'device.profile';
+  static const _counterKey = 'device.counter';
+
+  // A write saved on the device waits this long for the server before the cashier moves on.
+  static const _patience = Duration(milliseconds: 700);
 
   Stream<void> get changes => _controller.stream;
 
@@ -111,6 +119,7 @@ class SyncService {
         'shift_open' => 'فتح وردية',
         'shift_close' => 'إغلاق وردية',
         'order_action' => 'تعديل طلب',
+        'order_items' => 'إضافة أصناف',
         _ => 'حركة درج',
       };
 
@@ -150,6 +159,7 @@ class SyncService {
       'payment' => 'دفعة ${payload['amount']} ج.م (${payload['method']}) للطلب رقم $orderId على السيرفر',
       'kot' => 'تذكرة مطبخ للطلب رقم $orderId على السيرفر',
       'order_action' => '${payload['label']}',
+      'order_items' => 'إضافة أصناف على الطلب رقم $orderId',
       _ => _kindLabel(entry.kind),
     };
   }
@@ -281,6 +291,12 @@ class SyncService {
     Map<String, dynamic> body = const {},
     required String label,
   }) async {
+    if (!kIsWeb && (await deviceProfile()).savesLocallyFirst) {
+      return _queueFirst(
+        'order_action',
+        {'method': method, 'path': path, 'body': body, 'label': label},
+      );
+    }
     try {
       await _call(method, path, body);
       return false;
@@ -293,6 +309,130 @@ class SyncService {
       );
       return true;
     }
+  }
+
+  /// Lines added to an open order, saved on the device first. The kitchen ticket
+  /// for them goes up in the same step, so a retry never prints them twice.
+  /// True while it is still waiting for the server.
+  Future<bool> queueOrderItems({
+    required int orderId,
+    required List<Map<String, dynamic>> items,
+    required bool kot,
+  }) {
+    final uuid = _uuid.v4();
+    return _queueFirst('order_items', {
+      'order_id': orderId,
+      'items': [for (final item in items) {...item, 'action': 'add'}],
+      'uuid': uuid,
+      if (kot) 'kot_uuid': _uuid.v4(),
+    }, uuid: uuid);
+  }
+
+  // Written to the queue at once, then given a moment to reach the server. A refusal
+  // in that moment is said on the screen right away instead of only in the refused list.
+  Future<bool> _queueFirst(String kind, Map<String, dynamic> payload, {String? uuid}) async {
+    final key = uuid ?? _uuid.v4();
+    await queueOutbox(kind: kind, uuid: key, payload: payload);
+    final row = await settle(key);
+    if (row?.status == 'failed') {
+      await markReviewed(key);
+      throw ApiException(
+        failure: ApiFailure.validation,
+        message: row?.lastError ?? 'رفض السيرفر العملية.',
+      );
+    }
+    return row?.status != 'sent';
+  }
+
+  /// The row of a write just queued, after the upload had its chance. With device-first
+  /// saving on, a slow line only gets [_patience]; the upload carries on behind the cashier.
+  Future<OutboxEntry?> settle(String uuid) async {
+    final upload = flush();
+    if ((await deviceProfile()).savesLocallyFirst) {
+      try {
+        await upload.timeout(_patience);
+      } on TimeoutException {
+        trace('outbox $uuid still uploading');
+      }
+    } else {
+      await upload;
+    }
+    return outboxRow(uuid);
+  }
+
+  Future<DeviceProfile> deviceProfile() async {
+    if (kIsWeb) return const DeviceProfile();
+    final raw = await _readKv(_profileKey);
+    return raw == null ? const DeviceProfile() : DeviceProfile.fromJson(asMap(jsonDecode(raw)));
+  }
+
+  /// Asks the server for this till's code and the branch switch. Kept on the device,
+  /// so a till started without internet still numbers its orders.
+  Future<DeviceProfile> refreshDeviceProfile() async {
+    final reply = asMap(await _api.get('/pos/device', withMachine: true));
+    final profile = DeviceProfile.fromJson(reply['data'] is Map ? asMap(reply['data']) : reply);
+    if (!kIsWeb) await _writeKv(_profileKey, jsonEncode(profile.toJson()));
+    return profile;
+  }
+
+  /// Turns device-first saving on or off for the whole branch. Needs Manage Settings on the server.
+  Future<DeviceProfile> setOfflineFirst(bool value) async {
+    await _api.put('/pos/policies', body: {'offline_first': value});
+    return refreshDeviceProfile();
+  }
+
+  Future<String?> _readKv(String key) async {
+    final row = await (_db.select(_db.kvEntries)..where((t) => t.key.equals(key))).getSingleOrNull();
+    return row?.value;
+  }
+
+  Future<void> _writeKv(String key, String value) => _db.into(_db.kvEntries).insertOnConflictUpdate(
+        KvEntriesCompanion.insert(key: key, value: value, updatedAt: DateTime.now()),
+      );
+
+  /// Saves a new order on the device with the till's next number, in one step with
+  /// the counter, so a crash can never hand the same number out twice. The same
+  /// uuid saved again returns the number it already has.
+  Future<String> saveLocalOrder({
+    required String uuid,
+    required Map<String, dynamic> payload,
+    required DeviceProfile profile,
+    required int? userId,
+    required String? userName,
+  }) async {
+    final number = await _db.transaction(() async {
+      final saved = await (_db.select(_db.offlineOrders)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+      if (saved != null) return saved.tempNumber;
+      final used = int.tryParse(await _readKv(_counterKey) ?? '') ?? 0;
+      final next = (used > profile.lastNumber ? used : profile.lastNumber) + 1;
+      final number = profile.number(next);
+      final createdAt = DateTime.now();
+      await _db.into(_db.offlineOrders).insert(
+            OfflineOrdersCompanion.insert(
+              uuid: uuid,
+              payload: jsonEncode({
+                ...payload,
+                'device_number': number,
+                'device_created_at': createdAt.toUtc().toIso8601String(),
+              }),
+              createdAt: createdAt,
+              tempNumber: number,
+              userId: Value(userId),
+              userName: Value(userName),
+            ),
+          );
+      await _writeKv(_counterKey, '$next');
+      return number;
+    });
+    _controller.add(null);
+    return number;
+  }
+
+  /// The order the server made from one saved on this device, once it is up.
+  Future<int?> uploadedOrderId(String uuid) async {
+    if (kIsWeb) return null;
+    final row = await (_db.select(_db.offlineOrders)..where((t) => t.uuid.equals(uuid))).getSingleOrNull();
+    return row?.status == 'synced' ? row?.orderId : null;
   }
 
   Future<dynamic> _call(String method, String path, Map<String, dynamic> body) => switch (method) {
@@ -343,23 +483,27 @@ class SyncService {
     required Map<String, dynamic> payment,
   }) async {
     if (kIsWeb) return;
-    final row =
-        await (_db.select(_db.offlineOrders)..where((t) => t.uuid.equals(uuid)))
-            .getSingleOrNull();
-    final orderId = row?.orderId;
-    // A row the sync already uploaded is never read again, so a payment parked
-    // on it would stay on the device forever. Send it as its own outbox entry.
-    if (row != null && row.status == 'synced' && orderId != null) {
-      await queueOutbox(
-        kind: 'payment',
-        uuid: payment['uuid']?.toString() ?? uuid,
-        payload: {...payment, 'order_id': orderId},
-        userId: row.userId,
-      );
-      return;
-    }
-    await (_db.update(_db.offlineOrders)..where((t) => t.uuid.equals(uuid)))
-        .write(OfflineOrdersCompanion(paymentJson: Value(jsonEncode(payment))));
+    // One step with the upload's own write, so a payment taken while its order is
+    // going up lands either on the row or in the queue, never in between.
+    await _db.transaction(() async {
+      final row =
+          await (_db.select(_db.offlineOrders)..where((t) => t.uuid.equals(uuid)))
+              .getSingleOrNull();
+      final orderId = row?.orderId;
+      // A row the sync already uploaded is never read again, so a payment parked
+      // on it would stay on the device forever. Send it as its own outbox entry.
+      if (row != null && row.status == 'synced' && orderId != null) {
+        await queueOutbox(
+          kind: 'payment',
+          uuid: payment['uuid']?.toString() ?? uuid,
+          payload: {...payment, 'order_id': orderId},
+          userId: row.userId,
+        );
+        return;
+      }
+      await (_db.update(_db.offlineOrders)..where((t) => t.uuid.equals(uuid)))
+          .write(OfflineOrdersCompanion(paymentJson: Value(jsonEncode(payment))));
+    });
     _controller.add(null);
   }
 
@@ -375,7 +519,19 @@ class SyncService {
 
   /// Drains everything that is waiting. Safe to call often; it is a no-op when
   /// the queue is empty or the device is offline.
-  Future<SyncOutcome> flush() async {
+  Future<SyncOutcome> flush() {
+    // One upload at a time: two at once sent the same order twice and the second
+    // could be marked refused while the first created it.
+    final previous = _flushing;
+    final next = previous == null ? _drain() : previous.then((_) => _drain());
+    _flushing = next;
+    unawaited(next.whenComplete(() {
+      if (identical(_flushing, next)) _flushing = null;
+    }));
+    return next;
+  }
+
+  Future<SyncOutcome> _drain() async {
     if (kIsWeb) return const SyncOutcome(online: true);
     final session = _session();
     if (!session.isActivated) return const SyncOutcome(online: false);
@@ -389,12 +545,24 @@ class SyncService {
       // A shift opened offline must exist before its sales are uploaded into it.
       await _flushOutbox(shiftOpens: true);
 
-      final pending =
+      final waiting =
           await (_db.select(_db.offlineOrders)
                 ..where((t) => t.status.equals('pending'))
                 ..orderBy([(t) => OrderingTerm(expression: t.createdAt)])
                 ..limit(50))
               .get();
+
+      final legacy = <OfflineOrder>[];
+      for (final row in waiting) {
+        if (!asMap(jsonDecode(row.payload)).containsKey('device_number')) {
+          legacy.add(row);
+        } else if (await _uploadLocalOrder(row)) {
+          created++;
+        } else {
+          failed++;
+        }
+      }
+      final pending = legacy;
 
       if (pending.isNotEmpty) {
         // `order_type` is required on create and the sync route runs the same
@@ -570,6 +738,57 @@ class SyncService {
     }
   }
 
+  // An order saved on this device first goes up on the normal create route, so the
+  // Hub can take it while the internet is down; the uuid keeps it from being made twice.
+  Future<bool> _uploadLocalOrder(OfflineOrder row) async {
+    final Object? reply;
+    try {
+      reply = await _api.post(
+        '/pos/orders',
+        body: asMap(jsonDecode(row.payload)),
+        withMachine: true,
+        asUser: await _tokenOf(row.userId),
+      );
+    } on ApiException catch (error) {
+      if (error.isOffline) rethrow;
+      await _refuseOrder(row.uuid, error.message);
+      return false;
+    }
+    final answer = asMap(reply);
+    final order = asMap(answer['order']).isEmpty ? answer : asMap(answer['order']);
+    final orderId = asInt(order['id']);
+    if (orderId == null) {
+      await _refuseOrder(row.uuid, 'لم يرجع السيرفر رقم الطلب بعد حفظه.');
+      return false;
+    }
+    await _db.transaction(() async {
+      final current = await (_db.select(_db.offlineOrders)..where((t) => t.uuid.equals(row.uuid))).getSingle();
+      await (_db.update(_db.offlineOrders)..where((t) => t.uuid.equals(row.uuid))).write(
+        OfflineOrdersCompanion(
+          status: const Value('synced'),
+          orderId: Value(orderId),
+          realNumber: Value(asString(order['order_number'])),
+          lastError: const Value(null),
+        ),
+      );
+      final payment = current.paymentJson;
+      if (payment == null) return;
+      final body = asMap(jsonDecode(payment));
+      await queueOutbox(
+        kind: 'payment',
+        uuid: body['uuid']?.toString() ?? _uuid.v4(),
+        payload: {...body, 'order_id': orderId},
+        userId: row.userId,
+      );
+    });
+    return true;
+  }
+
+  Future<void> _refuseOrder(String uuid, String reason) =>
+      (_db.update(_db.offlineOrders)..where((t) => t.uuid.equals(uuid))).write(
+        OfflineOrdersCompanion(status: const Value('failed'), lastError: Value(reason)),
+      );
+
   Future<void> _flushOutbox({required bool shiftOpens}) async {
     final queued =
         await (_db.select(_db.outboxEntries)
@@ -636,6 +855,7 @@ class SyncService {
     if (entry.kind == 'order_action') {
       return _call('${payload['method']}', '${payload['path']}', asMap(payload['body']));
     }
+    if (entry.kind == 'order_items') return _pushItems(payload);
     if (!SettingsSync.kinds.contains(entry.kind)) {
       return _api.post(
         _pathFor(entry.kind, payload),
@@ -656,6 +876,25 @@ class SyncService {
         _api.delete(_pathFor(entry.kind, payload)),
       _ => _api.put(_pathFor(entry.kind, payload), body: body),
     };
+  }
+
+  // The server answers a repeated uuid with the first result, so a retry after a lost
+  // reply gets the same new line ids and the kitchen ticket for them is not doubled.
+  Future<dynamic> _pushItems(Map<String, dynamic> payload) async {
+    final orderId = payload['order_id'];
+    final reply = asMap(await _api.put(
+      '/pos/orders/$orderId/items',
+      body: {'items': payload['items'], 'recalculate_totals': true, 'uuid': payload['uuid']},
+    ));
+    final added = [
+      if (reply['added_items'] is List)
+        for (final raw in reply['added_items'] as List) ?asInt(raw),
+    ];
+    final kotUuid = payload['kot_uuid'];
+    if (kotUuid != null && added.isNotEmpty) {
+      await _api.post('/pos/orders/$orderId/kot', body: {'order_item_ids': added, 'uuid': kotUuid});
+    }
+    return reply;
   }
 
   static const _cashRegisterKinds = {

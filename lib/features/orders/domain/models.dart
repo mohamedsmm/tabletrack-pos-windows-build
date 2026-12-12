@@ -375,9 +375,10 @@ class PosOrder {
 
     return PosOrder(
       id: orderId,
+      // The till's own number (K1-0042) is the one the customer holds, so it wins when the order has one.
       orderNumber:
           asString(
-            pick(src, ['formatted_order_number', 'order_number', 'number']),
+            pick(src, ['device_number', 'formatted_order_number', 'order_number', 'number']),
           ) ??
           '',
       status: (asString(pick(src, ['status'])) ?? 'placed').toLowerCase(),
@@ -468,6 +469,36 @@ class PosOrder {
       ),
     );
   }
+
+  PosOrder withAddedLines(List<OrderLine> added, Money addedTotal) => PosOrder(
+    id: id,
+    orderNumber: orderNumber,
+    status: status,
+    orderStatus: orderStatus,
+    total: total + addedTotal,
+    amountPaid: amountPaid,
+    orderTypeName: orderTypeName,
+    orderTypeSlug: orderTypeSlug,
+    tableName: tableName,
+    tableId: tableId,
+    customerName: customerName,
+    customerPhone: customerPhone,
+    createdAt: createdAt,
+    itemsCount: itemsCount + added.length,
+    items: [...items, ...added],
+    payments: payments,
+    deliveryStatus: deliveryStatus,
+    deliveryAddress: deliveryAddress,
+    note: note,
+    kotIds: kotIds,
+    source: source,
+    pax: pax,
+    cashierName: cashierName,
+    moneyStatus: moneyStatus,
+    serviceStatus: serviceStatus,
+    moneyAllowedNext: moneyAllowedNext,
+    serviceAllowedNext: serviceAllowedNext,
+  );
 
   PosOrder asOffline(String temp) => PosOrder(
     id: id,

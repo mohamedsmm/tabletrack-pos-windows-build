@@ -2,8 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
+import '../../../../core/api/api_exception.dart';
 import '../../../../core/arabic_date.dart';
 import '../../../../core/feedback/app_sound.dart';
+import '../../../../core/sync/device_profile.dart';
 import '../../../../core/sync/ui/refusals_sheet.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/ui/widgets.dart';
@@ -37,6 +39,10 @@ final syncCountsProvider = FutureProvider.autoDispose<SyncCounts>((ref) async {
   );
 });
 
+final deviceProfileProvider = FutureProvider.autoDispose<DeviceProfile>(
+  (ref) => ref.read(servicesProvider).sync.deviceProfile(),
+);
+
 /// الجهاز والمزامنة: what this till is, whether it can reach the server, and
 /// what is still waiting to be uploaded. The device works offline, so this is
 /// the page a manager opens when a number looks stale.
@@ -60,11 +66,29 @@ class DeviceSyncSection extends ConsumerWidget {
     }
   }
 
+  Future<void> _setOfflineFirst(WidgetRef ref, bool value) async {
+    final notice = ref.read(noticeProvider.notifier);
+    try {
+      final profile = await ref.read(servicesProvider).sync.setOfflineFirst(value);
+      if (!value) {
+        notice.show('أُوقف الحفظ على الجهاز أولًا لكل أجهزة الفرع.', isSuccess: true);
+      } else if (profile.code == null) {
+        notice.show('فُعّل للفرع، لكن هذا الجهاز لم يأخذ رمزه بعد. تأكد أن الجهاز مفعّل من لوحة التحكم.', isError: true);
+      } else {
+        notice.show('فُعّل الحفظ على الجهاز أولًا. أرقام طلبات هذا الجهاز تبدأ بـ ${profile.code}.', isSuccess: true);
+      }
+    } on ApiException catch (error) {
+      notice.show(error.displayMessage, isError: true);
+    }
+    ref.invalidate(deviceProfileProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = Palette.of(context);
     final session = ref.watch(sessionProvider);
     final counts = ref.watch(syncCountsProvider).value;
+    final profile = ref.watch(deviceProfileProvider).value ?? const DeviceProfile();
     final online = ref.watch(connectivityProvider);
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -214,6 +238,42 @@ class DeviceSyncSection extends ConsumerWidget {
                                 style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
                           ],
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                CardBox(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          PosSwitch(
+                            value: profile.offlineFirst,
+                            onChanged: session.can('Manage Settings')
+                                ? (value) => _setOfflineFirst(ref, value)
+                                : null,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text('حفظ الطلبات على الجهاز أولًا',
+                                style: T.small.copyWith(color: p.t1)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'يُحفظ الطلب فورًا برقم الجهاز ويُرفع إلى السيرفر في الخلفية، فلا ينتظر الكاشير الإنترنت. '
+                        'الإعداد واحد لكل أجهزة الفرع.',
+                        style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+                      ),
+                      const SizedBox(height: 4),
+                      _Row(
+                        label: 'رمز أرقام الطلبات',
+                        value: profile.code ?? 'لم يُحدَّد بعد',
+                        last: true,
                       ),
                     ],
                   ),

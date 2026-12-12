@@ -84,8 +84,7 @@ class OrderActions {
     await _sync.queueOutbox(kind: kind, uuid: uuid, payload: payload);
     // Push straight away when the network is there; if it is not, the row stays
     // queued and the cashier keeps selling.
-    await _sync.flush();
-    final row = await _sync.outboxRow(uuid);
+    final row = await _sync.settle(uuid);
     if (row == null) {
       return WriteResult(WriteState.failed, uuid: uuid);
     }

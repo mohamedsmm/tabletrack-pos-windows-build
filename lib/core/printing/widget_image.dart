@@ -32,8 +32,7 @@ Future<ui.Image> renderWidgetImage(Widget widget, {required double width}) async
       ..flushPaint();
     return await boundary.toImage(pixelRatio: 1);
   } finally {
-    build.buildScope(root, () => root.update(RenderObjectToWidgetAdapter<RenderBox>(container: boundary)));
-    build.finalizeTree();
+    // The tree belongs to nothing else, so it is simply dropped; detaching it trips the framework's parent checks.
     focus.dispose();
   }
 }

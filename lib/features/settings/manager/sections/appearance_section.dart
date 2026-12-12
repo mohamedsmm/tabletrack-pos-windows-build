@@ -139,7 +139,7 @@ class _Swatch extends StatelessWidget {
           child: AnimatedOpacity(
             opacity: selected ? 1 : 0,
             duration: Motion.of(150),
-            child: Icon(Icons.check, size: 18, color: color.computeLuminance() > 0.45 ? Colors.black : Colors.white),
+            child: Icon(Icons.check, size: 18, color: selected ? Palette.onAccent : Colors.white),
           ),
         ),
       ),

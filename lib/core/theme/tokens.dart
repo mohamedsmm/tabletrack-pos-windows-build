@@ -94,8 +94,12 @@ class Palette extends ThemeExtension<Palette> {
 
   static void useAccent(Color color) {
     accent = color;
-    // A light pick such as yellow needs dark text to stay readable.
-    onAccent = color.computeLuminance() > 0.45 ? const Color(0xFF111827) : Colors.white;
+    // Whichever of white or ink reads better on the pick; yellow and green get ink.
+    const ink = Color(0xFF111827);
+    final light = color.computeLuminance();
+    final onWhite = 1.05 / (light + 0.05);
+    final onInk = (light + 0.05) / (ink.computeLuminance() + 0.05);
+    onAccent = onInk > onWhite ? ink : Colors.white;
   }
 
   static const Palette light = Palette(

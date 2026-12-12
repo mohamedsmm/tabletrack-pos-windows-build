@@ -46,6 +46,9 @@ class ApiException implements Exception {
     if (text.contains('may not receive orders')) {
       return 'تويستا لا تسمح لهذا السيرفر باستقبال الطلبات. راجع عنوان السيرفر في إعدادات تويستا.';
     }
+    if (text.contains('could not save the link')) {
+      return 'قبلت تويستا الكود لكن سيرفر الكاشير لم يحفظ الربط ($message). أصدر كودًا جديدًا بعد إصلاح السيرفر.';
+    }
     if (text.contains('could not reach twista')) {
       return 'تعذّر الوصول إلى سيرفر تويستا. تحقق من عنوانه في إعدادات سيرفر الكاشير.';
     }

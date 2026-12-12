@@ -5,6 +5,13 @@ import 'dart:convert';
 //   ?screen=sale|pay|orders|floor|kitchen|delivery|customers|reports|refund|shift
 //   ?theme=light|dark
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'app/providers.dart';
+import 'core/session/session.dart';
+import 'features/platforms/controllers/providers.dart';
+import 'features/platforms/domain/models.dart';
+import 'features/platforms/ui/platform_links_screen.dart';
+import 'features/platforms/ui/platform_orders_screen.dart';
 
 import 'core/money.dart';
 import 'core/theme/app_theme.dart';
@@ -49,8 +56,6 @@ import 'features/settings/manager/sections/taxes_proof.dart';
 import 'features/settings/manager/manager_shell.dart';
 import 'features/settings/manager/sections/operations_sections.dart';
 import 'features/settings/manager/sections/taxes_section.dart';
-import 'features/delivery/domain/models.dart';
-import 'features/orders/domain/models.dart';
 import 'features/printers/domain/models.dart';
 import 'features/taxes/domain/models.dart';
 import 'features/shift/domain/models.dart';
@@ -126,6 +131,25 @@ class _PreviewApp extends StatelessWidget {
       };
 
   Widget _screen(String name) => switch (name) {
+        'platform-links' || 'platform-links-new' => ProviderScope(
+            overrides: [
+              platformLinksProvider.overrideWith((ref) async => [
+                    if (name == 'platform-links')
+                      PlatformLink.fromJson(const {'id': 1, 'provider': 'twista', 'store_name': 'مطعم الشيف', 'is_active': true}),
+                  ]),
+            ],
+            child: const PlatformLinksScreen(),
+          ),
+        'platform-orders' => ProviderScope(
+            overrides: [
+              platformLinksProvider.overrideWith((ref) async => [
+                    PlatformLink.fromJson(const {'id': 1, 'provider': 'twista', 'store_name': 'مطعم الشيف', 'is_active': true}),
+                  ]),
+              platformOrdersProvider.overrideWith((ref) async => const []),
+              sessionProvider.overrideWith(_PreviewSession.new),
+            ],
+            child: const PlatformOrdersScreen(),
+          ),
         'pay' => const PayScreen(
             total: Money(35000),
             due: Money(35000),
@@ -1361,3 +1385,8 @@ const _delivery = DeliverySettings(
     (from: 6, to: 10, fee: Money(4000)),
   ],
 );
+
+class _PreviewSession extends SessionController {
+  @override
+  Session build() => Session(permissions: const ['Manage Settings', 'Show Order']);
+}

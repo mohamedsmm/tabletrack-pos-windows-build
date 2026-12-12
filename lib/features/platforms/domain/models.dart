@@ -122,6 +122,7 @@ class PlatformOrder {
         'pending' || 'accepted' => PlatformLane.incoming,
         'confirmed' || 'processing' => PlatformLane.kitchen,
         'handover' => PlatformLane.ready,
+        'delivered' || 'canceled' || 'refunded' || 'failed' || 'refund_requested' => PlatformLane.done,
         _ => PlatformLane.out,
       };
 
@@ -165,7 +166,7 @@ class PlatformOrder {
   }
 }
 
-enum PlatformLane { incoming, kitchen, ready, out }
+enum PlatformLane { incoming, kitchen, ready, out, done }
 
 class PlatformItem {
   const PlatformItem({

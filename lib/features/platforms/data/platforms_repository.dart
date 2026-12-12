@@ -15,8 +15,9 @@ class PlatformsRepository {
 
   Future<void> unlink(int linkId) => _api.delete('/pos/platform-links/$linkId');
 
-  Future<List<PlatformOrder>> orders() async =>
-      asMapList(await _api.get('/pos/platform-orders')).map(PlatformOrder.fromJson).toList();
+  Future<List<PlatformOrder>> orders({bool wholeDay = false}) async => asMapList(
+        await _api.get('/pos/platform-orders', query: {if (wholeDay) 'scope': 'today'}),
+      ).map(PlatformOrder.fromJson).toList();
 
   Future<void> setStatus(int orderId, String status, {int? processingTime, String? reason}) => _api.post(
         '/pos/platform-orders/$orderId/status',

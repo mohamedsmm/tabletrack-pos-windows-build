@@ -21,6 +21,8 @@ class PlatformOrdersScreen extends ConsumerWidget {
     (PlatformLane.out, 'مع المندوب', Color(0xFF3B82F6)),
   ];
 
+  static const _doneLane = (PlatformLane.done, 'منتهية', Color(0xFF8A8F98));
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final p = Palette.of(context);
@@ -29,6 +31,8 @@ class PlatformOrdersScreen extends ConsumerWidget {
     final orders = ref.watch(platformOrdersProvider);
     final list = orders.value ?? const <PlatformOrder>[];
     final active = links.where((link) => link.isActive).toList();
+    final wholeDay = ref.watch(platformWholeDayProvider);
+    final open = list.where((order) => order.lane != PlatformLane.done).length;
 
     return CardBox(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 14),
@@ -43,12 +47,17 @@ class PlatformOrdersScreen extends ConsumerWidget {
                   Text('طلبات التطبيقات', style: T.h2.copyWith(color: p.t1)),
                   const SizedBox(height: 2),
                   Text(
-                    '${list.length} طلب مفتوح · فلوس المنصة لا تدخل الدرج، إلا الكاش الذي يحصّله المطعم بنفسه',
+                    '${wholeDay ? '${list.length} طلب اليوم · $open مفتوح' : '$open طلب مفتوح'} · فلوس المنصة لا تدخل الدرج، إلا الكاش الذي يحصّله المطعم بنفسه',
                     style: T.tiny.copyWith(color: p.t4, fontSize: 11),
                   ),
                 ],
               ),
               const Spacer(),
+              _ScopeTabs(
+                wholeDay: wholeDay,
+                onPick: (value) => ref.read(platformWholeDayProvider.notifier).set(value),
+              ),
+              const SizedBox(width: 12),
               for (final link in active) ...[
                 StatusPill(label: '${link.providerName} · متصل', tone: PillTone.good, dot: true),
                 const SizedBox(width: 8),
@@ -65,7 +74,7 @@ class PlatformOrdersScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           _InternetNote(online: online),
           const SizedBox(height: 12),
-          Expanded(child: _body(context, ref, p, orders, list, active.isEmpty, online)),
+          Expanded(child: _body(context, ref, p, orders, list, active.isEmpty, wholeDay)),
         ],
       ),
     );
@@ -78,7 +87,7 @@ class PlatformOrdersScreen extends ConsumerWidget {
     AsyncValue<List<PlatformOrder>> orders,
     List<PlatformOrder> list,
     bool noLinks,
-    bool online,
+    bool wholeDay,
   ) {
     if (noLinks && list.isEmpty) {
       return const EmptyState(
@@ -95,7 +104,7 @@ class PlatformOrdersScreen extends ConsumerWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final (index, lane) in _lanes.indexed) ...[
+        for (final (index, lane) in [..._lanes, if (wholeDay) _doneLane].indexed) ...[
           if (index > 0) const SizedBox(width: 12),
           Expanded(
             child: _Lane(
@@ -112,6 +121,47 @@ class PlatformOrdersScreen extends ConsumerWidget {
       ],
     );
   }
+}
+
+class _ScopeTabs extends StatelessWidget {
+  const _ScopeTabs({required this.wholeDay, required this.onPick});
+
+  final bool wholeDay;
+  final ValueChanged<bool> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(color: p.w05, borderRadius: BorderRadius.circular(14)),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _tab(p, 'المفتوحة', !wholeDay, () => onPick(false)),
+          const SizedBox(width: 4),
+          _tab(p, 'كل اليوم', wholeDay, () => onPick(true)),
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(Palette p, String label, bool active, VoidCallback onTap) => Tappable(
+        onTap: onTap,
+        child: Container(
+          height: 34,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: active ? Palette.accent : Colors.transparent,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            label,
+            style: T.label.copyWith(color: active ? Palette.onAccent : p.t4, fontSize: 13, fontWeight: FontWeight.w500),
+          ),
+        ),
+      );
 }
 
 class _InternetNote extends StatelessWidget {
@@ -244,5 +294,6 @@ class _OrderCard extends StatelessWidget {
 }
 
 // SUMMARY
-// «طلبات التطبيقات» page: the open delivery-platform orders in four lanes (new, in the kitchen, ready, with the
-// courier), the linked platforms, and a note that these orders need the internet; tapping an order opens it.
+// «طلبات التطبيقات» page: the delivery-platform orders in lanes (new, in the kitchen, ready, with the courier, and
+// finished when the whole day is shown), a switch between open orders and the whole day, the linked platforms, and a
+// note that these orders need the internet; tapping an order opens it.

@@ -14,8 +14,17 @@ final platformLinksProvider = FutureProvider<List<PlatformLink>>(
   (ref) => ref.read(platformsRepositoryProvider).links(),
 );
 
+class PlatformWholeDayController extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void set(bool wholeDay) => state = wholeDay;
+}
+
+final platformWholeDayProvider = NotifierProvider<PlatformWholeDayController, bool>(PlatformWholeDayController.new);
+
 final platformOrdersProvider = FutureProvider<List<PlatformOrder>>(
-  (ref) => ref.read(platformsRepositoryProvider).orders(),
+  (ref) => ref.read(platformsRepositoryProvider).orders(wholeDay: ref.watch(platformWholeDayProvider)),
 );
 
 final platformItemsProvider = FutureProvider.autoDispose.family<List<PlatformItem>, int>(
@@ -28,5 +37,5 @@ final mappableMenuItemsProvider = FutureProvider.autoDispose<List<MenuItem>>((re
 });
 
 // SUMMARY
-// Riverpod providers for delivery platforms: the branch's links, the open platform orders, a linked store's items,
-// and the menu items a platform item can be linked to.
+// Riverpod providers for delivery platforms: the branch's links, the platform orders (open only, or the whole day
+// when the cashier asks), a linked store's items, and the menu items a platform item can be linked to.

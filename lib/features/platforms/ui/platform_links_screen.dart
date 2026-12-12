@@ -61,7 +61,8 @@ class PlatformLinksScreen extends ConsumerWidget {
           if (links.hasValue)
             _ProviderCard(
               name: 'تويستا',
-              about: 'طلبات التوصيل والاستلام · التوصيل بمندوب تويستا أو مندوب المطعم حسب إعداد المتجر',
+              about: 'منصة توصيل مصرية للمطاعم والبقالة والصيدليات. تصل طلبات التوصيل والاستلام، ويوصّلها مندوب تويستا أو مندوب المطعم حسب إعداد المتجر.',
+              logo: const _Logo(asset: 'assets/platforms/twista.png'),
               link: twista,
               onLink: () => _link(context, ref),
               onItems: twista == null
@@ -76,9 +77,69 @@ class PlatformLinksScreen extends ConsumerWidget {
                       ),
               onUnlink: twista == null ? null : () => _unlink(context, ref, twista),
             ),
-          const SizedBox(height: 12),
-          const _ProviderCard(name: 'طلبات', about: 'قريبًا'),
+          const SizedBox(height: 20),
+          Text('قريبًا', style: T.h3.copyWith(color: p.t2)),
+          const SizedBox(height: 10),
+          LayoutBuilder(
+            builder: (context, box) {
+              final columns = box.maxWidth >= 760 ? 3 : 1;
+              final width = (box.maxWidth - 12 * (columns - 1)) / columns;
+              return Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final soon in _soon) SizedBox(width: width, child: soon),
+                ],
+              );
+            },
+          ),
         ],
+      ),
+    );
+  }
+}
+
+const _soon = [
+  _ProviderCard(
+    name: 'طلبات',
+    about: 'منصة توصيل طعام وبقالة تعمل في عدد من دول الشرق الأوسط، منها مصر.',
+    logo: _Logo(letter: 'ط', color: Color(0xFFFF5A00)),
+  ),
+  _ProviderCard(
+    name: 'مرسول',
+    about: 'تطبيق سعودي لتوصيل الطلبات عبر مناديب مستقلين.',
+    logo: _Logo(letter: 'م', color: Color(0xFF00A859)),
+  ),
+  _ProviderCard(
+    name: 'جاهز',
+    about: 'تطبيق سعودي لتوصيل الطعام من المطاعم.',
+    logo: _Logo(letter: 'ج', color: Color(0xFFE31E24)),
+  ),
+];
+
+// A platform's official logo file goes in assets/platforms/ and replaces its letter badge.
+class _Logo extends StatelessWidget {
+  const _Logo({this.asset, this.letter, this.color});
+
+  final String? asset;
+  final String? letter;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(14),
+      child: SizedBox(
+        width: 52,
+        height: 52,
+        child: asset != null
+            ? Image.asset(asset!, fit: BoxFit.cover)
+            : ColoredBox(
+                color: color!,
+                child: Center(
+                  child: Text(letter!, style: T.h2.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
+                ),
+              ),
       ),
     );
   }
@@ -88,6 +149,7 @@ class _ProviderCard extends StatelessWidget {
   const _ProviderCard({
     required this.name,
     required this.about,
+    required this.logo,
     this.link,
     this.onLink,
     this.onItems,
@@ -97,6 +159,7 @@ class _ProviderCard extends StatelessWidget {
 
   final String name;
   final String about;
+  final Widget logo;
   final PlatformLink? link;
   final VoidCallback? onLink;
   final VoidCallback? onItems;
@@ -113,17 +176,21 @@ class _ProviderCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              logo,
+              const SizedBox(width: 14),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(name, style: T.h3.copyWith(color: p.t1)),
-                    const SizedBox(height: 2),
-                    Text(about, style: T.small.copyWith(color: p.t4)),
+                    const SizedBox(height: 4),
+                    Text(about, style: T.small.copyWith(color: p.t4, height: 1.5)),
                   ],
                 ),
               ),
+              const SizedBox(width: 10),
               StatusPill(
                 label: linked ? 'مربوط' : (onLink == null ? 'قريبًا' : 'غير مربوط'),
                 tone: linked ? PillTone.good : PillTone.neutral,
@@ -143,14 +210,17 @@ class _ProviderCard extends StatelessWidget {
               style: T.small.copyWith(color: p.t4),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
+            Row(
               children: [
-                SoftButton(label: 'ربط الأصناف', icon: Icons.link, height: 40, onTap: onItems),
-                SoftButton(label: 'إغلاق المتجر مؤقتًا', icon: Icons.pause, height: 40, onTap: () => onStoreActive?.call(false)),
-                SoftButton(label: 'فتح المتجر', icon: Icons.play_arrow, height: 40, onTap: () => onStoreActive?.call(true)),
-                GhostButton(label: 'فك الربط', height: 40, onTap: onUnlink),
+                Expanded(child: SoftButton(label: 'ربط الأصناف', icon: Icons.link, height: 40, onTap: onItems)),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: SoftButton(label: 'إغلاق المتجر مؤقتًا', icon: Icons.pause, height: 40, onTap: () => onStoreActive?.call(false)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(child: SoftButton(label: 'فتح المتجر', icon: Icons.play_arrow, height: 40, onTap: () => onStoreActive?.call(true))),
+                const SizedBox(width: 8),
+                Expanded(child: GhostButton(label: 'فك الربط', height: 40, onTap: onUnlink)),
               ],
             ),
           ] else if (onLink != null) ...[
@@ -177,5 +247,6 @@ class _ProviderCard extends StatelessWidget {
 }
 
 // SUMMARY
-// «ربط التطبيقات» page: links the branch to its Twista store with a code, shows the linked store, who delivers and
-// when the last order came, and opens item linking, closes or opens the store on Twista, or unlinks it.
+// «ربط التطبيقات» page: each delivery platform with its logo and a short note about the company. Twista links with a
+// code and then shows the linked store, who delivers and the last order, with item linking, store open or close and
+// unlink; Talabat, Mrsool and Jahez are listed as coming soon.

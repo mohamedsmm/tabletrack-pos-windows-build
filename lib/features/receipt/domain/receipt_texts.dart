@@ -17,7 +17,7 @@ class ReceiptTexts {
   String get item => _pick('الصنف', 'Item');
   String get amount => _pick('المبلغ', 'Amount');
   String get each => _pick('للواحدة', 'each');
-  String get bestSeller => _pick('★ الأكثر طلبًا', '★ Best seller');
+  String get bestSeller => _pick('الأكثر طلبًا', 'Best seller');
   String get subtotal => _pick('المجموع', 'Subtotal');
   String get discount => _pick('الخصم', 'Discount');
   String get service => _pick('الخدمة', 'Service');

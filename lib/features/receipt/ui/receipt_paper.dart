@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -121,7 +122,8 @@ class _Body extends StatelessWidget {
       if (options.shows('show_branch_address') && options.branchAddress.isNotEmpty) options.branchAddress,
     ].join(' · ');
     final ids = [
-      if (options.phone.isNotEmpty) options.phone,
+      // Marked left-to-right so a phone number keeps its digit groups in order on an Arabic receipt.
+      if (options.phone.isNotEmpty) '\u200E${options.phone}\u200E',
       if (options.shows('show_vat_number') && options.vatNumber.isNotEmpty) '${texts.tax} ${options.vatNumber}',
       if (options.shows('show_cr_number') && options.crNumber.isNotEmpty) 'CR ${options.crNumber}',
     ].join(' · ');
@@ -269,7 +271,7 @@ class _Body extends StatelessWidget {
                   Text.rich(TextSpan(children: [
                     TextSpan(text: item.name, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w600)),
                     if (best.contains(item.menuItemId))
-                      WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Tag(label: texts.bestSeller, s: s)),
+                      WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Tag(label: texts.bestSeller, s: s, mark: _Mark.star)),
                   ])),
                   if (item.quantity > 1) Text('${_money(item.price)} ${texts.each}', style: small),
                   if ((item.variationName ?? '').isNotEmpty) Text(item.variationName!, style: small),
@@ -292,7 +294,7 @@ class _Body extends StatelessWidget {
             _Amount('${minus ? '−' : ''}${_money(value)}', style: TextStyle(fontSize: 15 * s)),
           ]),
         );
-    final positive = (Money? value) => value != null && value > Money.zero;
+    bool positive(Money? value) => value != null && value > Money.zero;
     return [
       if (positive(order.subTotal)) line(texts.subtotal, order.subTotal!),
       if (positive(order.discount)) line(texts.discount, order.discount!, minus: true),
@@ -408,8 +410,9 @@ class _Body extends StatelessWidget {
                 shape: BoxShape.circle,
                 border: Border.all(color: _ink, width: 2 * s),
               ),
-              child: Text(i <= stamped ? '✓' : '$i',
-                  style: TextStyle(color: i <= stamped ? _paper : _ink, fontSize: 12 * s, fontWeight: FontWeight.w700)),
+              child: i <= stamped
+                  ? _Glyph(_Mark.star, size: 13 * s, color: _paper)
+                  : Text('$i', style: TextStyle(fontSize: 12 * s, fontWeight: FontWeight.w700)),
             ),
         ],
       ),
@@ -485,7 +488,7 @@ class _Body extends StatelessWidget {
   Widget _pickupStub() => Padding(
         padding: EdgeInsets.only(top: 16 * s),
         child: Column(children: [
-          _Dashed(s: s, scissors: true),
+          _Dashed(s: s),
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -516,7 +519,9 @@ class _Body extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Made with ♥ by', style: TextStyle(fontSize: 13 * s, fontWeight: FontWeight.w700)),
+            Text('Made with', style: TextStyle(fontSize: 13 * s, fontWeight: FontWeight.w700)),
+            Padding(padding: EdgeInsets.symmetric(horizontal: 4 * s), child: _Glyph(_Mark.heart, size: 12 * s)),
+            Text('by', style: TextStyle(fontSize: 13 * s, fontWeight: FontWeight.w700)),
             SizedBox(width: 6 * s),
             _Tag(label: 'iCodet', s: s, large: true),
           ],
@@ -540,18 +545,22 @@ class _Amount extends StatelessWidget {
 }
 
 class _Tag extends StatelessWidget {
-  const _Tag({required this.label, required this.s, this.large = false});
+  const _Tag({required this.label, required this.s, this.large = false, this.mark});
 
   final String label;
   final double s;
   final bool large;
+  final _Mark? mark;
 
   @override
   Widget build(BuildContext context) => Container(
         margin: EdgeInsetsDirectional.only(start: large ? 0 : 6 * s),
         padding: EdgeInsets.symmetric(horizontal: 6 * s),
         decoration: BoxDecoration(border: Border.all(color: _ink, width: 1.5 * s), borderRadius: BorderRadius.circular(5 * s)),
-        child: Text(label, style: TextStyle(fontSize: (large ? 14 : 11) * s, fontWeight: FontWeight.w700, letterSpacing: large ? 1.5 * s : 0)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          if (mark != null) ...[_Glyph(mark!, size: 10 * s), SizedBox(width: 3 * s)],
+          Text(label, style: TextStyle(fontSize: (large ? 14 : 11) * s, fontWeight: FontWeight.w700, letterSpacing: large ? 1.5 * s : 0)),
+        ]),
       );
 }
 
@@ -567,19 +576,60 @@ class _Rule extends StatelessWidget {
 }
 
 class _Dashed extends StatelessWidget {
-  const _Dashed({required this.s, this.scissors = false});
+  const _Dashed({required this.s});
 
   final double s;
-  final bool scissors;
 
   @override
   Widget build(BuildContext context) => Padding(
         padding: EdgeInsets.symmetric(vertical: 12 * s),
-        child: Row(children: [
-          if (scissors) Text('✂ ', style: TextStyle(fontSize: 14 * s, height: 1)),
-          Expanded(child: CustomPaint(size: Size.fromHeight(1.5 * s), painter: _DashPainter(s))),
-        ]),
+        child: CustomPaint(size: Size.fromHeight(1.5 * s), painter: _DashPainter(s)),
       );
+}
+
+// The receipt font has no star or heart, so they are drawn.
+enum _Mark { star, heart }
+
+class _Glyph extends StatelessWidget {
+  const _Glyph(this.mark, {required this.size, this.color = _ink});
+
+  final _Mark mark;
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      CustomPaint(size: Size.square(size), painter: _GlyphPainter(mark, color));
+}
+
+class _GlyphPainter extends CustomPainter {
+  const _GlyphPainter(this.mark, this.color);
+
+  final _Mark mark;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final w = size.width;
+    final path = Path();
+    if (mark == _Mark.star) {
+      for (var i = 0; i < 10; i++) {
+        final radius = i.isEven ? w / 2 : w / 5;
+        final angle = -math.pi / 2 + i * math.pi / 5;
+        final point = Offset(w / 2 + radius * math.cos(angle), w / 2 + radius * math.sin(angle));
+        i == 0 ? path.moveTo(point.dx, point.dy) : path.lineTo(point.dx, point.dy);
+      }
+    } else {
+      path
+        ..moveTo(w / 2, w * .92)
+        ..cubicTo(-w * .2, w * .4, w * .2, -w * .15, w / 2, w * .25)
+        ..cubicTo(w * .8, -w * .15, w * 1.2, w * .4, w / 2, w * .92);
+    }
+    canvas.drawPath(path..close(), Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_GlyphPainter old) => old.mark != mark || old.color != color;
 }
 
 class _DashPainter extends CustomPainter {

@@ -40,6 +40,15 @@ class ApiException implements Exception {
   /// sentence is never the only thing on screen.
   String? _knownArabic() {
     final text = message.toLowerCase();
+    if (text.contains('link code is wrong')) {
+      return 'كود الربط غير صحيح أو انتهت صلاحيته. أصدر كودًا جديدًا من لوحة تويستا.';
+    }
+    if (text.contains('may not receive orders')) {
+      return 'تويستا لا تسمح لهذا السيرفر باستقبال الطلبات. راجع عنوان السيرفر في إعدادات تويستا.';
+    }
+    if (text.contains('could not reach twista')) {
+      return 'تعذّر الوصول إلى سيرفر تويستا. تحقق من عنوانه في إعدادات سيرفر الكاشير.';
+    }
     if (text.contains('needs a table')) {
       return 'طلب الصالة يحتاج إلى طاولة. اختر طاولة أولًا.';
     }
@@ -83,7 +92,7 @@ class ApiException implements Exception {
     ApiFailure.conflict => _withServerText('السيرفر رفض العملية.'),
     ApiFailure.validation => _withServerText('السيرفر رفض العملية.'),
     ApiFailure.forbidden => _withServerText('لا تملك صلاحية هذه العملية.'),
-    ApiFailure.server => 'خطأ في السيرفر. حاول مرة أخرى.',
+    ApiFailure.server => _withServerText('خطأ في السيرفر. حاول مرة أخرى.'),
     ApiFailure.unknown => _withServerText('حصل خطأ غير متوقع.'),
   };
 

@@ -23,6 +23,7 @@ import 'manager_sections.dart';
 import 'manager_shell.dart';
 import 'sections/appearance_section.dart';
 import 'sections/device_sync_section.dart';
+import '../../receipt/ui/receipt_settings_view.dart';
 import 'sections/operations_sections.dart';
 import '../../printers/data/local_printers.dart';
 import 'sections/dashboard_managed_section.dart';

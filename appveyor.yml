@@ -24,8 +24,11 @@ install:
       }
 
 build_script:
+  # The designed receipt is saved as a picture, so each build shows how it prints.
+  - mkdir build\receipt-preview
+  - set RECEIPT_PREVIEW_DIR=%APPVEYOR_BUILD_FOLDER%\build\receipt-preview
   # The main till's offline order rules and device-first saving; a failure stops the installer from being built.
-  - flutter test test/hub_store_test.dart test/offline_first_test.dart test/branch_mirror_test.dart test/appearance_test.dart test/incoming_calls_test.dart test/plan_payment_test.dart
+  - flutter test test/hub_store_test.dart test/offline_first_test.dart test/branch_mirror_test.dart test/appearance_test.dart test/incoming_calls_test.dart test/plan_payment_test.dart test/receipt_design_test.dart
   - flutter build windows --release --build-name %APPVEYOR_BUILD_VERSION% --build-number %APPVEYOR_BUILD_NUMBER% --dart-define=APP_VERSION=%APPVEYOR_BUILD_VERSION%
 
 after_build:
@@ -39,6 +42,8 @@ after_build:
   - 7z a tabletrack_pos_windows_%APPVEYOR_BUILD_NUMBER%.zip "%APPVEYOR_BUILD_FOLDER%\build\windows\x64\runner\Release\*"
 
 artifacts:
+  - path: build\receipt-preview\*.png
+    name: receipt_preview
   - path: build\installer\iCodetPOS-Setup-*.exe
     name: tabletrack_pos_setup
   - path: tabletrack_pos_windows_*.zip

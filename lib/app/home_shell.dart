@@ -26,6 +26,7 @@ import '../features/reports/ui/reports_screen.dart';
 import '../features/sale/ui/main_screen.dart';
 import '../features/settings/manager/manager_settings_screen.dart';
 import '../features/shift/ui/shift_screen.dart';
+import '../features/receipt/data/local_receipt_settings.dart';
 import 'providers.dart';
 
 enum PosPage {
@@ -127,6 +128,9 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     }
     if (session.can('Manage KOT')) ref.read(kitchenProvider);
     if (session.can('Show Delivery Executive')) ref.read(deliveryOrdersProvider);
+    // Receipts print from the device's copy, so it is refreshed while the till is online.
+    final services = ref.read(servicesProvider);
+    LocalReceiptSettings(services.db, services.api).load().ignore();
   }
 
   // Pages opened from a shortcut keep their rail item lit, so the cashier still sees where they are.

@@ -38,7 +38,9 @@ import 'features/orders/domain/models.dart';
 import 'features/refund/domain/models.dart';
 import 'features/orders/ui/orders_view.dart';
 import 'features/refund/ui/refund_view.dart';
+import 'features/receipt/domain/receipt_options.dart';
 import 'features/receipt/ui/receipt_screen.dart';
+import 'features/receipt/ui/receipt_settings_view.dart';
 import 'features/sale/ui/pay_screen.dart';
 import 'features/reports/domain/models.dart';
 import 'features/reports/ui/reports_view.dart';
@@ -329,14 +331,7 @@ class _PreviewApp extends StatelessWidget {
             onSelect: (_) {},
             title: 'الإيصال',
             subtitle: 'ما يظهر على الفاتورة',
-            body: ReceiptOptionsView(
-              options: const ReceiptOptions(
-                showCustomer: true,
-                showTable: true,
-                showPayments: false,
-              ),
-              onToggle: (_, __) {},
-            ),
+            body: const ReceiptOptionsView(options: ReceiptOptions()),
           ),
         'receipt' => const ReceiptScreen(),
         'lock' => LockView(

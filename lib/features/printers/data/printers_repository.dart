@@ -26,16 +26,6 @@ class PrintersRepository {
   Future<List<Kitchen>> kitchens() async =>
       asMapList(await _load('kitchens', '/pos/kot-places', false)).map(Kitchen.fromJson).toList();
 
-  Future<ReceiptOptions> receiptOptions({bool cached = false}) async {
-    try {
-      return ReceiptOptions.fromJson(
-        asMap(await _load('receipt_settings', '/platform/receipt-settings', cached)),
-      );
-    } catch (_) {
-      return const ReceiptOptions();
-    }
-  }
-
   Future<void> save(BranchPrinter printer) {
     final id = printer.id;
     if (id == null) return _api.post('/platform/printers', body: printer.toJson());
@@ -46,6 +36,5 @@ class PrintersRepository {
 }
 
 // SUMMARY
-// Server calls for printing setup: the branch printers, the kitchens and the
-// receipt options, kept on the device for offline use, plus adding, editing
-// and deleting a printer.
+// Server calls for printing setup: the branch printers and the kitchens, kept
+// on the device for offline use, plus adding, editing and deleting a printer.

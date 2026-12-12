@@ -121,7 +121,4 @@ class LocalPrinters {
   }
 
   Future<List<Kitchen>> kitchens() => _remote.kitchens();
-
-  Future<ReceiptOptions> receiptOptions({bool cached = false}) =>
-      _remote.receiptOptions(cached: cached);
 }

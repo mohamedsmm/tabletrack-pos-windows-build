@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -6,18 +9,20 @@ import '../../../core/diag/trace.dart';
 import '../../../core/printing/printer_settings.dart';
 import '../../../core/printing/receipt.dart';
 import '../../../core/printing/transports.dart';
+import '../../../core/printing/widget_image.dart';
 import '../../catalog/data/catalog_repository.dart';
 import '../../../core/money.dart';
 import '../../orders/domain/models.dart';
+import '../../customers/data/customer_lookup.dart';
 import '../../shift/domain/models.dart';
 import '../../printers/data/printers_repository.dart';
 import '../../printers/domain/models.dart';
+import '../data/local_receipt_settings.dart';
 import '../domain/receipt_builder.dart';
+import '../domain/receipt_options.dart';
+import '../ui/receipt_paper.dart';
 
-/// Sends the papers to the printers the dashboard and this device set up.
-///
-/// Returns a message the screen can show when something did not come out, and
-/// null when every printer took its job. Printing never throws at the caller.
+// Returns a message the screen can show when something did not come out; printing never throws at the caller.
 class PrintController {
   PrintController(this._ref);
 
@@ -59,15 +64,57 @@ class PrintController {
   Future<String?> customerReceipt(PosOrder order) async {
     final targets = await _receiptPrinters();
     if (targets.isEmpty) return _noReceiptPrinter;
-    final options = await _printers.receiptOptions(cached: true);
+    final services = _ref.read(servicesProvider);
+    final stored = LocalReceiptSettings(services.db, services.api);
+    final options = await stored.forPrinting();
     final builder = _builder(
-      showCustomer: options.showCustomer,
-      showTable: options.showTable,
-      showPayments: options.showPayments,
+      showCustomer: options.shows('show_customer_name'),
+      showTable: options.shows('show_table_number'),
+      showPayments: options.shows('show_payment_details'),
+    );
+    final session = _ref.read(sessionProvider);
+    final art = ReceiptArtwork(
+      order: order,
+      options: options,
+      printedAt: DateTime.now(),
+      restaurantName: session.restaurantName ?? '',
+      deviceName: session.machineAlias ?? '',
+      logo: options.shows('show_restaurant_logo') ? await _decode(await stored.logo()) : null,
+      paymentQr: options.qr == ReceiptQr.payment ? await _decode(await stored.paymentQr()) : null,
+      visits: await _visits(order),
     );
     return _sendAll([
-      for (final (settings, drawer) in targets) (settings, builder.customerReceipt(order, settings), drawer),
+      for (final (settings, drawer) in targets)
+        (
+          settings,
+          builder.customerReceipt(order, settings).withDrawing(
+                (width) => renderWidgetImage(ReceiptPaper(art: art, width: width.toDouble()), width: width.toDouble()),
+              ),
+          drawer,
+        ),
     ]);
+  }
+
+  // A picture that cannot be read is left off the paper rather than stopping the print.
+  Future<ui.Image?> _decode(Uint8List? bytes) async {
+    if (bytes == null) return null;
+    try {
+      final codec = await ui.instantiateImageCodec(bytes);
+      return (await codec.getNextFrame()).image;
+    } catch (error) {
+      trace('receipt picture unreadable: $error');
+      return null;
+    }
+  }
+
+  Future<int?> _visits(PosOrder order) async {
+    final phone = (order.customerPhone ?? '').trim();
+    if (phone.isEmpty) return null;
+    final services = _ref.read(servicesProvider);
+    final customer = await findCustomerByPhone(services.api, KvCache(services.db), phone);
+    if (customer == null) return null;
+    // An order saved offline is not yet counted by the server.
+    return customer.ordersCount + (order.isOffline ? 1 : 0);
   }
 
   Future<String?> kitchenTickets(PosOrder order, List<OrderLine> lines) async {
@@ -162,3 +209,8 @@ class PrintController {
 }
 
 final printControllerProvider = Provider<PrintController>(PrintController.new);
+
+// SUMMARY
+// Sends the customer receipt, kitchen tickets and shift report to the printers the dashboard and this
+// device set up. The customer receipt is drawn from the receipt settings saved on the device, with the
+// logo, payment QR and the customer's visit count, and falls back to plain text on text-mode printers.

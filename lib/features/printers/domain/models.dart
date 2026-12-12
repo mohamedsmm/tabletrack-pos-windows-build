@@ -81,25 +81,6 @@ class Kitchen {
       );
 }
 
-class ReceiptOptions {
-  const ReceiptOptions({
-    this.showCustomer = true,
-    this.showTable = true,
-    this.showPayments = true,
-  });
-
-  final bool showCustomer;
-  final bool showTable;
-  final bool showPayments;
-
-  factory ReceiptOptions.fromJson(Map<String, dynamic> json) => ReceiptOptions(
-        showCustomer: asBool(json['show_customer_name'], fallback: true),
-        showTable: asBool(json['show_table_number'], fallback: true),
-        showPayments: asBool(json['show_payment_details'] ?? json['show_payments'], fallback: true),
-      );
-}
-
 // SUMMARY
 // Printing setup shared with the dashboard: a branch printer with its paper,
-// kitchens and default flag, a kitchen station, and which parts
-// of the customer receipt the dashboard asks to show.
+// kitchens and default flag, and a kitchen station.

@@ -465,6 +465,8 @@ class _PreviewApp extends StatelessWidget {
             onPickTable: () {},
             onPickDelivery: () {},
             onPickCustomer: () {},
+            onPickWaiter: () {},
+            onEditNote: () {},
             onRefresh: () {},
           ),
       };

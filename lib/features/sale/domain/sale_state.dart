@@ -4,6 +4,7 @@ import '../../customers/domain/models.dart';
 import '../../delivery/domain/models.dart';
 import '../../floor/domain/models.dart';
 import '../../orders/domain/models.dart';
+import '../../staff/domain/models.dart';
 import '../../taxes/domain/models.dart';
 import '../../taxes/domain/order_pricing.dart';
 import '../domain/cart.dart';
@@ -23,6 +24,9 @@ class SaleState {
     this.deliveryAddress,
     this.driver,
     this.discount = Money.zero,
+    this.discountPercent = 0,
+    this.orderNote = '',
+    this.waiter,
     this.deliveryFee = Money.zero,
     this.pricing = TaxSettings.none,
     this.loading = false,
@@ -48,6 +52,10 @@ class SaleState {
   final String? deliveryAddress;
   final DeliveryExecutive? driver;
   final Money discount;
+  // Above zero the discount is this share of the subtotal, worked out the way the server does.
+  final int discountPercent;
+  final String orderNote;
+  final StaffMember? waiter;
   final Money deliveryFee;
   final TaxSettings pricing;
   final bool loading;
@@ -78,7 +86,7 @@ class SaleState {
     final price = priceOrder(
       pricing,
       subtotal: subtotal,
-      discount: discount,
+      discount: discountPercent > 0 ? subtotal.percent(discountPercent * 100) : discount,
       orderType: orderType?.slug ?? '',
       deliveryFee: fee,
       lines: [for (final line in cart) (amount: line.lineTotal, quantity: line.quantity, taxPercent: line.taxPercent)],
@@ -124,6 +132,10 @@ class SaleState {
     DeliveryExecutive? driver,
     bool clearCustomer = false,
     Money? discount,
+    int? discountPercent,
+    String? orderNote,
+    StaffMember? waiter,
+    bool clearWaiter = false,
     Money? deliveryFee,
     TaxSettings? pricing,
     bool? loading,
@@ -152,6 +164,9 @@ class SaleState {
         deliveryAddress: clearCustomer ? null : (deliveryAddress ?? this.deliveryAddress),
         driver: clearCustomer ? null : (driver ?? this.driver),
         discount: discount ?? this.discount,
+        discountPercent: discountPercent ?? this.discountPercent,
+        orderNote: orderNote ?? this.orderNote,
+        waiter: clearWaiter ? null : (waiter ?? this.waiter),
         deliveryFee: clearCustomer ? Money.zero : (deliveryFee ?? this.deliveryFee),
         pricing: pricing ?? this.pricing,
         loading: loading ?? this.loading,

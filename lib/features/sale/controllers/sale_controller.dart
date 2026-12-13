@@ -16,6 +16,7 @@ import '../../floor/data/floor_repository.dart';
 import '../../catalog/domain/models.dart';
 import '../../customers/domain/models.dart';
 import '../../delivery/domain/models.dart';
+import '../../staff/domain/models.dart';
 import '../../floor/domain/models.dart';
 import '../../orders/data/orders_repository.dart';
 import '../../orders/domain/models.dart';
@@ -237,12 +238,15 @@ class SaleController extends Notifier<SaleState> {
     state = state.copyWith(
       cart: const [],
       discount: Money.zero,
+      discountPercent: 0,
       orderType: dineIn,
       table: table,
       appendTo: openOrder,
       clearAppendTo: openOrder == null,
       clearLastOrder: true,
       clearCustomer: true,
+      orderNote: '',
+      clearWaiter: true,
       clearMessages: true,
     );
     Future.microtask(_refreshOpenOrder);
@@ -253,6 +257,7 @@ class SaleController extends Notifier<SaleState> {
     state = state.copyWith(
       cart: const [],
       discount: Money.zero,
+      discountPercent: 0,
       appendTo: order,
       clearLastOrder: true,
       clearMessages: true,
@@ -329,6 +334,9 @@ class SaleController extends Notifier<SaleState> {
     state = state.copyWith(
       cart: const [],
       discount: Money.zero,
+      discountPercent: 0,
+      orderNote: '',
+      clearWaiter: true,
       clearCustomer: true,
       clearTable: true,
       clearAppendTo: true,
@@ -342,9 +350,15 @@ class SaleController extends Notifier<SaleState> {
       ? state.copyWith(clearCustomer: true)
       : state.copyWith(customer: customer);
 
-  void setDiscount(Money discount) => state = state.copyWith(
-    discount: discount.isNegative ? Money.zero : discount,
+  void setDiscount(Money discount, {int percent = 0}) => state = state.copyWith(
+    discount: discount.isNegative || percent > 0 ? Money.zero : discount,
+    discountPercent: percent.clamp(0, 100),
   );
+
+  void setOrderNote(String note) => state = state.copyWith(orderNote: note.trim());
+
+  void setWaiter(StaffMember? waiter) =>
+      state = waiter == null ? state.copyWith(clearWaiter: true) : state.copyWith(waiter: waiter);
 
   void addSelection(ItemSelection selection) {
     final line = CartLine.fromSelection(selection, lineId: _uuid.v4());
@@ -389,12 +403,16 @@ class SaleController extends Notifier<SaleState> {
   void emptyCart() => state = state.copyWith(
     cart: const [],
     discount: Money.zero,
+    discountPercent: 0,
     clearMessages: true,
   );
 
   void clearCart() => state = state.copyWith(
     cart: const [],
     discount: Money.zero,
+    discountPercent: 0,
+    orderNote: '',
+    clearWaiter: true,
     clearMessages: true,
     clearCustomer: true,
     clearTable: true,
@@ -431,7 +449,7 @@ class SaleController extends Notifier<SaleState> {
         state.orderType?.slug ?? '',
         state.table?.id.toString() ?? '',
         state.customer?.phone ?? '',
-        state.discount.minor.toString(),
+        state.totals.discount.minor.toString(),
       ].join('|');
 
   /// Saves the order. `action` is `kot`, `bill`, or empty for a draft.
@@ -475,7 +493,7 @@ class SaleController extends Notifier<SaleState> {
     );
     final profile = await services.sync.deviceProfile();
     // A discount may need a manager, which only the server can confirm, so it keeps the online path.
-    if (profile.savesLocallyFirst && state.discount.isZero) {
+    if (profile.savesLocallyFirst && state.totals.discount.isZero) {
       return _saveLocalFirst(uuid: uuid, payload: payload, profile: profile);
     }
     state = state.copyWith(submitting: true, clearMessages: true);

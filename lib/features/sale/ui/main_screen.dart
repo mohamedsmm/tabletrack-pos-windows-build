@@ -9,6 +9,10 @@ import '../../../core/feedback/app_sound.dart';
 import '../../auth/ui/manager_approval_dialog.dart';
 import '../../catalog/domain/models.dart';
 import '../../customers/ui/customer_picker_dialog.dart';
+import '../../staff/data/staff_repository.dart';
+import '../../staff/domain/models.dart';
+import '../../../core/api/api_exception.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../orders/domain/models.dart';
 import '../../receipt/controllers/print_controller.dart';
 import '../controllers/sale_controller.dart';
@@ -52,6 +56,8 @@ class MainScreen extends ConsumerWidget {
       onPickTable: () => _openTablePicker(context, ref),
       onPickDelivery: () => _openDelivery(context, ref),
       onPickCustomer: () => _openCustomer(context, ref),
+      onPickWaiter: () => _openWaiter(context, ref),
+      onEditNote: () => _openNote(context, ref),
       onRefresh: controller.load,
     );
   }
@@ -77,6 +83,31 @@ class MainScreen extends ConsumerWidget {
     if (choice != null) ref.read(saleProvider.notifier).setCustomer(choice.customer);
   }
 
+  Future<void> _openWaiter(BuildContext context, WidgetRef ref) async {
+    final services = ref.read(servicesProvider);
+    final List<StaffMember> waiters;
+    try {
+      waiters = await StaffRepository(services.api).orderWaiters(KvCache(services.db));
+    } on ApiException catch (error) {
+      ref.read(noticeProvider.notifier).show(cashierMessage(error), isError: true);
+      return;
+    }
+    if (!context.mounted) return;
+    final choice = await showDialog<({StaffMember? waiter})>(
+      context: context,
+      builder: (_) => WaiterPicker(waiters: waiters, current: ref.read(saleProvider).waiter),
+    );
+    if (choice != null) ref.read(saleProvider.notifier).setWaiter(choice.waiter);
+  }
+
+  Future<void> _openNote(BuildContext context, WidgetRef ref) async {
+    final note = await showDialog<String>(
+      context: context,
+      builder: (_) => OrderNoteDialog(initial: ref.read(saleProvider).orderNote),
+    );
+    if (note != null) ref.read(saleProvider.notifier).setOrderNote(note);
+  }
+
   Future<void> _openDiscount(BuildContext context, WidgetRef ref) async {
     if (!ref.read(sessionProvider).can('Add Discount on POS')) {
       ref.read(noticeProvider.notifier).show('لا تملك صلاحية إضافة خصم.', isError: true);
@@ -84,11 +115,11 @@ class MainScreen extends ConsumerWidget {
     }
     final controller = ref.read(saleProvider.notifier);
     final state = ref.read(saleProvider);
-    final value = await showDialog<Money>(
+    final value = await showDialog<DiscountChoice>(
       context: context,
-      builder: (_) => DiscountDialog(subtotal: state.totals.subtotal, initial: state.discount),
+      builder: (_) => DiscountDialog(subtotal: state.totals.subtotal, initial: state.discount, initialPercent: state.discountPercent),
     );
-    if (value != null) controller.setDiscount(value);
+    if (value != null) controller.setDiscount(value.amount, percent: value.percent);
   }
 
   Future<void> _printKitchen(WidgetRef ref, PosOrder order, List<OrderLine> lines) async {
@@ -141,7 +172,7 @@ class MainScreen extends ConsumerWidget {
       ref,
       action: 'discount',
       title: 'خصم على الطلب',
-      amount: ref.read(saleProvider).discount,
+      amount: ref.read(saleProvider).totals.discount,
     );
     if (token == null) return null;
     return controller.submit(action: action, approvalToken: token);

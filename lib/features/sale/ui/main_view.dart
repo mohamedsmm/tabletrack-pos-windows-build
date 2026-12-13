@@ -10,6 +10,7 @@ import '../../../core/ui/widgets.dart';
 import '../../catalog/domain/models.dart';
 import '../../floor/domain/models.dart';
 import '../../orders/domain/models.dart';
+import '../../staff/domain/models.dart';
 import '../domain/sale_state.dart';
 import '../domain/cart.dart';
 
@@ -34,6 +35,8 @@ class MainView extends StatelessWidget {
     required this.onPickTable,
     required this.onPickDelivery,
     required this.onPickCustomer,
+    required this.onPickWaiter,
+    required this.onEditNote,
     required this.onRefresh,
     this.online = true,
     this.cashierName = '',
@@ -58,6 +61,8 @@ class MainView extends StatelessWidget {
   final VoidCallback onPickTable;
   final VoidCallback onPickDelivery;
   final VoidCallback onPickCustomer;
+  final VoidCallback onPickWaiter;
+  final VoidCallback onEditNote;
   final VoidCallback onRefresh;
   final bool online;
   final String cashierName;
@@ -136,7 +141,7 @@ class MainView extends StatelessWidget {
                 Expanded(
                   child: _InfoTile(
                     label: 'الطاولة',
-                    value: state.table?.code ?? '—',
+                    value: state.table == null ? '—' : '${state.table!.code} · ${state.table!.areaName ?? 'الرئيسية'}',
                     onTap: onPickTable,
                   ),
                 ),
@@ -171,12 +176,31 @@ class MainView extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _InfoTile(
-                    label: 'المنطقة',
-                    value: state.table?.areaName ?? 'الرئيسية',
+                    label: 'الويتر',
+                    value: state.waiter?.name ?? '—',
+                    onTap: onPickWaiter,
                   ),
                 ),
               ],
             ],
+          ),
+          const SizedBox(height: 8),
+          Tappable(
+            onTap: onEditNote,
+            child: Row(
+              children: [
+                Icon(Icons.sticky_note_2_outlined, size: 16, color: state.orderNote.isEmpty ? p.t4 : Palette.accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    state.orderNote.isEmpty ? 'إضافة ملاحظة على الطلب' : state.orderNote,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.small.copyWith(color: state.orderNote.isEmpty ? p.t4 : p.t1),
+                  ),
+                ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
           if (state.appendTo case final open? when open.items.isNotEmpty) ...[
@@ -995,37 +1019,57 @@ class _TotalRow extends StatelessWidget {
   }
 }
 
+typedef DiscountChoice = ({Money amount, int percent});
+
 class DiscountDialog extends StatefulWidget {
-  const DiscountDialog({required this.subtotal, required this.initial});
+  const DiscountDialog({required this.subtotal, required this.initial, required this.initialPercent});
 
   final Money subtotal;
   final Money initial;
+  final int initialPercent;
 
   @override
   State<DiscountDialog> createState() => DiscountDialogState();
 }
 
 class DiscountDialogState extends State<DiscountDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial.isZero ? '' : widget.initial.toApi());
+  late bool _byPercent = widget.initialPercent > 0;
+  late final TextEditingController _controller = TextEditingController(text: _initialText);
+
+  String get _initialText => _byPercent
+      ? (widget.initialPercent > 0 ? '${widget.initialPercent}' : '')
+      : (widget.initial.isZero ? '' : widget.initial.toApi());
 
   /// Same rule as the payment amount: a tap clears the value the dialog opened
   /// with, so a typed amount replaces it instead of landing in front of it.
   late final FocusNode _discountFocus = FocusNode()
     ..addListener(() {
       if (!_discountFocus.hasFocus && mounted && _controller.text.isEmpty) {
-        _controller.text = widget.initial.isZero ? '' : widget.initial.toApi();
+        _controller.text = _initialText;
       }
     });
 
   void _clearForTyping() {
-    final initial = widget.initial.isZero ? '' : widget.initial.toApi();
-    if (_controller.text == initial) _controller.clear();
+    if (_controller.text == _initialText) _controller.clear();
   }
+
+  void _switchTo(bool byPercent) {
+    if (byPercent == _byPercent) return;
+    setState(() {
+      _byPercent = byPercent;
+      _controller.clear();
+    });
+  }
+
+  int get _percent => (int.tryParse(_controller.text.trim()) ?? 0).clamp(0, 100);
+
+  DiscountChoice get _choice =>
+      _byPercent ? (amount: Money.zero, percent: _percent) : (amount: Money.parse(_controller.text), percent: 0);
 
   @override
   void dispose() {
     _discountFocus.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
@@ -1047,21 +1091,137 @@ class DiscountDialogState extends State<DiscountDialog> {
               Text('المجموع قبل الخصم ${widget.subtotal.format()} ج.م',
                   style: T.small.copyWith(color: p.t4)),
               const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: _modeButton('مبلغ (ج.م)', selected: !_byPercent, onTap: () => _switchTo(false))),
+                  const SizedBox(width: 8),
+                  Expanded(child: _modeButton('نسبة (%)', selected: _byPercent, onTap: () => _switchTo(true))),
+                ],
+              ),
+              const SizedBox(height: 12),
               Listener(
                 onPointerDown: (_) => _clearForTyping(),
                 child: PosField(
-                  label: 'قيمة الخصم (ج.م)',
+                  label: _byPercent ? 'نسبة الخصم (%)' : 'قيمة الخصم (ج.م)',
                   controller: _controller,
                   focusNode: _discountFocus,
+                  autofocus: true,
                   keyboardType: TextInputType.number,
+                  inputFormatters: _byPercent ? const [DigitsOnly()] : null,
+                  onChanged: (_) => setState(() {}),
                 ),
               ),
+              if (_byPercent && _percent > 0) ...[
+                const SizedBox(height: 8),
+                Text('قيمة الخصم ${widget.subtotal.percent(_percent * 100).format()} ج.م',
+                    style: T.small.copyWith(color: p.t3)),
+              ],
               const SizedBox(height: 18),
               PrimaryButton(
                 label: 'تطبيق',
                 expand: true,
-                onTap: () => Navigator.of(context).pop(Money.parse(_controller.text)),
+                onTap: () => Navigator.of(context).pop(_choice),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modeButton(String label, {required bool selected, required VoidCallback onTap}) => selected
+      ? PrimaryButton(label: label, height: 40, expand: true, onTap: onTap)
+      : SoftButton(label: label, height: 40, onTap: onTap);
+}
+
+// Null when closed; a choice with no waiter takes the waiter off the order.
+class WaiterPicker extends StatelessWidget {
+  const WaiterPicker({super.key, required this.waiters, this.current});
+
+  final List<StaffMember> waiters;
+  final StaffMember? current;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: SizedBox(
+        width: 420,
+        child: Panel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('الويتر', style: T.h2.copyWith(color: p.t1)),
+              const SizedBox(height: 12),
+              if (waiters.isEmpty)
+                const EmptyState(message: 'لا يوجد ويتر في هذا الفرع.', icon: Icons.person_off_outlined)
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 360),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: waiters.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      final waiter = waiters[index];
+                      final chosen = waiter.id == current?.id;
+                      return chosen
+                          ? PrimaryButton(label: waiter.name, height: 46, expand: true, onTap: () => Navigator.of(context).pop((waiter: waiter)))
+                          : SoftButton(label: waiter.name, height: 46, onTap: () => Navigator.of(context).pop((waiter: waiter)));
+                    },
+                  ),
+                ),
+              if (current != null) ...[
+                const SizedBox(height: 10),
+                GhostButton(label: 'بدون ويتر', onTap: () => Navigator.of(context).pop((waiter: null))),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class OrderNoteDialog extends StatefulWidget {
+  const OrderNoteDialog({super.key, required this.initial});
+
+  final String initial;
+
+  @override
+  State<OrderNoteDialog> createState() => _OrderNoteDialogState();
+}
+
+class _OrderNoteDialogState extends State<OrderNoteDialog> {
+  late final TextEditingController _note = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: SizedBox(
+        width: 420,
+        child: Panel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('ملاحظة على الطلب', style: T.h2.copyWith(color: p.t1)),
+              const SizedBox(height: 12),
+              PosField(label: 'الملاحظة', controller: _note, autofocus: true),
+              const SizedBox(height: 18),
+              PrimaryButton(label: 'حفظ', expand: true, onTap: () => Navigator.of(context).pop(_note.text)),
             ],
           ),
         ),

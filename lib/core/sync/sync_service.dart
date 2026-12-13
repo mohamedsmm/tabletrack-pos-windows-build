@@ -52,6 +52,25 @@ class SyncService {
 
   bool online = true;
   DateTime? lastSyncedAt;
+
+  // A server hiccup (5xx, 429, expired sign-in) leaves the row queued for the next sync; only a row
+  // that keeps hitting one is set aside for review, so it cannot hold the queue back for ever.
+  static const _hiccupLimit = 5;
+  final _hiccups = <String, int>{};
+
+  static bool _isHiccup(ApiException error) =>
+      error.failure == ApiFailure.server ||
+      error.failure == ApiFailure.unauthorized ||
+      error.statusCode == 408 ||
+      error.statusCode == 429;
+
+  bool _keepQueued(String uuid, ApiException error) {
+    if (error.isOffline) return true;
+    if (!_isHiccup(error)) return false;
+    final count = (_hiccups[uuid] ?? 0) + 1;
+    _hiccups[uuid] = count;
+    return count < _hiccupLimit;
+  }
   final _controller = StreamController<void>.broadcast();
   Future<SyncOutcome>? _flushing;
 
@@ -595,6 +614,7 @@ class SyncService {
           // wrong order as synced.
           final byUuid = <String, Map<String, dynamic>>{};
           final unanswered = <String>{};
+          ApiException? hiccup;
           for (final entry in readyByUser.entries) {
             final Object? response;
             try {
@@ -610,8 +630,14 @@ class SyncService {
                 unanswered.addAll([for (final order in entry.value) order['uuid'] as String]);
                 continue;
               }
+              final retry = [for (final order in entry.value) order['uuid'] as String].where((uuid) => _keepQueued(uuid, error)).toList();
+              if (retry.isNotEmpty) {
+                unanswered.addAll(retry);
+                hiccup = error;
+              }
               // One cashier's refused batch must not hold back everyone else's payments.
               for (final order in entry.value) {
+                if (retry.contains(order['uuid'])) continue;
                 byUuid[order['uuid'] as String] = {
                   'status': 'failed',
                   'message': error.message,
@@ -669,6 +695,8 @@ class SyncService {
               );
             }
           }
+          // Shift closes and payments wait until the sales before them reached the server.
+          if (hiccup != null) throw hiccup;
         }
       }
 
@@ -696,8 +724,9 @@ class SyncService {
         try {
           await _api.post('/pos/audit-logs', body: body, withMachine: true);
           sentAudit = events.length;
+          // Only the rows in this upload: events past the first hundred are still waiting.
           await (_db.update(_db.auditEvents)
-                ..where((t) => t.uploaded.equals(false)))
+                ..where((t) => t.clientUuid.isIn([for (final e in events) e.clientUuid])))
               .write(const AuditEventsCompanion(uploaded: Value(true)));
         } on ApiException catch (error) {
           // A refused audit upload is retried next time; it must not stop the payments below.
@@ -741,7 +770,7 @@ class SyncService {
         asUser: await _tokenOf(row.userId),
       );
     } on ApiException catch (error) {
-      if (error.isOffline) rethrow;
+      if (_keepQueued(row.uuid, error)) rethrow;
       await _refuseOrder(row.uuid, error.message);
       return false;
     }
@@ -825,7 +854,7 @@ class SyncService {
         );
       } on ApiException catch (error) {
         trace('outbox ${entry.kind} ${entry.uuid} failed: ${error.message}');
-        if (error.isOffline) rethrow;
+        if (_keepQueued(entry.uuid, error)) rethrow;
         final reason = _refusalReason(error);
         await _markFailed(entry, reason);
         // إعدادات محفوظة محليًا: الصف بيفضل معلّم والسبب بيتعرض على الشاشة.

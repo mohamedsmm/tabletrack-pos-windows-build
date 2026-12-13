@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart';
 
 import '../diag/trace.dart';
 import 'receipt.dart';
@@ -74,8 +75,13 @@ class PrintQueue {
 
   final _pending = <_PendingJob>[];
   Timer? _timer;
+  bool _retrying = false;
 
-  int get pending => _pending.length;
+  /// Jobs still waiting for their printer, and jobs given up on, for the bar that tells the cashier.
+  final waiting = ValueNotifier<int>(0);
+  final dropped = ValueNotifier<int>(0);
+
+  void forgetDropped() => dropped.value = 0;
 
   /// Picks up what was still waiting when the app last closed.
   Future<void> restore() async {
@@ -89,6 +95,7 @@ class PrintQueue {
       _pending.add(job);
     }
     if (_pending.isNotEmpty) {
+      waiting.value = _pending.length;
       _timer ??= Timer.periodic(_retryEvery, (_) => _retry());
       trace('print queue restored ${_pending.length} job(s)');
     }
@@ -106,27 +113,36 @@ class PrintQueue {
   }
 
   Future<void> _retry() async {
-    for (final job in List.of(_pending)) {
-      if (DateTime.now().difference(job.queuedAt) > _giveUpAfter) {
-        _pending.remove(job);
-        trace('print job for ${job.target.name} dropped after retries');
-        continue;
+    // A round slower than the timer would otherwise start a second one and print a ticket twice.
+    if (_retrying) return;
+    _retrying = true;
+    try {
+      for (final job in List.of(_pending)) {
+        if (DateTime.now().difference(job.queuedAt) > _giveUpAfter) {
+          _pending.remove(job);
+          dropped.value++;
+          trace('print job for ${job.target.name} dropped after retries');
+          continue;
+        }
+        try {
+          await transportFor(job.target.connection).send(job.target, job.bytes);
+          _pending.remove(job);
+        } catch (error) {
+          trace('print retry for ${job.target.name} failed: $error');
+        }
       }
-      try {
-        await transportFor(job.target.connection).send(job.target, job.bytes);
-        _pending.remove(job);
-      } catch (error) {
-        trace('print retry for ${job.target.name} failed: $error');
+      await _persist();
+      if (_pending.isEmpty) {
+        _timer?.cancel();
+        _timer = null;
       }
-    }
-    await _persist();
-    if (_pending.isEmpty) {
-      _timer?.cancel();
-      _timer = null;
+    } finally {
+      _retrying = false;
     }
   }
 
   Future<void> _persist() async {
+    waiting.value = _pending.length;
     final store = this.store;
     if (store == null) return;
     await store.save([for (final job in _pending) job.toJson()]);
@@ -135,6 +151,6 @@ class PrintQueue {
 
 // SUMMARY
 // Holds print jobs whose printer did not answer and resends them every 20
-// seconds, dropping any job still unprinted after 30 minutes. With a store the
-// jobs outlive the process, so a restart during dinner rush no longer loses
-// them.
+// seconds, one round at a time, dropping any job still unprinted after 30 minutes.
+// It counts the waiting and dropped jobs for the cashier, and with a store the
+// jobs outlive the process, so a restart during dinner rush no longer loses them.

@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../core/config/app_config.dart';
 import '../core/db/kv_cache.dart';
 import '../core/diag/trace.dart';
+import '../core/printing/ui/print_queue_bar.dart';
 import '../core/feedback/alerts_watcher.dart';
 import '../core/theme/tokens.dart';
 import '../core/sync/ui/sync_toast.dart';
@@ -332,6 +333,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                   child: Column(
                     children: [
                       const UpdateBar(),
+                      const PrintQueueBar(),
                       Expanded(
                         child: Stack(
                           // The notice is allowed to overflow the menu column so

@@ -75,7 +75,7 @@ class _Report extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (paper.restaurantName.isNotEmpty)
-          Text(paper.restaurantName, textAlign: TextAlign.center, style: TextStyle(fontSize: 22 * s, fontWeight: FontWeight.w600)),
+          Text(paper.restaurantName, textAlign: TextAlign.center, style: TextStyle(fontSize: 22 * s, fontWeight: FontWeight.w500)),
         if (paper.branchName.isNotEmpty) Text(paper.branchName, textAlign: TextAlign.center, style: TextStyle(fontSize: 13 * s)),
         SizedBox(height: 10 * s),
         _band(),
@@ -109,7 +109,7 @@ class _Report extends StatelessWidget {
         decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(10 * s)),
         child: Column(children: [
           Text(closing ? 'تقرير إغلاق الوردية (Z)' : 'تقرير منتصف الوردية (X)',
-              style: TextStyle(color: _paper, fontSize: 20 * s, fontWeight: FontWeight.w600)),
+              style: TextStyle(color: _paper, fontSize: 20 * s, fontWeight: FontWeight.w500)),
           Text(closing ? 'الأرقام النهائية للوردية بعد عدّ الدرج' : 'لقطة للأرقام الآن، والوردية ما زالت مفتوحة',
               style: TextStyle(color: _paper, fontSize: 12 * s)),
         ]),
@@ -141,7 +141,7 @@ class _Report extends StatelessWidget {
     final net = session.salesTotal - session.refunds;
     return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
       Center(child: Text('إجمالي المبيعات', style: TextStyle(fontSize: 13 * s))),
-      Center(child: _amount(session.salesTotal, size: 32, weight: FontWeight.w700)),
+      Center(child: _amount(session.salesTotal, size: 32, weight: FontWeight.w600)),
       SizedBox(height: 8 * s),
       Row(children: [
         _stat('الطلبات', '$orders'),
@@ -164,7 +164,7 @@ class _Report extends StatelessWidget {
           child: Column(children: [
             Row(children: [
               Expanded(child: Text('${paymentMethodLabel(row.method)}  ·  ${row.count} عملية', style: TextStyle(fontSize: 15 * s))),
-              _amount(row.amount, size: 15, weight: FontWeight.w600),
+              _amount(row.amount, size: 15, weight: FontWeight.w500),
             ]),
             SizedBox(height: 3 * s),
             _share(total == 0 ? 0 : row.amount.minor / total),
@@ -206,10 +206,10 @@ class _Report extends StatelessWidget {
           Container(
             padding: EdgeInsets.symmetric(horizontal: 12 * s, vertical: 2 * s),
             decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(6 * s)),
-            child: Text(verdict, style: TextStyle(color: _paper, fontSize: 17 * s, fontWeight: FontWeight.w600)),
+            child: Text(verdict, style: TextStyle(color: _paper, fontSize: 17 * s, fontWeight: FontWeight.w500)),
           ),
           const Spacer(),
-          if (difference.minor != 0) _amount(Money(difference.minor.abs()), size: 24, weight: FontWeight.w700),
+          if (difference.minor != 0) _amount(Money(difference.minor.abs()), size: 24, weight: FontWeight.w600),
         ]),
         _hint('الفرق = المعدود − المتوقع'),
       ]),
@@ -228,7 +228,7 @@ class _Report extends StatelessWidget {
                   style: TextStyle(fontSize: 13.5 * s),
                 ),
               ),
-              _amount(movement.amount, size: 14, weight: FontWeight.w500),
+              _amount(movement.amount, size: 14, weight: FontWeight.w400),
             ]),
           ),
       ]);
@@ -256,7 +256,7 @@ class _Report extends StatelessWidget {
         padding: EdgeInsets.only(top: 6 * s),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           ReceiptDashed(s: s),
-          Text(title, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w600)),
+          Text(title, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w500)),
           SizedBox(height: 6 * s),
         ]),
       );
@@ -264,8 +264,8 @@ class _Report extends StatelessWidget {
   Widget _row(String label, String value, {bool strong = false}) => Padding(
         padding: EdgeInsets.symmetric(vertical: 1.5 * s),
         child: Row(children: [
-          Expanded(child: Text(label, style: TextStyle(fontSize: (strong ? 16 : 14.5) * s, fontWeight: strong ? FontWeight.w600 : FontWeight.w400))),
-          Text(value, textDirection: TextDirection.ltr, style: TextStyle(fontSize: (strong ? 17 : 14.5) * s, fontWeight: strong ? FontWeight.w700 : FontWeight.w500)),
+          Expanded(child: Text(label, style: TextStyle(fontSize: (strong ? 16 : 14.5) * s, fontWeight: strong ? FontWeight.w500 : FontWeight.w400))),
+          Text(value, textDirection: TextDirection.ltr, style: TextStyle(fontSize: (strong ? 17 : 14.5) * s, fontWeight: strong ? FontWeight.w600 : FontWeight.w400)),
         ]),
       );
 
@@ -276,7 +276,7 @@ class _Report extends StatelessWidget {
           decoration: BoxDecoration(border: Border.all(color: _ink, width: 1.5 * s), borderRadius: BorderRadius.circular(8 * s)),
           child: Column(children: [
             Text(label, style: TextStyle(fontSize: 11.5 * s)),
-            Text(value, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 17 * s, fontWeight: FontWeight.w600)),
+            Text(value, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 17 * s, fontWeight: FontWeight.w500)),
           ]),
         ),
       );

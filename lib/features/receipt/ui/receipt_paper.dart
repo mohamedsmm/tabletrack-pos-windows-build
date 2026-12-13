@@ -106,7 +106,7 @@ class _Body extends StatelessWidget {
         if (coupon != null) ...[SizedBox(height: 18 * s), _coupon(coupon)],
         if (qr != null) ...[ReceiptDashed(s: s), qr],
         SizedBox(height: 12 * s),
-        Text(texts.thanks, textAlign: TextAlign.center, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w600)),
+        Text(texts.thanks, textAlign: TextAlign.center, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w500)),
         if (options.footerText.isNotEmpty)
           Text(options.footerText, textAlign: TextAlign.center, style: TextStyle(fontSize: 13 * s)),
         if (options.pickupStub && order.orderTypeLabel != 'صالة') _pickupStub(),
@@ -139,7 +139,7 @@ class _Body extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (showName) Text(name, style: TextStyle(fontSize: 25 * s, fontWeight: FontWeight.w700, height: 1.2)),
+                if (showName) Text(name, style: TextStyle(fontSize: 25 * s, fontWeight: FontWeight.w600, height: 1.2)),
                 if (details.isNotEmpty) Text(details, style: TextStyle(fontSize: 12.5 * s)),
                 if (ids.isNotEmpty) Text(ids, style: TextStyle(fontSize: 12.5 * s)),
               ],
@@ -161,7 +161,7 @@ class _Body extends StatelessWidget {
       height: size,
       alignment: Alignment.center,
       decoration: BoxDecoration(border: Border.all(color: _ink, width: 2.5 * s), borderRadius: BorderRadius.circular(18 * s)),
-      child: Text(initials, style: TextStyle(fontSize: 30 * s, fontWeight: FontWeight.w700)),
+      child: Text(initials, style: TextStyle(fontSize: 30 * s, fontWeight: FontWeight.w600)),
     );
   }
 
@@ -172,7 +172,7 @@ class _Body extends StatelessWidget {
       padding: EdgeInsets.only(top: 14 * s),
       child: Column(
         children: [
-          Text(texts.greeting(name.split(' ').first, art.printedAt), style: TextStyle(fontSize: 21 * s, fontWeight: FontWeight.w700)),
+          Text(texts.greeting(name.split(' ').first, art.printedAt), style: TextStyle(fontSize: 21 * s, fontWeight: FontWeight.w600)),
           if (art.visits != null) Text(texts.visits(art.visits!), style: TextStyle(fontSize: 13.5 * s)),
         ],
       ),
@@ -194,7 +194,7 @@ class _Body extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(texts.orderNo, style: TextStyle(fontSize: 12 * s)),
-                    Text(ReceiptTexts.shortNumber(order.orderNumber), style: TextStyle(fontSize: 34 * s, fontWeight: FontWeight.w700, height: 1.1)),
+                    Text(ReceiptTexts.shortNumber(order.orderNumber), style: TextStyle(fontSize: 34 * s, fontWeight: FontWeight.w600, height: 1.1)),
                     if (ReceiptTexts.shortNumber(order.orderNumber) != order.orderNumber)
                       Text(order.orderNumber, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 11 * s)),
                   ],
@@ -206,7 +206,7 @@ class _Body extends StatelessWidget {
                 color: _ink,
                 padding: EdgeInsets.symmetric(horizontal: 14 * s),
                 alignment: Alignment.center,
-                child: Text(texts.orderType(order), style: TextStyle(color: _paper, fontSize: 16 * s, fontWeight: FontWeight.w700)),
+                child: Text(texts.orderType(order), style: TextStyle(color: _paper, fontSize: 16 * s, fontWeight: FontWeight.w600)),
               ),
           ],
         ),
@@ -232,7 +232,7 @@ class _Body extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label, style: TextStyle(fontSize: 12.5 * s)),
-              Text(value, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w600)),
+              Text(value, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w500)),
             ],
           ),
       ],
@@ -258,7 +258,7 @@ class _Body extends StatelessWidget {
           margin: EdgeInsets.only(bottom: 8 * s),
           decoration: BoxDecoration(border: Border(bottom: BorderSide(color: _ink, width: 1 * s))),
           child: DefaultTextStyle.merge(
-            style: TextStyle(fontSize: 12 * s, fontWeight: FontWeight.w700),
+            style: TextStyle(fontSize: 12 * s, fontWeight: FontWeight.w600),
             child: row(Text(texts.quantity), Text(texts.item), Text(texts.amount)),
           ),
         ),
@@ -266,12 +266,12 @@ class _Body extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(bottom: 8 * s),
             child: row(
-              Text('${item.quantity}×', style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w600)),
+              Text('${item.quantity}×', style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w500)),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text.rich(TextSpan(children: [
-                    TextSpan(text: item.name, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w500)),
+                    TextSpan(text: item.name, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w400)),
                     if (best.contains(item.menuItemId))
                       WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Tag(label: texts.bestSeller, s: s, mark: _Mark.star)),
                   ])),
@@ -281,7 +281,7 @@ class _Body extends StatelessWidget {
                   if ((item.note ?? '').isNotEmpty) Text('• ${item.note}', style: small),
                 ],
               ),
-              _Amount(_money(item.total), style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w500)),
+              _Amount(_money(item.total), style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w400)),
             ),
           ),
       ],
@@ -308,10 +308,10 @@ class _Body extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.baseline,
         textBaseline: TextBaseline.alphabetic,
         children: [
-          Expanded(child: Text(texts.total, style: TextStyle(fontSize: 18 * s, fontWeight: FontWeight.w700))),
-          _Amount(_money(order.total), style: TextStyle(fontSize: 32 * s, fontWeight: FontWeight.w700)),
+          Expanded(child: Text(texts.total, style: TextStyle(fontSize: 18 * s, fontWeight: FontWeight.w600))),
+          _Amount(_money(order.total), style: TextStyle(fontSize: 32 * s, fontWeight: FontWeight.w600)),
           SizedBox(width: 6 * s),
-          Text(texts.currency, style: TextStyle(fontSize: 14 * s, fontWeight: FontWeight.w600)),
+          Text(texts.currency, style: TextStyle(fontSize: 14 * s, fontWeight: FontWeight.w500)),
         ],
       ),
       _Rule(s: s, thickness: 3),
@@ -325,8 +325,8 @@ class _Body extends StatelessWidget {
     final paid = order.isPaid;
     final change = order.amountPaid - order.total;
     Widget line(String label, Money value, {bool bold = false}) => Row(children: [
-          Expanded(child: Text(label, style: TextStyle(fontSize: 14.5 * s, fontWeight: bold ? FontWeight.w700 : FontWeight.w400))),
-          _Amount(_money(value), style: TextStyle(fontSize: 14.5 * s, fontWeight: bold ? FontWeight.w700 : FontWeight.w400)),
+          Expanded(child: Text(label, style: TextStyle(fontSize: 14.5 * s, fontWeight: bold ? FontWeight.w600 : FontWeight.w400))),
+          _Amount(_money(value), style: TextStyle(fontSize: 14.5 * s, fontWeight: bold ? FontWeight.w600 : FontWeight.w400)),
         ]);
     return [
       if (status)
@@ -340,7 +340,7 @@ class _Body extends StatelessWidget {
               borderRadius: BorderRadius.circular(6 * s),
             ),
             child: Text(paid ? texts.paid : texts.unpaid,
-                style: TextStyle(color: paid ? _paper : _ink, fontSize: 17 * s, fontWeight: FontWeight.w700)),
+                style: TextStyle(color: paid ? _paper : _ink, fontSize: 17 * s, fontWeight: FontWeight.w600)),
           ),
         ),
       if (details) ...[
@@ -361,10 +361,10 @@ class _Body extends StatelessWidget {
             height: 34 * s,
             alignment: Alignment.center,
             decoration: const BoxDecoration(color: _ink, shape: BoxShape.circle),
-            child: Text('%', style: TextStyle(color: _paper, fontSize: 17 * s, fontWeight: FontWeight.w700)),
+            child: Text('%', style: TextStyle(color: _paper, fontSize: 17 * s, fontWeight: FontWeight.w600)),
           ),
           SizedBox(width: 10 * s),
-          Expanded(child: Text(texts.saved(_money(order.discount!)), style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w600))),
+          Expanded(child: Text(texts.saved(_money(order.discount!)), style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w500))),
         ]),
       );
 
@@ -383,9 +383,9 @@ class _Body extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(delivery ? texts.deliverTo : texts.customer, style: TextStyle(fontSize: 12 * s, fontWeight: FontWeight.w700)),
+          Text(delivery ? texts.deliverTo : texts.customer, style: TextStyle(fontSize: 12 * s, fontWeight: FontWeight.w600)),
           if (name.isNotEmpty || phone.isNotEmpty)
-            Text([name, phone].where((part) => part.isNotEmpty).join(' · '), style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w700)),
+            Text([name, phone].where((part) => part.isNotEmpty).join(' · '), style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w600)),
           if (address.isNotEmpty) Text(address, style: TextStyle(fontSize: 14 * s)),
           if (delivery && (order.note ?? '').isNotEmpty) Text('• ${order.note}', style: TextStyle(fontSize: 13 * s)),
         ],
@@ -396,7 +396,7 @@ class _Body extends StatelessWidget {
   Widget _loyalty(ReceiptLoyalty loyalty, int? visits) {
     // Without a known customer there is no card to stamp, so the offer itself is printed.
     if (visits == null) {
-      return Text(texts.loyaltyInvite(loyalty.goal, loyalty.reward), textAlign: TextAlign.center, style: TextStyle(fontSize: 14 * s, fontWeight: FontWeight.w600));
+      return Text(texts.loyaltyInvite(loyalty.goal, loyalty.reward), textAlign: TextAlign.center, style: TextStyle(fontSize: 14 * s, fontWeight: FontWeight.w500));
     }
     final stamped = visits % loyalty.goal == 0 ? loyalty.goal : visits % loyalty.goal;
     final dot = 26 * s;
@@ -418,7 +418,7 @@ class _Body extends StatelessWidget {
               ),
               child: i <= stamped
                   ? _Glyph(_Mark.star, size: 13 * s, color: _paper)
-                  : Text('$i', style: TextStyle(fontSize: 12 * s, fontWeight: FontWeight.w700)),
+                  : Text('$i', style: TextStyle(fontSize: 12 * s, fontWeight: FontWeight.w600)),
             ),
         ],
       ),
@@ -431,12 +431,12 @@ class _Body extends StatelessWidget {
         margin: EdgeInsets.only(top: 14 * s),
         padding: EdgeInsets.symmetric(vertical: 8 * s, horizontal: 10 * s),
         decoration: BoxDecoration(border: Border.all(color: _ink, width: 2 * s), borderRadius: BorderRadius.circular(12 * s)),
-        child: Text(line, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5 * s, fontWeight: FontWeight.w500)),
+        child: Text(line, textAlign: TextAlign.center, style: TextStyle(fontSize: 14.5 * s, fontWeight: FontWeight.w400)),
       );
 
   Widget _signature() => Padding(
         padding: EdgeInsets.only(top: 12 * s),
-        child: Text(options.signature, textAlign: TextAlign.center, style: TextStyle(fontSize: 19 * s, fontWeight: FontWeight.w600)),
+        child: Text(options.signature, textAlign: TextAlign.center, style: TextStyle(fontSize: 19 * s, fontWeight: FontWeight.w500)),
       );
 
   Widget _coupon(ReceiptCoupon coupon) {
@@ -447,13 +447,13 @@ class _Body extends StatelessWidget {
       decoration: BoxDecoration(border: Border.all(color: _ink, width: 2 * s), borderRadius: BorderRadius.circular(14 * s)),
       child: Row(children: [
         Column(children: [
-          Text('${coupon.percent}%', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 38 * s, fontWeight: FontWeight.w700, height: 1)),
-          Text(texts.off, style: TextStyle(fontSize: 13 * s, fontWeight: FontWeight.w600)),
+          Text('${coupon.percent}%', textDirection: TextDirection.ltr, style: TextStyle(fontSize: 38 * s, fontWeight: FontWeight.w600, height: 1)),
+          Text(texts.off, style: TextStyle(fontSize: 13 * s, fontWeight: FontWeight.w500)),
         ]),
         Container(width: 2 * s, height: 56 * s, color: _ink, margin: EdgeInsets.symmetric(horizontal: 12 * s)),
         Expanded(
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(texts.nextVisitCoupon, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w700)),
+            Text(texts.nextVisitCoupon, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w600)),
             Text(
               texts.coupon(
                 validUntil: ReceiptTexts.day(until),
@@ -484,7 +484,7 @@ class _Body extends StatelessWidget {
       SizedBox(width: 12 * s),
       Expanded(
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w700)),
+          Text(title, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w600)),
           Text(hint, style: TextStyle(fontSize: 13 * s)),
         ]),
       ),
@@ -498,17 +498,17 @@ class _Body extends StatelessWidget {
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(texts.pickupStub, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w600)),
+                Text(texts.pickupStub, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w500)),
                 Text(texts.pickupHint, style: TextStyle(fontSize: 12.5 * s)),
               ]),
             ),
             Container(
               padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 4 * s),
               decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(8 * s)),
-              child: Text(texts.orderType(order), style: TextStyle(color: _paper, fontSize: 13.5 * s, fontWeight: FontWeight.w600)),
+              child: Text(texts.orderType(order), style: TextStyle(color: _paper, fontSize: 13.5 * s, fontWeight: FontWeight.w500)),
             ),
             SizedBox(width: 12 * s),
-            Text(ReceiptTexts.shortNumber(order.orderNumber), style: TextStyle(fontSize: 40 * s, fontWeight: FontWeight.w700, height: 1)),
+            Text(ReceiptTexts.shortNumber(order.orderNumber), style: TextStyle(fontSize: 40 * s, fontWeight: FontWeight.w600, height: 1)),
           ]),
           SizedBox(height: 10 * s),
         ]),
@@ -526,9 +526,9 @@ class _Body extends StatelessWidget {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('Made with', style: TextStyle(fontSize: 13 * s, fontWeight: FontWeight.w700)),
+            Text('Made with', style: TextStyle(fontSize: 13 * s, fontWeight: FontWeight.w600)),
             Padding(padding: EdgeInsets.symmetric(horizontal: 4 * s), child: _Glyph(_Mark.heart, size: 12 * s)),
-            Text('by', style: TextStyle(fontSize: 13 * s, fontWeight: FontWeight.w700)),
+            Text('by', style: TextStyle(fontSize: 13 * s, fontWeight: FontWeight.w600)),
             SizedBox(width: 6 * s),
             _Tag(label: 'iCodet', s: s, large: true),
           ],
@@ -566,7 +566,7 @@ class _Tag extends StatelessWidget {
         decoration: BoxDecoration(border: Border.all(color: _ink, width: 1.5 * s), borderRadius: BorderRadius.circular(5 * s)),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           if (mark != null) ...[_Glyph(mark!, size: 10 * s), SizedBox(width: 3 * s)],
-          Text(label, style: TextStyle(fontSize: (large ? 14 : 11) * s, fontWeight: FontWeight.w700, letterSpacing: large ? 1.5 * s : 0)),
+          Text(label, style: TextStyle(fontSize: (large ? 14 : 11) * s, fontWeight: FontWeight.w600, letterSpacing: large ? 1.5 * s : 0)),
         ]),
       );
 }

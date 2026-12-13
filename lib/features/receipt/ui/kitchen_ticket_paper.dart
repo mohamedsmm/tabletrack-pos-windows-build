@@ -49,17 +49,17 @@ class KitchenTicketPaper extends StatelessWidget {
                   Expanded(
                     child: Text(
                       table.isEmpty ? texts.orderType(order) : '${texts.orderType(order)} · $table',
-                      style: TextStyle(color: _paper, fontSize: 24 * s, fontWeight: FontWeight.w600),
+                      style: TextStyle(color: _paper, fontSize: 24 * s, fontWeight: FontWeight.w500),
                     ),
                   ),
                   Text('#${ReceiptTexts.shortNumber(order.orderNumber)}',
                       textDirection: TextDirection.ltr,
-                      style: TextStyle(color: _paper, fontSize: 34 * s, fontWeight: FontWeight.w700, height: 1.1)),
+                      style: TextStyle(color: _paper, fontSize: 34 * s, fontWeight: FontWeight.w600, height: 1.1)),
                 ]),
               ),
               SizedBox(height: 8 * s),
               Row(children: [
-                Text(texts.clock(printedAt), style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w600)),
+                Text(texts.clock(printedAt), style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w500)),
                 if ((order.cashierName ?? '').isNotEmpty) Text('  ·  ${order.cashierName}', style: TextStyle(fontSize: 14 * s)),
                 const Spacer(),
                 if (station.isNotEmpty) Text(station, style: TextStyle(fontSize: 14 * s)),
@@ -92,14 +92,14 @@ class KitchenTicketPaper extends StatelessWidget {
             padding: EdgeInsets.symmetric(vertical: 2 * s),
             alignment: Alignment.center,
             decoration: BoxDecoration(border: Border.all(color: _ink, width: 2.5 * s), borderRadius: BorderRadius.circular(8 * s)),
-            child: Text('${line.quantity}', style: TextStyle(fontSize: 26 * s, fontWeight: FontWeight.w700, height: 1.15)),
+            child: Text('${line.quantity}', style: TextStyle(fontSize: 26 * s, fontWeight: FontWeight.w600, height: 1.15)),
           ),
           SizedBox(width: 12 * s),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(line.name, style: TextStyle(fontSize: 22 * s, fontWeight: FontWeight.w600, height: 1.25)),
+                Text(line.name, style: TextStyle(fontSize: 22 * s, fontWeight: FontWeight.w500, height: 1.25)),
                 for (final detail in details) Text(detail, style: TextStyle(fontSize: 16 * s)),
                 if (note.isNotEmpty) _note(note, s),
               ],
@@ -115,7 +115,7 @@ class KitchenTicketPaper extends StatelessWidget {
         margin: EdgeInsets.only(top: 6 * s),
         padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 5 * s),
         decoration: BoxDecoration(border: Border.all(color: _ink, width: 2 * s), borderRadius: BorderRadius.circular(8 * s)),
-        child: Text(text, style: TextStyle(fontSize: 17 * s, fontWeight: FontWeight.w600)),
+        child: Text(text, style: TextStyle(fontSize: 17 * s, fontWeight: FontWeight.w500)),
       );
 }
 

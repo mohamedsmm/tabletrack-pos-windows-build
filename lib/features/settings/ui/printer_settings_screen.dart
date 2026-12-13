@@ -7,6 +7,7 @@ import '../../../core/printing/printer_settings.dart';
 import '../../../core/printing/transports.dart';
 import '../../../core/printing/transports_platform.dart';
 import '../../receipt/domain/receipt_builder.dart';
+import 'printer_discovery_dialog.dart';
 import 'printer_settings_view.dart';
 
 class PrinterSettingsPanel extends ConsumerStatefulWidget {
@@ -75,6 +76,18 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
     setState(() => _printers = printers);
   }
 
+  Future<void> _discover() async {
+    final current = _settings;
+    if (current == null) return;
+    final found = await showPrinterDiscovery(context, current);
+    if (found == null || !mounted) return;
+    _host.text = found.host;
+    _port.text = found.port.toString();
+    _change(found);
+    await _refreshPrinters();
+    await _testPrint();
+  }
+
   void _change(PrinterSettings settings) => setState(() {
         _settings = settings;
         _result = null;
@@ -109,7 +122,10 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
           .printer
           .print(settings, ReceiptBuilder.testPage(settings), retry: false);
       if (!mounted) return;
-      setState(() => _result = const PrintResult(ok: true, message: 'تم إرسال صفحة الاختبار إلى الطابعة.'));
+      setState(() => _result = const PrintResult(
+            ok: true,
+            message: 'تم إرسال صفحة الاختبار إلى الطابعة. إن خرجت الورقة فارغة فاقلب رول الورق: الوجه الحراري يكون للأعلى.',
+          ));
     } catch (error) {
       if (!mounted) return;
       setState(() => _result = PrintResult(
@@ -147,6 +163,7 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
               result: _result,
               printers: _printers,
               onRefreshPrinters: _refreshPrinters,
+              onDiscover: _discover,
               title: widget.title,
               showPaper: widget.dashboardPrinterId == null,
             );
@@ -155,4 +172,5 @@ class _PrinterSettingsPanelState extends ConsumerState<PrinterSettingsPanel> {
 
 // SUMMARY
 // Device link panel for one printer: loads its saved setup from this device, keeps edits until
-// the cashier presses save, and runs the test print through the real printing path.
+// the cashier presses save, links a printer found by the automatic search and test-prints it at once,
+// and runs the test print through the real printing path.

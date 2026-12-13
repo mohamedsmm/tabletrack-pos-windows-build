@@ -27,6 +27,7 @@ class PrinterSettingsView extends StatelessWidget {
     this.result,
     this.printers = const <String>[],
     this.onRefreshPrinters,
+    this.onDiscover,
     this.title = 'الطابعة',
     this.showPaper = true,
   });
@@ -43,6 +44,7 @@ class PrinterSettingsView extends StatelessWidget {
   final PrintResult? result;
   final List<String> printers;
   final VoidCallback? onRefreshPrinters;
+  final VoidCallback? onDiscover;
   final String title;
 
   // A dashboard printer's paper is set with the printer itself, so its device link hides this choice.
@@ -82,6 +84,12 @@ class PrinterSettingsView extends StatelessWidget {
         const SizedBox(height: 4),
         Text('يُحفظ على هذا الجهاز فقط، ويعمل بدون إنترنت.', style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
         const SizedBox(height: 16),
+        if (onDiscover != null && !_office) ...[
+          PrimaryButton(label: 'ابحث عن الطابعات واربطها تلقائيًا', icon: Icons.search, height: 48, fontSize: 14, onTap: onDiscover),
+          const SizedBox(height: 6),
+          Text('أو اضبطها يدويًا من الخطوات التالية.', textAlign: TextAlign.center, style: T.tiny.copyWith(color: p.t4, fontSize: 11.5)),
+          const SizedBox(height: 12),
+        ],
         _Step(
           number: 1,
           title: 'نوع الطابعة',
@@ -376,5 +384,6 @@ class _Choice extends StatelessWidget {
 }
 
 // SUMMARY
-// Device link for one printer, laid out as steps: printer kind (receipt or office), how it is
-// connected, which printer or address, paper and copies, then an explicit save and a test print.
+// Device link for one printer, laid out as steps: an automatic search first, then printer kind
+// (receipt or office), how it is connected, which printer or address, paper and copies, then an
+// explicit save and a test print.

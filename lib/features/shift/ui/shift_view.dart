@@ -5,6 +5,7 @@ import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../domain/models.dart';
+import 'drawer_choice.dart';
 
 class ShiftView extends StatefulWidget {
   const ShiftView({
@@ -265,6 +266,7 @@ class _ShiftViewState extends State<ShiftView> {
             style: T.small.copyWith(color: p.t4),
           ),
           const SizedBox(height: 18),
+          const DrawerChoice(),
           SizedBox(
             width: 320,
             child: PosField(

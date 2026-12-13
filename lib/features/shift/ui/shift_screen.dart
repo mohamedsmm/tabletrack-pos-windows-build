@@ -116,11 +116,6 @@ class _ShiftScreenState extends ConsumerState<ShiftScreen> {
       ).open(openingBalance: openingFloat);
       ref.invalidate(shiftProvider);
     } on ApiException catch (error) {
-      // The server already holds an open shift for this cashier: show it instead of a refusal.
-      if (error.statusCode == 409) {
-        ref.invalidate(shiftProvider);
-        return;
-      }
       if (mounted) setState(() => _error = cashierMessage(error));
     } finally {
       if (mounted) setState(() => _busy = false);

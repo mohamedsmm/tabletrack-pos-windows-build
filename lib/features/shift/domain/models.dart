@@ -29,6 +29,8 @@ class Denomination {
   );
 }
 
+typedef CashDrawer = ({int id, String name});
+
 class CashSession {
   const CashSession({
     required this.id,
@@ -56,6 +58,7 @@ class CashSession {
     this.canceledOrders = 0,
     this.safeDrops = Money.zero,
     this.paymentMethods = const [],
+    this.cashRegisterId,
   });
 
   /// A shift opened on this till while offline: no server id yet, only the
@@ -86,7 +89,8 @@ class CashSession {
        openOrders = const [],
        canceledOrders = 0,
        safeDrops = Money.zero,
-       paymentMethods = const [];
+       paymentMethods = const [],
+       cashRegisterId = null;
 
   final int id;
   final Money openingBalance;
@@ -125,6 +129,7 @@ class CashSession {
   final int canceledOrders;
   final Money safeDrops;
   final List<({String method, Money amount, int count})> paymentMethods;
+  final int? cashRegisterId;
 
   bool get isOpen => status.toLowerCase() == 'open';
 
@@ -170,6 +175,7 @@ class CashSession {
     int number(List<Object?> values) => asInt(first(values)) ?? 0;
 
     return CashSession(
+      cashRegisterId: asInt(first([register['id'], json['cash_register_id'], session['cash_register_id']])),
       canceledOrders: number([sales['canceled_orders'], json['canceled_orders']]),
       safeDrops: money([totals['safe_drops'], json['safe_drops']]),
       paymentMethods: [
@@ -352,5 +358,5 @@ class RegisterRules {
 }
 
 // SUMMARY
-// Cash drawer data: banknote denominations, a shift with its sales, payment methods, cancellations,
+// Cash drawer data: a drawer, banknote denominations, a shift with its drawer, sales, payment methods, cancellations,
 // drawer figures and unpaid orders as the server reports them, a cash movement, and the register rules.

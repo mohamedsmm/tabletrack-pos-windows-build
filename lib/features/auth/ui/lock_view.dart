@@ -5,6 +5,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import '../../shift/ui/drawer_choice.dart';
 import '../domain/models.dart';
 import '../domain/lock_state.dart';
 
@@ -329,6 +330,7 @@ class LockView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const DrawerChoice(),
                 Text('رصيد بداية الدرج', style: T.label.copyWith(color: p.t4)),
                 const SizedBox(height: 8),
                 Row(

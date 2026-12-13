@@ -21,18 +21,21 @@ class ShiftRepository {
   final KvCache _cache;
 
   static const _activeKey = 'shift.active';
+  static const _drawerKey = 'shift.drawer';
 
   Future<CashSession?> activeSession() async {
     try {
+      final drawer = await _savedDrawerId();
       final data = await _api.get(
         '/pos/cash-register/sessions/active',
+        query: {if (drawer != null) 'cash_register_id': drawer},
         withMachine: true,
       );
       final map = asMap(data);
       await _cache.write(_activeKey, map);
       if (map.isEmpty) return await _offlineOpened();
       final session = CashSession.fromJson(map);
-      return session.id == 0 ? await _offlineOpened() : session;
+      return session.id == 0 ? await _offlineOpened() : await _onThisDrawer(session);
     } on ApiException catch (error) {
       // No open session is a normal state, not a failure: the server answers
       // 404 "No active session found" and the cashier simply opens a shift.
@@ -80,7 +83,7 @@ class ShiftRepository {
     final map = asMap(await _cache.read(_activeKey));
     if (map.isEmpty) return null;
     final session = CashSession.fromJson(map);
-    if (session.id == 0) return null;
+    if (session.id == 0 || await _onThisDrawer(session) == null) return null;
     if (await _closeQueued(
       (payload) => asInt(payload['session_id']) == session.id,
     )) {
@@ -104,48 +107,71 @@ class ShiftRepository {
     return asMapList(data).map(Denomination.fromJson).toList();
   }
 
-  /// The branch's active cash register, so opening a shift never needs the id
-  /// typed by hand. Cached, so a shift can be opened offline.
-  Future<int> defaultCashRegisterId() async {
+  // Cached, so a shift can be opened offline.
+  Future<List<CashDrawer>> drawers() async {
     try {
       final data = await _cache.fetch(
         'cash_registers',
         () => _api.get('/pos/cash-registers', withMachine: true),
       );
-      for (final row in asMapList(data)) {
-        if (asBool(pick(row, ['is_active']), fallback: true)) {
-          final id = asInt(pick(row, ['id']));
-          if (id != null && id > 0) return id;
-        }
-      }
+      return [
+        for (final row in asMapList(data))
+          if (asBool(pick(row, ['is_active']), fallback: true) && (asInt(pick(row, ['id'])) ?? 0) > 0)
+            (id: asInt(pick(row, ['id']))!, name: asString(pick(row, ['name'])) ?? ''),
+      ];
     } on ApiException {
-      // Fall through: the open call will say what the server needs.
+      return const [];
     }
-    return 0;
+  }
+
+  // The drawer this till sells into: the one picked on it, or the branch's only drawer.
+  Future<CashDrawer?> drawer() async {
+    final list = await drawers();
+    final saved = await _savedDrawerId();
+    for (final drawer in list) {
+      if (drawer.id == saved) return drawer;
+    }
+    return list.length == 1 ? list.single : null;
+  }
+
+  Future<void> chooseDrawer(CashDrawer drawer) => _cache.write(_drawerKey, {'id': drawer.id, 'name': drawer.name});
+
+  Future<int?> _savedDrawerId() async => asInt(asMap(await _cache.read(_drawerKey))['id']);
+
+  // A cashier's shift on another drawer belongs to the till that holds that drawer, not to this one.
+  Future<CashSession?> _onThisDrawer(CashSession session) async {
+    final mine = await _savedDrawerId();
+    if (mine == null || session.cashRegisterId == null || session.cashRegisterId == mine) return session;
+    return null;
   }
 
   Future<CashSession> open({
     required Money openingBalance,
-    int cashRegisterId = 0,
     Map<int, int>? counts,
   }) async {
+    final drawer = await this.drawer();
+    if (drawer == null && (await drawers()).length > 1) {
+      throw ApiException(failure: ApiFailure.validation, message: 'اختر درج هذا الجهاز أولًا.');
+    }
+    if (drawer != null) await chooseDrawer(drawer);
     final uuid = const Uuid().v4();
     final openedAt = DateTime.now();
     final payload = openSessionPayload(
       openingBalance: openingBalance,
       uuid: uuid,
-      cashRegisterId: cashRegisterId > 0
-          ? cashRegisterId
-          : await defaultCashRegisterId(),
+      cashRegisterId: drawer?.id ?? 0,
       counts: counts ?? const {},
       openedAt: openedAt,
     );
-    final data = await _sendOrQueue(
-      'shift_open',
-      uuid,
-      '/pos/cash-register/sessions/open',
-      payload,
-    );
+    final dynamic data;
+    try {
+      data = await _sendOrQueue('shift_open', uuid, '/pos/cash-register/sessions/open', payload);
+    } on ApiException catch (error) {
+      // The cashier's shift is already open on this very drawer: show it instead of a refusal.
+      final held = asInt(asMap(error.details?['data'])['cash_register_id']);
+      if (error.statusCode != 409 || held == null || held != drawer?.id) rethrow;
+      return await activeSession() ?? (throw error);
+    }
     if (data == null) {
       return CashSession.local(
         uuid: uuid,
@@ -294,3 +320,7 @@ class ShiftRepository {
     }
   }
 }
+
+// SUMMARY
+// The till's shifts on the server and offline: the drawer this device works on, the cashier's open
+// shift on that drawer, opening and closing, cash movements, approvals and the shift's summary.

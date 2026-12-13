@@ -69,6 +69,12 @@ class ApiException implements Exception {
     if (text.contains('already paid') || text.contains('fully paid')) {
       return 'الطلب مدفوع بالكامل.';
     }
+    if (text.contains('register already has an active session')) {
+      return 'هذا الدرج عليه وردية مفتوحة لكاشير آخر. تُغلق تلك الوردية أولًا، أو يُختار درج آخر لهذا الجهاز.';
+    }
+    if (text.contains('already have an active session')) {
+      return 'لديك وردية مفتوحة بالفعل. أغلقها من الجهاز الذي فُتحت عليه أولًا.';
+    }
     if (text.contains('cash register') ||
         text.contains('session') ||
         text.contains('shift')) {

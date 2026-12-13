@@ -11,6 +11,8 @@ import 'api_exception.dart';
 /// Two credentials travel in different places and must not be mixed up:
 ///  * the user token goes in the `Authorization: Bearer` header;
 ///  * the machine token goes in the body or query as `pos_machine_token`.
+const accountLockCodes = {'account_suspended', 'plan_expired'};
+
 class ApiClient {
   ApiClient({Dio? dio, String? baseUrl})
     : _dio =
@@ -42,6 +44,9 @@ class ApiClient {
 
   /// Called when the server answers 401 so the app can drop to the lock screen.
   void Function()? onUnauthorized;
+
+  // Called when the server refuses the restaurant itself: suspended, or no plan that includes POS.
+  void Function()? onAccountLocked;
 
   String get baseUrl => _baseUrl;
 
@@ -260,6 +265,7 @@ class ApiClient {
       );
     }
     if (status == 403) {
+      if (accountLockCodes.contains(code)) onAccountLocked?.call();
       return ApiException(
         failure: code == 'manager_approval_required'
             ? ApiFailure.managerApprovalRequired

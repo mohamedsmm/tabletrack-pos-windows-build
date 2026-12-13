@@ -6,6 +6,8 @@ import '../../../core/license/license.dart';
 /// `/platform/license` sends `expires_at` and `server_time` as ISO-8601 text,
 /// while the signed payload inside the token carries epoch seconds, so the
 /// dates here are read through [licenseDate] which accepts both.
+const accountSuspendedReason = 'حساب المطعم موقوف من الإدارة. يرجى التواصل مع الدعم.';
+
 class LicenseSnapshot {
   const LicenseSnapshot({
     required this.state,
@@ -19,9 +21,12 @@ class LicenseSnapshot {
     this.machinesUsed,
     this.cardPayment = false,
     this.error,
+    this.lockedReason,
   });
 
   final String state;
+  // account_suspended or plan_expired when the state is locked.
+  final String? lockedReason;
   final DateTime? expiresAt;
   final int graceDays;
   final bool posEnabled;
@@ -62,6 +67,7 @@ class LicenseSnapshot {
         machinesLimit: asInt(pick(json, ['machines_limit'])),
         machinesUsed: asInt(pick(json, ['machines_used'])),
         cardPayment: asBool(pick(json, ['card_payment'])),
+        lockedReason: asString(pick(json, ['locked_reason'])),
       );
 
   static LicenseSnapshot unknown(String error) => LicenseSnapshot(
@@ -90,6 +96,7 @@ class VerifiedLicense {
   /// Why this till may not sell, or null when it may. Without a signed token
   /// (signing keys not set on the server) the server's own state decides.
   String? get blockReason {
+    if (snapshot.isLocked && snapshot.lockedReason == 'account_suspended') return accountSuspendedReason;
     if (verdict == null) {
       return snapshot.isLocked ? 'الاشتراك موقوف. جدّد الباقة من لوحة التحكم.' : null;
     }

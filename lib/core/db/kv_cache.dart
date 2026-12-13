@@ -37,6 +37,17 @@ class KvCache {
     }
   }
 
+  // Waits for the server however long it takes; the saved answer is used only when there is no connection.
+  Future<dynamic> refresh(String key, Future<dynamic> Function() load) async {
+    final cached = await read(key);
+    try {
+      return await _loadAndKeep(key, load, cached);
+    } on ApiException catch (error) {
+      if (!error.isOffline || cached == null) rethrow;
+      return cached;
+    }
+  }
+
   Future<dynamic> _loadAndKeep(String key, Future<dynamic> Function() load, Object? cached) async {
     final answer = await load();
     await write(key, answer);

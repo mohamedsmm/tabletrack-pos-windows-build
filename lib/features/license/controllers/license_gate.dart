@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -8,12 +10,18 @@ import '../data/license_repository.dart';
 const deviceRemovedReason =
     'تم إيقاف هذا الجهاز من لوحة التحكم. فعّله من جديد بكود تفعيل.';
 
-/// Why this till may not sell right now, or null. Checked on every sign-in:
-/// the plan's licence first, then whether the dashboard still has the device.
+const _recheckEvery = Duration(hours: 1);
+
+/// Why this till may not sell right now, or null. Checked on every sign-in,
+/// every hour, and at once when the server refuses the restaurant: the plan's
+/// licence first, then whether the dashboard still has the device.
 final licenseGateProvider = FutureProvider<String?>((ref) async {
   ref.watch(sessionProvider.select((session) => session.userId));
   final services = ref.read(servicesProvider);
   final session = ref.read(sessionProvider);
+  services.api.onAccountLocked = ref.invalidateSelf;
+  final recheck = Timer(_recheckEvery, ref.invalidateSelf);
+  ref.onDispose(recheck.cancel);
   try {
     final license = await LicenseRepository(
       services.api,

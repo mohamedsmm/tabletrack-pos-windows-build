@@ -17,16 +17,15 @@ class LicenseRepository {
   final KvCache _cache;
   final LicenseService _license;
 
+  // Waits for the server rather than showing the saved licence first, so a suspension is never hidden by it.
   Future<VerifiedLicense> load(Session session) async {
-    final data = await _cache.fetch(
-      'license',
-      () => _api.get(
-        '/platform/license',
-        query: {'pos_machine_token': session.machineToken},
-        withUser: session.isSignedIn,
-        withMachine: true,
-      ),
-    );
+    Future<dynamic> request() => _api.get(
+          '/platform/license',
+          query: {'pos_machine_token': session.machineToken},
+          withUser: session.isSignedIn,
+          withMachine: true,
+        );
+    final data = await _cache.refresh('license', request);
     final snapshot = LicenseSnapshot.fromJson(asMap(data));
     final token = snapshot.token;
     if (token == null) return VerifiedLicense(snapshot: snapshot);

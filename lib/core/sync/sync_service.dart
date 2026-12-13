@@ -65,7 +65,8 @@ class SyncService {
       error.statusCode == 429;
 
   bool _keepQueued(String uuid, ApiException error) {
-    if (error.isOffline) return true;
+    // A suspended or expired restaurant still keeps its sales, to send once the plan is renewed.
+    if (error.isOffline || accountLockCodes.contains(error.code)) return true;
     if (!_isHiccup(error)) return false;
     final count = (_hiccups[uuid] ?? 0) + 1;
     _hiccups[uuid] = count;

@@ -6,6 +6,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../plan_payment/ui/plan_payment_dialog.dart';
 import '../controllers/license_gate.dart';
+import '../domain/license_models.dart';
 
 /// Shown instead of the till when the plan or the device may not sell.
 class LicenseBlockedScreen extends ConsumerWidget {
@@ -41,7 +42,8 @@ class LicenseBlockedScreen extends ConsumerWidget {
                 expand: true,
                 onTap: checking ? null : () => ref.invalidate(licenseGateProvider),
               ),
-              if (reason != deviceRemovedReason) ...[
+              // Renewing does not lift a suspension; only the platform admin can.
+              if (reason != deviceRemovedReason && reason != accountSuspendedReason) ...[
                 const SizedBox(height: 10),
                 SoftButton(
                   label: 'تجديد الاشتراك بالبطاقة',

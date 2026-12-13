@@ -161,6 +161,18 @@ class ReportsView extends StatelessWidget {
                           emptyLabel: 'بدون نوع',
                         ),
                       ),
+                      if (report.branches.length > 1) ...[
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: _BreakdownCard(
+                            title: 'كل الفروع',
+                            rows: report.branches,
+                            labels: const {},
+                            emptyLabel: 'فرع بدون اسم',
+                            note: 'الإجمالي ${report.branchesNet.format()} ج.م',
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),

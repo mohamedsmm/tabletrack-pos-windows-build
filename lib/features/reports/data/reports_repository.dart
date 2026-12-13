@@ -15,9 +15,11 @@ class ReportsRepository {
     DateTime? to,
     int top = 10,
     int? operationalShiftId,
+    bool allBranches = false,
   }) async {
     final query = {
       'period': period,
+      if (allBranches) 'all_branches': 1,
       if (operationalShiftId != null) 'operational_shift_id': operationalShiftId,
       if (from != null) 'from': _date(from),
       if (to != null) 'to': _date(to),

@@ -8,6 +8,7 @@ import '../../../../core/db/kv_cache.dart';
 import '../../../../core/theme/tokens.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../../license/controllers/packages_controller.dart';
+import '../../../restaurant/data/branch_switcher.dart';
 import '../../../restaurant/data/local_restaurant_profile.dart';
 import '../../../settings/ui/database_backup_card.dart';
 
@@ -50,6 +51,39 @@ class RestaurantSection extends ConsumerWidget {
     ref.invalidate(localProfileProvider);
   }
 
+  Future<void> _switchBranch(BuildContext context, WidgetRef ref) async {
+    final services = ref.read(servicesProvider);
+    final notice = ref.read(noticeProvider.notifier);
+    final switcher = BranchSwitcher(services.api, services.sync);
+    final blocked = await switcher.blocker();
+    if (blocked != null) {
+      notice.show(blocked, isError: true);
+      return;
+    }
+    final List<BranchChoice> branches;
+    try {
+      branches = await switcher.branches();
+    } catch (error) {
+      notice.show(readableError(error), isError: true);
+      return;
+    }
+    if (!context.mounted) return;
+    final session = ref.read(sessionProvider);
+    final chosen = await showDialog<BranchChoice>(
+      context: context,
+      builder: (context) => _BranchDialog(branches: branches, currentId: session.branchId),
+    );
+    if (chosen == null || chosen.id == session.branchId) return;
+    try {
+      final branch = await switcher.switchTo(chosen);
+      await ref.read(sessionProvider.notifier).update(session.copyWith(branchId: branch.id, branchName: branch.name));
+      // Every page holds the old branch's answers; starting over loads the new branch cleanly.
+      await services.db.restartApp();
+    } catch (error) {
+      notice.show(readableError(error), isError: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
@@ -72,6 +106,7 @@ class RestaurantSection extends ConsumerWidget {
       pending: profile?.pending ?? 0,
       error: profile?.error,
       onEditName: () => _rename(context, ref, name),
+      onChangeBranch: session.isRestaurantAdmin ? () => _switchBranch(context, ref) : null,
     );
   }
 }
@@ -93,6 +128,7 @@ class RestaurantProfileView extends StatelessWidget {
     this.pending = 0,
     this.error,
     this.onEditName,
+    this.onChangeBranch,
   });
 
   final String name;
@@ -108,6 +144,7 @@ class RestaurantProfileView extends StatelessWidget {
   final int pending;
   final String? error;
   final VoidCallback? onEditName;
+  final VoidCallback? onChangeBranch;
 
   @override
   Widget build(BuildContext context) {
@@ -131,7 +168,10 @@ class RestaurantProfileView extends StatelessWidget {
                       pending: pending,
                       error: error,
                     ),
-                    _Fact(label: 'الفرع', value: branchName),
+                    if (onChangeBranch == null)
+                      _Fact(label: 'الفرع', value: branchName)
+                    else
+                      _EditableFact(label: 'الفرع', value: branchName, onEdit: onChangeBranch!, icon: Icons.swap_horiz),
                     _Fact(label: 'رقم المطعم', value: restaurantId),
                     _Fact(label: 'رقم الفرع', value: branchId),
                     _Fact(label: 'العملة', value: currency),
@@ -393,6 +433,7 @@ class _EditableFact extends StatelessWidget {
     required this.onEdit,
     this.pending = 0,
     this.error,
+    this.icon = Icons.edit_outlined,
   });
 
   final String label;
@@ -400,6 +441,7 @@ class _EditableFact extends StatelessWidget {
   final VoidCallback onEdit;
   final int pending;
   final String? error;
+  final IconData icon;
 
   @override
   Widget build(BuildContext context) {
@@ -431,11 +473,50 @@ class _EditableFact extends StatelessWidget {
           ),
           IconButton(
             visualDensity: VisualDensity.compact,
-            icon: Icon(Icons.edit_outlined, size: 16, color: p.t3),
+            icon: Icon(icon, size: 16, color: p.t3),
             onPressed: onEdit,
           ),
         ],
       ),
+    );
+  }
+}
+
+class _BranchDialog extends StatelessWidget {
+  const _BranchDialog({required this.branches, required this.currentId});
+
+  final List<BranchChoice> branches;
+  final int? currentId;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return AlertDialog(
+      title: const Text('تغيير الفرع'),
+      content: SizedBox(
+        width: 360,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              'سيُعاد تشغيل البرنامج على الفرع المختار، ويُحمَّل منيو الفرع وإعداداته من جديد.',
+              style: T.small.copyWith(color: p.t3),
+            ),
+            const SizedBox(height: 10),
+            for (final branch in branches)
+              ListTile(
+                dense: true,
+                title: Text(branch.name),
+                trailing: branch.id == currentId ? Icon(Icons.check, size: 18, color: Palette.accent) : null,
+                onTap: () => Navigator.of(context).pop(branch),
+              ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إلغاء')),
+      ],
     );
   }
 }

@@ -38,6 +38,7 @@ final salesReportProvider = FutureProvider<SalesReport>((ref) async {
   final report = await ReportsRepository(services.api, KvCache(services.db)).sales(
     period: period.value,
     operationalShiftId: ref.watch(reportShiftProvider),
+    allBranches: ref.read(sessionProvider).isRestaurantAdmin,
   );
   return SalesReport(
     kpis: report.kpis,
@@ -46,6 +47,8 @@ final salesReportProvider = FutureProvider<SalesReport>((ref) async {
     paymentMethods: report.paymentMethods,
     orderTypes: report.orderTypes,
     topItems: report.topItems,
+    branches: report.branches,
+    branchesNet: report.branchesNet,
     groupBy: report.groupBy,
     periodLabel: period.label,
     branchLabel: services.api.displayHost,

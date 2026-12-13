@@ -308,6 +308,7 @@ class LocalMenu {
     List<String>? dietaryLabels,
     List<String>? allergenKeys,
     File? image,
+    bool allBranches = false,
   }) async {
     if (image != null) {
       return _admin.updateItem(
@@ -326,6 +327,7 @@ class LocalMenu {
         dietaryLabels: dietaryLabels,
         allergenKeys: allergenKeys,
         image: image,
+        allBranches: allBranches,
       );
     }
     final existing =
@@ -349,6 +351,7 @@ class LocalMenu {
       'id': id,
       if (name != null) 'item_name': name,
       if (price != null) 'price': price,
+      if (allBranches) 'all_branches': true,
       if (categoryId != null) 'item_category_id': categoryId,
       if (description != null) 'description': description,
       if (isAvailable != null) 'is_available': isAvailable,

@@ -116,10 +116,12 @@ class MenuAdminRepository {
     List<String>? dietaryLabels,
     List<String>? allergenKeys,
     File? image,
+    bool allBranches = false,
   }) {
     final body = <String, dynamic>{
       if (name != null) 'item_name': name,
       if (price != null) 'price': price,
+      if (allBranches) 'all_branches': true,
       if (categoryId != null) 'item_category_id': categoryId,
       if (description != null) 'description': description,
       if (isAvailable != null) 'is_available': isAvailable,

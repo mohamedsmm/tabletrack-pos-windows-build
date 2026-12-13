@@ -500,14 +500,34 @@ class PosDatabase extends _$PosDatabase {
         KvEntriesCompanion.insert(key: key, value: value, updatedAt: DateTime.now()),
       );
 
-  Future<void> clearBranchData() async {
-    await delete(cachedItems).go();
-    await delete(cachedCategories).go();
-    await delete(cachedMenus).go();
-    await delete(kvEntries).go();
+  // The till keeps one branch's setup; another branch's copy is dropped before it can be shown or printed.
+  Future<void> keepBranch(String scope) async {
+    final kept = await readKv(_branchKey);
+    if (kept == scope) return;
+    if (kept != null) await _clearBranchData();
+    await writeKv(_branchKey, scope);
   }
+
+  static const _branchKey = 'device.branch';
+
+  // Device settings, the branch copy (which checks its own scope) and the queues stay.
+  static const _deviceKeys = ['device.', 'lan.', 'hub.state', 'mirror.', 'backup.', 'shift.', 'pos.'];
+
+  Future<void> _clearBranchData() => transaction(() async {
+        for (final TableInfo table in <TableInfo>[
+          cachedItems, cachedCategories, cachedMenus, taxSettingsRows, taxRows, receiptSettingsRows,
+          restaurantProfileRows, roleRows, areaRows, tableRows, orderTypeRows, kitchenRows,
+          deliverySettingsRows, paymentMethodRows, printerRows, staffRows, menuCategoryRows, menuItemRows,
+        ]) {
+          await delete(table).go();
+        }
+        await (delete(kvEntries)
+              ..where((t) => Expression.and([for (final prefix in _deviceKeys) t.key.like('$prefix%').not()])))
+            .go();
+      });
 }
 
 // SUMMARY
 // Local store of the till: cached menu and settings, offline orders, the outbox of writes,
-// audit events and staff sign-ins, with a consistent backup copy and a staged restore.
+// audit events and staff sign-ins, with a consistent backup copy and a staged restore. The
+// cached setup belongs to one branch and is dropped when the till starts serving another.

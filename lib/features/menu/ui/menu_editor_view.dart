@@ -31,6 +31,7 @@ class MenuEditorView extends StatelessWidget {
     this.onReorderCategories,
     this.onReorderItems,
     this.onDraftChanged,
+    this.canPriceAllBranches = false,
   });
 
   final List<ItemCategory> categories;
@@ -58,6 +59,7 @@ class MenuEditorView extends StatelessWidget {
 
   /// Drag-and-drop in the grid; [newIndex] is the slot the card was dropped on.
   final void Function(int itemId, int newIndex)? onReorderItems;
+  final bool canPriceAllBranches;
   final void Function(MenuItemDraft Function(MenuItemDraft draft) change)? onDraftChanged;
 
   List<MenuItem> get _visible {
@@ -94,6 +96,7 @@ class MenuEditorView extends StatelessWidget {
                   onChanged: onDraftChanged,
                   onSave: onSave,
                   onDelete: onDelete,
+                  canPriceAllBranches: canPriceAllBranches,
                 ),
         ),
       ],
@@ -462,6 +465,7 @@ class _ItemPanel extends StatefulWidget {
     this.onChanged,
     this.onSave,
     this.onDelete,
+    this.canPriceAllBranches = false,
   });
 
   final MenuItemDraft draft;
@@ -470,6 +474,7 @@ class _ItemPanel extends StatefulWidget {
   final void Function(MenuItemDraft Function(MenuItemDraft draft) change)? onChanged;
   final VoidCallback? onSave;
   final VoidCallback? onDelete;
+  final bool canPriceAllBranches;
 
   @override
   State<_ItemPanel> createState() => _ItemPanelState();
@@ -551,6 +556,9 @@ class _ItemPanelState extends State<_ItemPanel> {
                       () => _change((d) => d.copyWith(inStock: !d.inStock))),
                   _toggleRow(p, 'ضريبة مشمولة في السعر', draft.taxInclusive,
                       () => _change((d) => d.copyWith(taxInclusive: !d.taxInclusive))),
+                  if (widget.canPriceAllBranches && !draft.isNew)
+                    _toggleRow(p, 'تطبيق السعر على الصنف نفسه في كل الفروع', draft.allBranchesPrice,
+                        () => _change((d) => d.copyWith(allBranchesPrice: !d.allBranchesPrice))),
                   if (draft.categoryId == null)
                     Padding(
                       padding: const EdgeInsets.only(top: 8),

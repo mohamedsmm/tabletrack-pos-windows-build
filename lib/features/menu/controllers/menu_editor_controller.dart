@@ -21,6 +21,7 @@ class MenuItemDraft {
     this.isAvailable = true,
     this.inStock = true,
     this.taxInclusive = false,
+    this.allBranchesPrice = false,
     this.imagePath,
     this.photoUrl,
     this.variations = const [],
@@ -35,6 +36,9 @@ class MenuItemDraft {
   final bool isAvailable;
   final bool inStock;
   final bool taxInclusive;
+
+  // The restaurant admin can push this price to the same item in every branch.
+  final bool allBranchesPrice;
 
   /// A file the cashier picked on this device, uploaded with the save.
   final String? imagePath;
@@ -73,6 +77,7 @@ class MenuItemDraft {
     bool? isAvailable,
     bool? inStock,
     bool? taxInclusive,
+    bool? allBranchesPrice,
     String? imagePath,
     List<Variation>? variations,
     List<ModifierGroup>? modifierGroups,
@@ -85,6 +90,7 @@ class MenuItemDraft {
     isAvailable: isAvailable ?? this.isAvailable,
     inStock: inStock ?? this.inStock,
     taxInclusive: taxInclusive ?? this.taxInclusive,
+    allBranchesPrice: allBranchesPrice ?? this.allBranchesPrice,
     imagePath: imagePath ?? this.imagePath,
     photoUrl: photoUrl,
     variations: variations ?? this.variations,
@@ -255,6 +261,7 @@ class MenuEditorController extends Notifier<MenuEditorState> {
           inStock: draft.inStock,
           taxInclusive: draft.taxInclusive,
           image: image,
+          allBranches: draft.allBranchesPrice,
         );
       }
       await _refresh();

@@ -118,6 +118,7 @@ class _MenuEditorScreenState extends ConsumerState<MenuEditorScreen> {
           if (_allowed('Update Menu Item')) _controller.reorderItems(from, to);
         },
         onDraftChanged: _controller.updateDraft,
+        canPriceAllBranches: ref.watch(sessionProvider).isRestaurantAdmin,
       ),
     );
   }

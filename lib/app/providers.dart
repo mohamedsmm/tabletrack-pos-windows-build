@@ -34,8 +34,10 @@ class SessionController extends Notifier<Session> {
   }
 
   Future<void> update(Session next) async {
+    final services = ref.read(servicesProvider);
+    if (next.branchId != null) await services.db.keepBranch('${next.restaurantId}:${next.branchId}');
     _apply(next);
-    await ref.read(servicesProvider).sessionStore.save(next);
+    await services.sessionStore.save(next);
     state = next;
   }
 

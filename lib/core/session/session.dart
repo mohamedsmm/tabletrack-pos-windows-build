@@ -63,6 +63,9 @@ class Session {
   bool get isActivated => machineToken != null && machineToken!.isNotEmpty;
   bool get isSignedIn => userToken != null && userToken!.isNotEmpty;
 
+  // The dashboard's own rule for who may work across the restaurant's branches.
+  bool get isRestaurantAdmin => roles.contains('Admin_$restaurantId');
+
   /// An empty list used to mean "everything": `/platform/permissions` failing
   /// (it swallows its own error) handed a brand-new cashier the staff and the
   /// settings screens. Nothing is granted until the server's list is known.

@@ -110,6 +110,8 @@ class SalesReport {
     required this.paymentMethods,
     required this.orderTypes,
     required this.topItems,
+    this.branches = const [],
+    this.branchesNet = Money.zero,
     this.groupBy = 'hour',
     this.periodLabel = 'اليوم',
     this.branchLabel = '',
@@ -122,6 +124,10 @@ class SalesReport {
   final List<BreakdownRow> paymentMethods;
   final List<BreakdownRow> orderTypes;
   final List<TopItem> topItems;
+
+  // Net sales and orders of every branch, sent only to the restaurant admin.
+  final List<BreakdownRow> branches;
+  final Money branchesNet;
   final String groupBy;
   final String periodLabel;
   final String branchLabel;
@@ -148,6 +154,7 @@ class SalesReport {
 
   factory SalesReport.fromJson(Map<String, dynamic> json) {
     final chart = asMap(json['chart']);
+    final allBranches = asMap(json['all_branches']);
     return SalesReport(
       kpis: ReportKpis.fromJson(asMap(json['kpis'])),
       previous: ReportKpis.fromJson(asMap(json['previous_kpis'])),
@@ -157,6 +164,16 @@ class SalesReport {
           .map((row) => BreakdownRow.fromJson(row, labelKey: 'order_type'))
           .toList(),
       topItems: asMapList(json['top_items']).map(TopItem.fromJson).toList(),
+      branches: [
+        for (final row in asMapList(allBranches['branches']))
+          BreakdownRow(
+            label: asString(row['name']) ?? '',
+            amount: asMoney(asMap(row['kpis'])['net_sales']),
+            count: asInt(asMap(row['kpis'])['orders']) ?? 0,
+            share: 0,
+          ),
+      ],
+      branchesNet: asMoney(asMap(allBranches['total'])['net_sales']),
       groupBy: asString(pick(chart, ['group_by'])) ?? 'hour',
     );
   }

@@ -93,18 +93,18 @@ class _Body extends StatelessWidget {
         _orderBadge(),
         SizedBox(height: 12 * s),
         _facts(),
-        _Dashed(s: s),
+        ReceiptDashed(s: s),
         _items(),
         _Rule(s: s, thickness: 1),
         ..._totals(),
         ..._payment(),
         if (options.savings && (order.discount ?? Money.zero) > Money.zero) _savings(),
         ?_customer(),
-        if (loyalty != null && art.visits != null) ...[_Dashed(s: s), _loyalty(loyalty, art.visits!)],
+        if (loyalty != null) ...[ReceiptDashed(s: s), _loyalty(loyalty, art.visits)],
         if (dailyLine != null) _quote(dailyLine),
         if (options.signature.isNotEmpty) _signature(),
         if (coupon != null) ...[SizedBox(height: 18 * s), _coupon(coupon)],
-        if (qr != null) ...[_Dashed(s: s), qr],
+        if (qr != null) ...[ReceiptDashed(s: s), qr],
         SizedBox(height: 12 * s),
         Text(texts.thanks, textAlign: TextAlign.center, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w600)),
         if (options.footerText.isNotEmpty)
@@ -194,7 +194,9 @@ class _Body extends StatelessWidget {
                 child: Column(
                   children: [
                     Text(texts.orderNo, style: TextStyle(fontSize: 12 * s)),
-                    Text(order.orderNumber, style: TextStyle(fontSize: 36 * s, fontWeight: FontWeight.w700, height: 1.1)),
+                    Text(ReceiptTexts.shortNumber(order.orderNumber), style: TextStyle(fontSize: 34 * s, fontWeight: FontWeight.w700, height: 1.1)),
+                    if (ReceiptTexts.shortNumber(order.orderNumber) != order.orderNumber)
+                      Text(order.orderNumber, textDirection: TextDirection.ltr, style: TextStyle(fontSize: 11 * s)),
                   ],
                 ),
               ),
@@ -230,7 +232,7 @@ class _Body extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(label, style: TextStyle(fontSize: 12.5 * s)),
-              Text(value, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w700)),
+              Text(value, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w600)),
             ],
           ),
       ],
@@ -264,12 +266,12 @@ class _Body extends StatelessWidget {
           Padding(
             padding: EdgeInsets.only(bottom: 8 * s),
             child: row(
-              Text('${item.quantity}×', style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w700)),
+              Text('${item.quantity}×', style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w600)),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text.rich(TextSpan(children: [
-                    TextSpan(text: item.name, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w600)),
+                    TextSpan(text: item.name, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w500)),
                     if (best.contains(item.menuItemId))
                       WidgetSpan(alignment: PlaceholderAlignment.middle, child: _Tag(label: texts.bestSeller, s: s, mark: _Mark.star)),
                   ])),
@@ -279,7 +281,7 @@ class _Body extends StatelessWidget {
                   if ((item.note ?? '').isNotEmpty) Text('• ${item.note}', style: small),
                 ],
               ),
-              _Amount(_money(item.total), style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w600)),
+              _Amount(_money(item.total), style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w500)),
             ),
           ),
       ],
@@ -391,7 +393,11 @@ class _Body extends StatelessWidget {
     );
   }
 
-  Widget _loyalty(ReceiptLoyalty loyalty, int visits) {
+  Widget _loyalty(ReceiptLoyalty loyalty, int? visits) {
+    // Without a known customer there is no card to stamp, so the offer itself is printed.
+    if (visits == null) {
+      return Text(texts.loyaltyInvite(loyalty.goal, loyalty.reward), textAlign: TextAlign.center, style: TextStyle(fontSize: 14 * s, fontWeight: FontWeight.w600));
+    }
     final stamped = visits % loyalty.goal == 0 ? loyalty.goal : visits % loyalty.goal;
     final dot = 26 * s;
     return Column(children: [
@@ -488,22 +494,23 @@ class _Body extends StatelessWidget {
   Widget _pickupStub() => Padding(
         padding: EdgeInsets.only(top: 16 * s),
         child: Column(children: [
-          _Dashed(s: s),
+          ReceiptDashed(s: s),
           Row(children: [
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(texts.pickupStub, style: TextStyle(fontSize: 16 * s, fontWeight: FontWeight.w700)),
+                Text(texts.pickupStub, style: TextStyle(fontSize: 15 * s, fontWeight: FontWeight.w600)),
                 Text(texts.pickupHint, style: TextStyle(fontSize: 12.5 * s)),
               ]),
             ),
-            Text(order.orderNumber, style: TextStyle(fontSize: 46 * s, fontWeight: FontWeight.w700, height: 1)),
-            SizedBox(width: 12 * s),
             Container(
               padding: EdgeInsets.symmetric(horizontal: 10 * s, vertical: 4 * s),
               decoration: BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(8 * s)),
-              child: Text(texts.orderType(order), style: TextStyle(color: _paper, fontSize: 13.5 * s, fontWeight: FontWeight.w700)),
+              child: Text(texts.orderType(order), style: TextStyle(color: _paper, fontSize: 13.5 * s, fontWeight: FontWeight.w600)),
             ),
+            SizedBox(width: 12 * s),
+            Text(ReceiptTexts.shortNumber(order.orderNumber), style: TextStyle(fontSize: 40 * s, fontWeight: FontWeight.w700, height: 1)),
           ]),
+          SizedBox(height: 10 * s),
         ]),
       );
 
@@ -575,8 +582,8 @@ class _Rule extends StatelessWidget {
       Container(height: thickness * s, color: _ink, margin: EdgeInsets.symmetric(vertical: 10 * s));
 }
 
-class _Dashed extends StatelessWidget {
-  const _Dashed({required this.s});
+class ReceiptDashed extends StatelessWidget {
+  const ReceiptDashed({super.key, required this.s});
 
   final double s;
 

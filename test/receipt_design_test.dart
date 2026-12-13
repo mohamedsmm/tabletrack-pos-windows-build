@@ -8,6 +8,8 @@ import 'package:tabletrack_pos/core/printing/raster.dart';
 import 'package:tabletrack_pos/core/printing/widget_image.dart';
 import 'package:tabletrack_pos/features/orders/domain/models.dart';
 import 'package:tabletrack_pos/features/receipt/domain/receipt_options.dart';
+import 'package:tabletrack_pos/features/receipt/domain/receipt_texts.dart';
+import 'package:tabletrack_pos/features/receipt/ui/kitchen_ticket_paper.dart';
 import 'package:tabletrack_pos/features/receipt/ui/receipt_paper.dart';
 
 ReceiptOptions _options({required bool english}) => ReceiptOptions({
@@ -36,7 +38,7 @@ ReceiptOptions _options({required bool english}) => ReceiptOptions({
 
 PosOrder _order({required bool english}) => PosOrder(
       id: 1,
-      orderNumber: '1043',
+      orderNumber: 'ORD_2026_12_13_2315_00004',
       status: 'paid',
       orderStatus: 'served',
       orderTypeSlug: 'pickup',
@@ -88,6 +90,29 @@ void main() {
       });
     });
   }
+
+  testWidgets('the kitchen ticket prints with the short order number', (tester) async {
+    await tester.runAsync(() async {
+      await _loadFont();
+      final order = _order(english: false);
+      final image = await renderWidgetImage(
+        KitchenTicketPaper(order: order, lines: order.items, printedAt: DateTime(2026, 12, 13, 21, 45), width: 576, station: 'المطبخ'),
+        width: 576,
+      );
+      expect(image.width, 576);
+      final folder = Platform.environment['RECEIPT_PREVIEW_DIR'];
+      if (folder != null) {
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('$folder/kitchen_ar.png').writeAsBytesSync(png!.buffer.asUint8List());
+      }
+    });
+  });
+
+  test('a long server order number is called out by its counter', () {
+    expect(ReceiptTexts.shortNumber('ORD_2026_12_13_2315_00004'), '4');
+    expect(ReceiptTexts.shortNumber('1043'), '1043');
+    expect(ReceiptTexts.shortNumber('A-12B'), 'A-12B');
+  });
 
   test('the daily line is the same all day and changes the next day', () {
     final options = ReceiptOptions({

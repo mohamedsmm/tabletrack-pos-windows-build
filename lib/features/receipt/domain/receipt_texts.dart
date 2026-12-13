@@ -58,6 +58,9 @@ class ReceiptTexts {
       ? _pick('مبروك! هذه الزيارة عليها $reward', 'Congrats! This visit earns you $reward')
       : _pick('باقٍ $left زيارات وتحصل على $reward', '$left more visits to get $reward');
 
+  String loyaltyInvite(int goal, String reward) =>
+      _pick('سجّل رقمك مع الكاشير: كل $goal زيارات تحصل على $reward', 'Leave your number: every $goal visits earn you $reward');
+
   String coupon({required String validUntil, String? minOrder}) => minOrder == null
       ? _pick('على أي طلب · صالح حتى $validUntil', 'On any order · valid until $validUntil')
       : _pick('على أي طلب فوق $minOrder $currency · صالح حتى $validUntil',
@@ -91,10 +94,17 @@ class ReceiptTexts {
     return '$hour:$minute ${at.hour < 12 ? _pick('ص', 'AM') : _pick('م', 'PM')}';
   }
 
+  // The server's number can be ORD_2026_12_13_2315_00004; the counter at its end is what people call out.
+  static String shortNumber(String number) {
+    final tail = number.split(RegExp(r'[_\-/ ]')).last;
+    final counter = int.tryParse(tail);
+    return counter == null ? number : '$counter';
+  }
+
   static String day(DateTime at) =>
       '${at.day.toString().padLeft(2, '0')}/${at.month.toString().padLeft(2, '0')}/${at.year}';
 }
 
 // SUMMARY
 // Every word printed on the customer receipt in Arabic and English: labels, the time-of-day greeting,
-// visits, savings, loyalty and coupon lines, order types, payment methods, and the date and time.
+// visits, savings, loyalty and coupon lines, the short order number called out to customers, order types, payment methods, and the date and time.

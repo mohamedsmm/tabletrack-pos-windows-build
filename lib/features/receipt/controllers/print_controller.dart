@@ -20,6 +20,7 @@ import '../../printers/domain/models.dart';
 import '../data/local_receipt_settings.dart';
 import '../domain/receipt_builder.dart';
 import '../domain/receipt_options.dart';
+import '../ui/kitchen_ticket_paper.dart';
 import '../ui/receipt_paper.dart';
 
 // Returns a message the screen can show when something did not come out; printing never throws at the caller.
@@ -139,7 +140,17 @@ class PrintController {
         unlinked.add(printer.name);
         continue;
       }
-      jobs.add((settings, builder.kitchenTicket(order, settings, only: ticket), false));
+      final printedAt = DateTime.now();
+      jobs.add((
+        settings,
+        builder.kitchenTicket(order, settings, only: ticket).withDrawing(
+              (width) => renderWidgetImage(
+                KitchenTicketPaper(order: order, lines: ticket, printedAt: printedAt, width: width.toDouble(), station: printer.name),
+                width: width.toDouble(),
+              ),
+            ),
+        false,
+      ));
     }
     final failure = await _sendAll(jobs);
     // Without this the ticket is silently lost and the kitchen never sees the order.
@@ -212,5 +223,5 @@ final printControllerProvider = Provider<PrintController>(PrintController.new);
 
 // SUMMARY
 // Sends the customer receipt, kitchen tickets and shift report to the printers the dashboard and this
-// device set up. The customer receipt is drawn from the receipt settings saved on the device, with the
+// device set up. Kitchen tickets are drawn with large quantities and boxed notes. The customer receipt is drawn from the receipt settings saved on the device, with the
 // logo, payment QR and the customer's visit count, and falls back to plain text on text-mode printers.

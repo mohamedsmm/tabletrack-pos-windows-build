@@ -112,9 +112,13 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: deskto
 Name: "{autostartup}\{#AppName}"; Filename: "{app}\{#AppExeName}"; Tasks: startup
 
 [Run]
+; Removed first so an update does not leave a second copy of the rule.
+Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""iCodet POS"""; Flags: runhidden; Tasks: firewall
 ; Branch tills reach the main till on these ports; without the rule Windows blocks them.
 Filename: "netsh"; Parameters: "advfirewall firewall add rule name=""iCodet POS"" dir=in action=allow program=""{app}\{#AppExeName}"" enable=yes"; StatusMsg: "{cm:FirewallStatus}"; Flags: runhidden; Tasks: firewall
 Filename: "{app}\{#AppExeName}"; Description: "{cm:LaunchNow}"; Flags: nowait postinstall skipifsilent
+; The till's own updater installs silently; reopen it as the signed-in user, whose profile holds its database.
+Filename: "{app}\{#AppExeName}"; Flags: nowait runasoriginaluser; Check: WizardSilent
 
 [UninstallRun]
 Filename: "netsh"; Parameters: "advfirewall firewall delete rule name=""{#AppName}"""; Flags: runhidden; RunOnceId: "RemoveFirewallRule"

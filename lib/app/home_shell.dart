@@ -11,6 +11,7 @@ import '../core/feedback/alerts_watcher.dart';
 import '../core/theme/tokens.dart';
 import '../core/sync/ui/sync_toast.dart';
 import '../core/ui/widgets.dart';
+import '../features/app_update/ui/update_bar.dart';
 import '../features/calls/ui/incoming_call_card.dart';
 import '../features/customers/ui/customers_screen.dart';
 import '../features/delivery/ui/delivery_screen.dart';
@@ -330,6 +331,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
                 Expanded(
                   child: Column(
                     children: [
+                      const UpdateBar(),
                       Expanded(
                         child: Stack(
                           // The notice is allowed to overflow the menu column so

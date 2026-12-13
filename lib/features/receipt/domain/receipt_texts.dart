@@ -34,6 +34,8 @@ class ReceiptTexts {
   String get thanks => _pick('شكرًا لزيارتكم', 'Thank you for visiting');
   String get pickupStub => _pick('قسيمة الاستلام', 'Pickup stub');
   String get pickupHint => _pick('أظهرها عند الاستلام', 'Show it at the counter');
+  String get pickupSlipNote => _pick('احتفظ بهذه الورقة، وسننادي رقمك حين يجهز طلبك.', 'Keep this slip, we will call your number when your order is ready.');
+  String get payOnPickup => _pick('المطلوب عند الاستلام', 'To pay at pickup');
   String get nextVisitCoupon => _pick('كوبون زيارتك القادمة', 'Next visit coupon');
   String get off => _pick('خصم', 'OFF');
   String get printedOffline => _pick('طُبع بدون إنترنت', 'Printed offline');

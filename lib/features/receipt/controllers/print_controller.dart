@@ -22,6 +22,7 @@ import '../data/local_receipt_settings.dart';
 import '../domain/receipt_builder.dart';
 import '../domain/receipt_options.dart';
 import '../ui/kitchen_ticket_paper.dart';
+import '../ui/pickup_slip_paper.dart';
 import '../ui/shift_report_paper.dart';
 import '../ui/receipt_paper.dart';
 
@@ -102,24 +103,12 @@ class PrintController {
   Future<String?> customerReceipt(PosOrder order) async {
     final targets = await _receiptPrinters();
     if (targets.isEmpty) return _noReceiptPrinter;
-    final services = _ref.read(servicesProvider);
-    final stored = LocalReceiptSettings(services.db, services.api);
-    final options = await stored.forPrinting();
+    final art = await _artwork(order, withExtras: true);
+    final options = art.options;
     final builder = _builder(
       showCustomer: options.shows('show_customer_name'),
       showTable: options.shows('show_table_number'),
       showPayments: options.shows('show_payment_details'),
-    );
-    final session = _ref.read(sessionProvider);
-    final art = ReceiptArtwork(
-      order: order,
-      options: options,
-      printedAt: DateTime.now(),
-      restaurantName: session.restaurantName ?? '',
-      deviceName: session.machineAlias ?? '',
-      logo: options.shows('show_restaurant_logo') ? await _decode(await stored.logo()) : null,
-      paymentQr: options.qr == ReceiptQr.payment ? await _decode(await stored.paymentQr()) : null,
-      visits: await _visits(order),
     );
     return _sendAll([
       for (final (settings, drawer) in targets)
@@ -131,6 +120,43 @@ class PrintController {
           drawer,
         ),
     ]);
+  }
+
+  // Unpaid takeaway gets only its number to wait with; the full receipt prints when it is paid.
+  Future<String?> pickupSlip(PosOrder order) async {
+    if (order.orderTypeLabel != 'تيك أواي' || order.isPaid) return null;
+    final targets = await _receiptPrinters();
+    if (targets.isEmpty) return null;
+    final art = await _artwork(order, withExtras: false);
+    if (!art.options.pickupStub) return null;
+    final builder = _builder();
+    return _sendAll([
+      for (final (settings, _) in targets)
+        (
+          settings,
+          builder.customerReceipt(order, settings).withDrawing(
+                (width) => renderWidgetImage(PickupSlipPaper(art: art, width: width.toDouble()), width: width.toDouble()),
+              ),
+          false,
+        ),
+    ]);
+  }
+
+  Future<ReceiptArtwork> _artwork(PosOrder order, {required bool withExtras}) async {
+    final services = _ref.read(servicesProvider);
+    final stored = LocalReceiptSettings(services.db, services.api);
+    final options = await stored.forPrinting();
+    final session = _ref.read(sessionProvider);
+    return ReceiptArtwork(
+      order: order,
+      options: options,
+      printedAt: DateTime.now(),
+      restaurantName: session.restaurantName ?? '',
+      deviceName: session.machineAlias ?? '',
+      logo: options.shows('show_restaurant_logo') ? await _decode(await stored.logo()) : null,
+      paymentQr: withExtras && options.qr == ReceiptQr.payment ? await _decode(await stored.paymentQr()) : null,
+      visits: withExtras ? await _visits(order) : null,
+    );
   }
 
   // A picture that cannot be read is left off the paper rather than stopping the print.
@@ -262,4 +288,5 @@ final printControllerProvider = Provider<PrintController>(PrintController.new);
 // Sends the customer receipt, kitchen tickets and shift report to the printers the dashboard and this
 // device set up. Kitchen tickets are drawn with large quantities and boxed notes, and the shift report with the
 // server's full breakdown. The customer receipt is drawn from the receipt settings saved on the device, with the
-// logo, payment QR and the customer's visit count, and falls back to plain text on text-mode printers.
+// logo, payment QR and the customer's visit count, and falls back to plain text on text-mode printers. An
+// unpaid takeaway sent to the kitchen gets a small pickup slip with its number when the pickup stub is on.

@@ -11,6 +11,7 @@ import 'package:tabletrack_pos/features/receipt/domain/receipt_options.dart';
 import 'package:tabletrack_pos/features/receipt/domain/receipt_texts.dart';
 import 'package:tabletrack_pos/features/receipt/ui/kitchen_ticket_paper.dart';
 import 'package:tabletrack_pos/features/receipt/ui/receipt_paper.dart';
+import 'package:tabletrack_pos/features/receipt/ui/pickup_slip_paper.dart';
 import 'package:tabletrack_pos/features/receipt/ui/shift_report_paper.dart';
 import 'package:tabletrack_pos/features/shift/domain/models.dart';
 
@@ -106,6 +107,20 @@ void main() {
       if (folder != null) {
         final png = await image.toByteData(format: ui.ImageByteFormat.png);
         File('$folder/kitchen_ar.png').writeAsBytesSync(png!.buffer.asUint8List());
+      }
+    });
+  });
+
+  testWidgets('an unpaid takeaway gets a small slip with its number', (tester) async {
+    await tester.runAsync(() async {
+      await _loadFont();
+      final art = ReceiptArtwork(order: _order(english: false), options: _options(english: false), printedAt: DateTime(2026, 12, 13, 21, 45), restaurantName: 'دوبامين');
+      final image = await renderWidgetImage(PickupSlipPaper(art: art, width: 576), width: 576);
+      expect(image.height, lessThan(700));
+      final folder = Platform.environment['RECEIPT_PREVIEW_DIR'];
+      if (folder != null) {
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('$folder/pickup_slip_ar.png').writeAsBytesSync(png!.buffer.asUint8List());
       }
     });
   });

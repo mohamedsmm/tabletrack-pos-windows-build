@@ -144,6 +144,7 @@ class MainScreen extends ConsumerWidget {
       AppSound.play(AppCue.success);
       if (action == 'kot') {
         unawaited(_printKitchen(ref, order, lines));
+        unawaited(ref.read(printControllerProvider).pickupSlip(order));
       } else {
         ref.read(noticeProvider.notifier).show('عُلّق الطلب ${order.displayNumber}، وتجده في الطلبات.', isSuccess: true);
       }

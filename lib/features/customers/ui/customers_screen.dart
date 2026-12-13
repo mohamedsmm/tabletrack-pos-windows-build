@@ -4,9 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/db/kv_cache.dart';
-import '../../../core/json.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import '../data/customer_lookup.dart';
 import '../domain/models.dart';
 import '../../sale/controllers/sale_controller.dart';
 import 'customers_view.dart';
@@ -28,12 +28,7 @@ final customersSearchProvider =
 final customersProvider = FutureProvider<List<Customer>>((ref) async {
   final search = ref.watch(customersSearchProvider);
   final services = ref.read(servicesProvider);
-  final query = search.query.length >= 2 ? search.query : '';
-  final data = await KvCache(services.db).fetch(
-    'customers:$query',
-    () => services.api.get('/pos/customers', query: {if (query.isNotEmpty) 'search': query}),
-  );
-  return asMapList(data).map(Customer.fromJson).toList();
+  return searchCustomers(services.api, KvCache(services.db), search.query);
 });
 
 class CustomersScreen extends ConsumerWidget {
@@ -61,7 +56,7 @@ class CustomersScreen extends ConsumerWidget {
             }
           : null,
       onNewCustomer: () async {
-        if (await askNewCustomer(context)) ref.invalidate(customersProvider);
+        if (await askNewCustomer(context) != null) ref.invalidate(customersProvider);
       },
     );
   }

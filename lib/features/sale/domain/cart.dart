@@ -39,6 +39,15 @@ class CartLine {
     return parts.join(' · ');
   }
 
+  // Same item, size, add-ons and note: one line with a bigger quantity, as the dashboard POS does.
+  bool sameOrderAs(CartLine other) =>
+      itemId == other.itemId &&
+      variationId == other.variationId &&
+      unitPrice == other.unitPrice &&
+      (note ?? '') == (other.note ?? '') &&
+      ({for (final m in modifiers) m.id}..removeAll({for (final m in other.modifiers) m.id})).isEmpty &&
+      modifiers.length == other.modifiers.length;
+
   CartLine copyWith({int? quantity, String? note}) => CartLine(
         lineId: lineId,
         itemId: itemId,

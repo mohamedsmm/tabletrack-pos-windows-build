@@ -4,19 +4,20 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/json.dart';
 import '../../../core/ui/widgets.dart';
+import '../domain/models.dart';
 
-// Resolves true once TableTrack saved the customer. A known phone or email updates that customer instead.
-Future<bool> askNewCustomer(BuildContext context) async {
-  final saved = await showDialog<bool>(
-    context: context,
-    builder: (context) => const _NewCustomerDialog(),
-  );
-  return saved ?? false;
-}
+// Resolves to the saved customer, or null if cancelled. A known phone or email updates that customer instead.
+Future<Customer?> askNewCustomer(BuildContext context, {String phone = ''}) => showDialog<Customer>(
+      context: context,
+      builder: (context) => _NewCustomerDialog(phone: phone),
+    );
 
 class _NewCustomerDialog extends ConsumerStatefulWidget {
-  const _NewCustomerDialog();
+  const _NewCustomerDialog({required this.phone});
+
+  final String phone;
 
   @override
   ConsumerState<_NewCustomerDialog> createState() => _NewCustomerDialogState();
@@ -25,7 +26,7 @@ class _NewCustomerDialog extends ConsumerStatefulWidget {
 class _NewCustomerDialogState extends ConsumerState<_NewCustomerDialog> {
   final _name = TextEditingController();
   final _code = TextEditingController(text: '20');
-  final _phone = TextEditingController();
+  late final _phone = TextEditingController(text: widget.phone);
   final _email = TextEditingController();
   final _address = TextEditingController();
   bool _busy = false;
@@ -52,14 +53,15 @@ class _NewCustomerDialogState extends ConsumerState<_NewCustomerDialog> {
       _error = null;
     });
     try {
-      await ref.read(servicesProvider).api.post('/pos/customers', body: {
+      final saved = await ref.read(servicesProvider).api.post('/pos/customers', body: {
         'name': _name.text.trim(),
         'phone_code': _code.text.trim().replaceAll('+', ''),
         'phone': _phone.text.trim(),
         if (_email.text.trim().isNotEmpty) 'email': _email.text.trim(),
         if (_address.text.trim().isNotEmpty) 'address': _address.text.trim(),
       });
-      if (mounted) Navigator.of(context).pop(true);
+      final customer = asMap(asMap(saved)['customer']);
+      if (mounted) Navigator.of(context).pop(Customer.fromJson(customer));
     } on ApiException catch (error) {
       if (mounted) setState(() => _error = cashierMessage(error));
     } finally {
@@ -85,7 +87,7 @@ class _NewCustomerDialogState extends ConsumerState<_NewCustomerDialog> {
             children: [
               Text('عميل جديد', style: T.h2.copyWith(color: p.t1)),
               const SizedBox(height: 14),
-              PosField(label: 'الاسم', controller: _name, onChanged: (_) => setState(() {})),
+              PosField(label: 'الاسم', controller: _name, autofocus: true, onChanged: (_) => setState(() {})),
               const SizedBox(height: 10),
               Row(
                 children: [
@@ -123,7 +125,7 @@ class _NewCustomerDialogState extends ConsumerState<_NewCustomerDialog> {
               Row(
                 children: [
                   Expanded(
-                    child: SoftButton(label: 'رجوع', height: 44, onTap: () => Navigator.of(context).pop(false)),
+                    child: SoftButton(label: 'رجوع', height: 44, onTap: () => Navigator.of(context).pop()),
                   ),
                   const SizedBox(width: 8),
                   Expanded(

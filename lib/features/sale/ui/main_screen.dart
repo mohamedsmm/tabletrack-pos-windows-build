@@ -8,6 +8,7 @@ import '../../../core/money.dart';
 import '../../../core/feedback/app_sound.dart';
 import '../../auth/ui/manager_approval_dialog.dart';
 import '../../catalog/domain/models.dart';
+import '../../customers/ui/customer_picker_dialog.dart';
 import '../../orders/domain/models.dart';
 import '../../receipt/controllers/print_controller.dart';
 import '../controllers/sale_controller.dart';
@@ -50,6 +51,7 @@ class MainScreen extends ConsumerWidget {
       onPay: () => _openPay(context, ref),
       onPickTable: () => _openTablePicker(context, ref),
       onPickDelivery: () => _openDelivery(context, ref),
+      onPickCustomer: () => _openCustomer(context, ref),
       onRefresh: controller.load,
     );
   }
@@ -68,6 +70,11 @@ class MainScreen extends ConsumerWidget {
       AppSound.play(AppCue.tap);
       ref.read(saleProvider.notifier).addSelection(selection);
     }
+  }
+
+  Future<void> _openCustomer(BuildContext context, WidgetRef ref) async {
+    final choice = await pickCustomer(context, current: ref.read(saleProvider).customer);
+    if (choice != null) ref.read(saleProvider.notifier).setCustomer(choice.customer);
   }
 
   Future<void> _openDiscount(BuildContext context, WidgetRef ref) async {

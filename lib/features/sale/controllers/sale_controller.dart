@@ -215,7 +215,6 @@ class SaleController extends Notifier<SaleState> {
   void setOrderType(OrderType type) => state = state.copyWith(
     orderType: type,
     clearTable: !type.isDineIn,
-    clearCustomer: !type.isDelivery,
     clearAppendTo: true,
   );
 
@@ -349,7 +348,14 @@ class SaleController extends Notifier<SaleState> {
 
   void addSelection(ItemSelection selection) {
     final line = CartLine.fromSelection(selection, lineId: _uuid.v4());
-    state = state.copyWith(cart: [...state.cart, line], clearMessages: true);
+    final index = state.cart.indexWhere((existing) => existing.sameOrderAs(line));
+    if (index < 0) {
+      state = state.copyWith(cart: [...state.cart, line], clearMessages: true);
+      return;
+    }
+    final cart = [...state.cart];
+    cart[index] = cart[index].copyWith(quantity: cart[index].quantity + line.quantity);
+    state = state.copyWith(cart: cart, clearMessages: true);
   }
 
   void increment(String lineId) => _changeQuantity(lineId, 1);

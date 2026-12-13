@@ -17,6 +17,22 @@ Future<Customer?> findCustomerByPhone(ApiClient api, KvCache cache, String phone
   return null;
 }
 
+Future<List<Customer>> searchCustomers(ApiClient api, KvCache cache, String query) async {
+  final search = query.trim().length >= 2 ? query.trim() : '';
+  try {
+    final data = await cache.fetch(
+      'customers:$search',
+      () => api.get('/pos/customers', query: {if (search.isNotEmpty) 'search': search}),
+    );
+    return asMapList(data).map(Customer.fromJson).toList();
+  } on ApiException catch (error) {
+    if (!error.isOffline || search.isEmpty) rethrow;
+    // A search never made online is answered from the full list this till last downloaded.
+    final all = asMapList(await cache.read('customers:') ?? (throw error)).map(Customer.fromJson);
+    return [for (final customer in all) if (customer.name.contains(search) || customer.phone.contains(search)) customer];
+  }
+}
+
 // SUMMARY
-// Finds the customer saved with a phone number, from the server or, offline, from the
-// customer list this till last downloaded.
+// Finds the customer saved with a phone number, and searches customers by name or phone, from the
+// server or, offline, from the customer list this till last downloaded.

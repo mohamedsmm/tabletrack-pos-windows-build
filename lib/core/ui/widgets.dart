@@ -703,6 +703,7 @@ class SearchBox extends StatelessWidget {
     this.height = 48,
     this.width,
     this.trailing,
+    this.autofocus = false,
   });
 
   final String hint;
@@ -711,6 +712,7 @@ class SearchBox extends StatelessWidget {
   final double height;
   final double? width;
   final Widget? trailing;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -731,6 +733,7 @@ class SearchBox extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              autofocus: autofocus,
               onChanged: onChanged,
               cursorColor: Palette.accent,
               style: T.body.copyWith(color: p.t1),
@@ -767,6 +770,7 @@ class PosField extends StatelessWidget {
     this.hintStyle,
     this.latin = false,
     this.inputFormatters,
+    this.autofocus = false,
   });
 
   final String label;
@@ -791,6 +795,7 @@ class PosField extends StatelessWidget {
   /// so these fields are pinned to LTR. Numeric keyboards get this too.
   final bool latin;
   final List<TextInputFormatter>? inputFormatters;
+  final bool autofocus;
 
   static bool _latinKeyboard(TextInputType? type) {
     if (type == null) return false;
@@ -823,6 +828,7 @@ class PosField extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: controller,
+                  autofocus: autofocus,
                   focusNode: focusNode,
                   textDirection: ltrInput ? TextDirection.ltr : null,
                   enabled: enabled,

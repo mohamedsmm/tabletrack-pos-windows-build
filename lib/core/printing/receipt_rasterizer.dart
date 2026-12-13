@@ -14,7 +14,7 @@ import 'receipt.dart';
 class ReceiptRasterizer {
   const ReceiptRasterizer({
     this.fontFamily = 'Readex Pro',
-    this.threshold = 120,
+    this.threshold = 175,
   });
 
   final String fontFamily;

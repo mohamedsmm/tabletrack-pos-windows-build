@@ -218,7 +218,7 @@ class _Body extends StatelessWidget {
       (texts.date, ReceiptTexts.day(at)),
       (texts.time, texts.clock(at)),
       if (options.shows('show_table_number') && (order.tableName ?? '').isNotEmpty) (texts.table, order.tableName!),
-      if (options.shows('show_total_guest') && order.pax > 0) (texts.guests, '${order.pax}'),
+      if (options.shows('show_total_guest') && order.orderTypeLabel == 'صالة') (texts.guests, '${order.pax}'),
       if ((order.cashierName ?? '').isNotEmpty) (texts.cashier, order.cashierName!),
     ];
     return Row(

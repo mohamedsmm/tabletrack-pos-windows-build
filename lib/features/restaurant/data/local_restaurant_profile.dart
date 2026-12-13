@@ -56,8 +56,19 @@ class LocalRestaurantProfile {
   }
 
   /// يحفظ الاسم على الجهاز ويضع الـPUT في الطابور بالاسم بس.
-  Future<void> saveName(String name) async {
-    var row = await _row();
+  Future<void> saveName(String name) => _save(
+        name,
+        (payload) => payload.containsKey('restaurant_name') && !payload.containsKey('name')
+            ? {'restaurant_name': name}
+            : {'name': name},
+        {'name': name},
+      );
+
+  Future<void> savePhone(String phone) async =>
+      _save((await _row())?.name ?? '', (_) => {'phone_number': phone}, {'phone_number': phone});
+
+  Future<void> _save(String name, Map<String, dynamic> Function(Map<String, dynamic> payload) local, Map<String, dynamic> sent) async {
+    final row = await _row();
     var payload = <String, dynamic>{};
     if (row != null) {
       payload = asMap(jsonDecode(row.payloadJson));
@@ -65,29 +76,28 @@ class LocalRestaurantProfile {
       try {
         payload = asMap(await _api.get('/pos/restaurant'));
       } on ApiException {
-        // بلا سيرفر ولا نسخة سابقة: بنبعت الاسم لوحده ونسيب السيرفر يكمّل.
-        payload = {'name': name};
+        // بلا سيرفر ولا نسخة سابقة: بنبعت الحقل لوحده ونسيب السيرفر يكمّل.
+        payload = {};
       }
     }
-    if (payload.containsKey('restaurant_name') && !payload.containsKey('name')) {
-      payload['restaurant_name'] = name;
-    } else {
-      payload['name'] = name;
-    }
+    payload.addAll(local(payload));
     await _write(name: name, payload: payload, pending: true);
     await _db.into(_db.outboxEntries).insert(
           OutboxEntriesCompanion.insert(
             uuid: _uuid.v4(),
             kind: 'restaurant_profile',
-            // Only the name goes up, so fields changed on the dashboard meanwhile are not overwritten.
-            payload: jsonEncode({'name': name}),
+            // Only the changed field goes up, so fields changed on the dashboard meanwhile are not overwritten.
+            payload: jsonEncode(sent),
             createdAt: DateTime.now(),
           ),
         );
-    row = await _row();
   }
 
   Future<int> pendingCount() async => (await _row())?.pendingSync == true ? 1 : 0;
 
   Future<String?> lastError() async => (await _row())?.lastError;
 }
+
+// SUMMARY
+// The restaurant's profile kept on the till first: its name and phone are saved on the device and
+// queued for the server one field at a time, and the full server copy is kept for offline reads.

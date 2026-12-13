@@ -1,3 +1,4 @@
+import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -7,6 +8,8 @@ import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../orders/domain/models.dart';
+import '../../restaurant/data/local_restaurant_profile.dart';
+import '../../restaurant/data/restaurant_details.dart';
 import '../data/local_receipt_settings.dart';
 import '../domain/receipt_options.dart';
 import 'receipt_paper.dart';
@@ -35,8 +38,42 @@ class ReceiptSection extends ConsumerWidget {
     ref.invalidate(localReceiptProvider);
   }
 
+  Future<void> _upload(WidgetRef ref, Future<void> Function(RestaurantDetails details, String path) send) async {
+    final file = await openFile(acceptedTypeGroups: const [_imageType]);
+    if (file == null) return;
+    final services = ref.read(servicesProvider);
+    final notice = ref.read(noticeProvider.notifier);
+    try {
+      await send(RestaurantDetails(services.api), file.path);
+      notice.show('تم رفع الصورة.', isSuccess: true);
+    } catch (error) {
+      notice.show(readableError(error), isError: true);
+    }
+    ref.invalidate(localReceiptProvider);
+  }
+
+  Future<void> _editDetails(BuildContext context, WidgetRef ref, ReceiptOptions options) async {
+    final edited = await showDialog<_Details>(context: context, builder: (_) => _DetailsDialog(options: options));
+    if (edited == null) return;
+    final services = ref.read(servicesProvider);
+    final notice = ref.read(noticeProvider.notifier);
+    try {
+      final branch = await RestaurantDetails(services.api).saveBranch(edited.branch);
+      if (edited.phone != options.phone) {
+        await LocalRestaurantProfile(services.db, services.api).savePhone(edited.phone);
+      }
+      final session = ref.read(sessionProvider);
+      await ref.read(sessionProvider.notifier).update(session.copyWith(branchName: branch.name));
+      notice.show('تم حفظ بيانات الفرع.', isSuccess: true);
+    } catch (error) {
+      notice.show(readableError(error), isError: true);
+    }
+    ref.invalidate(localReceiptProvider);
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final canManage = ref.watch(sessionProvider).can('Manage Settings');
     return ref.watch(localReceiptProvider).when(
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (error, _) => EmptyState(message: 'تعذّر تحميل إعدادات الإيصال: $error'),
@@ -45,6 +82,9 @@ class ReceiptSection extends ConsumerWidget {
             pending: value.pending,
             syncError: value.error,
             onSave: (next) => _save(ref, next),
+            onUploadLogo: canManage ? () => _upload(ref, (details, path) => details.uploadLogo(path)) : null,
+            onUploadPaymentQr: canManage ? () => _upload(ref, (details, path) => details.uploadPaymentQr(path)) : null,
+            onEditDetails: canManage ? () => _editDetails(context, ref, value.options) : null,
           ),
         );
   }
@@ -57,10 +97,16 @@ class ReceiptOptionsView extends StatefulWidget {
     this.onSave,
     this.pending = 0,
     this.syncError,
+    this.onUploadLogo,
+    this.onUploadPaymentQr,
+    this.onEditDetails,
   });
 
   final ReceiptOptions options;
   final ValueChanged<ReceiptOptions>? onSave;
+  final VoidCallback? onUploadLogo;
+  final VoidCallback? onUploadPaymentQr;
+  final VoidCallback? onEditDetails;
   final int pending;
   final String? syncError;
 
@@ -141,6 +187,7 @@ class _ReceiptOptionsViewState extends State<ReceiptOptionsView> {
               children: [
                 _status(p),
                 const SizedBox(height: 10),
+                _detailsGroup(),
                 _Group(title: 'اللغة والشكل', children: [
                   _Choice(
                     label: 'لغة الإيصال',
@@ -270,6 +317,21 @@ class _ReceiptOptionsViewState extends State<ReceiptOptionsView> {
     ]);
   }
 
+  // Read from the server's copy, not the draft, so an upload or an edit shows as soon as it reloads.
+  Widget _detailsGroup() {
+    final saved = widget.options;
+    String shown(String value) => value.trim().isEmpty ? '—' : value;
+    return _Group(title: 'بيانات المطعم والفرع', children: [
+      _Action(label: 'شعار المطعم', value: saved.logoUrl == null ? 'لم يُرفع' : 'مرفوع', action: 'رفع صورة', onTap: widget.onUploadLogo),
+      _Action(label: 'صورة رمز الدفع', value: saved.paymentQrUrl == null ? 'لم تُرفع' : 'مرفوعة', action: 'رفع صورة', onTap: widget.onUploadPaymentQr),
+      _Action(label: 'اسم الفرع', value: shown(saved.branchName)),
+      _Action(label: 'عنوان الفرع', value: shown(saved.branchAddress)),
+      _Action(label: 'هاتف المطعم', value: shown(saved.phone)),
+      _Action(label: 'الرقم الضريبي', value: shown(saved.vatNumber)),
+      _Action(label: 'السجل التجاري', value: shown(saved.crNumber), action: 'تعديل البيانات', onTap: widget.onEditDetails),
+    ]);
+  }
+
   Widget _flag(String flag, String label, String? hint) => _Toggle(
         label: label,
         hint: hint,
@@ -307,6 +369,100 @@ final _sampleOrder = PosOrder(
   ],
   payments: [OrderPayment(id: 1, amount: Money.parse('500'), method: 'cash')],
 );
+
+const _imageType = XTypeGroup(label: 'صور', extensions: ['png', 'jpg', 'jpeg', 'webp']);
+
+class _Action extends StatelessWidget {
+  const _Action({required this.label, required this.value, this.action, this.onTap});
+
+  final String label;
+  final String value;
+  final String? action;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Row(children: [
+      Text(label, style: T.small.copyWith(color: p.t1)),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(value, maxLines: 1, overflow: TextOverflow.ellipsis, textAlign: TextAlign.end, style: T.small.copyWith(color: p.t3)),
+      ),
+      if (action != null && onTap != null) ...[
+        const SizedBox(width: 8),
+        SoftButton(label: action!, height: 30, fontSize: 12, onTap: onTap!),
+      ],
+    ]);
+  }
+}
+
+typedef _Details = ({BranchDetails branch, String phone});
+
+class _DetailsDialog extends StatefulWidget {
+  const _DetailsDialog({required this.options});
+
+  final ReceiptOptions options;
+
+  @override
+  State<_DetailsDialog> createState() => _DetailsDialogState();
+}
+
+class _DetailsDialogState extends State<_DetailsDialog> {
+  late final _name = TextEditingController(text: widget.options.branchName);
+  late final _address = TextEditingController(text: widget.options.branchAddress);
+  late final _phone = TextEditingController(text: widget.options.phone);
+  late final _vat = TextEditingController(text: widget.options.vatNumber);
+  late final _cr = TextEditingController(text: widget.options.crNumber);
+
+  @override
+  void dispose() {
+    for (final controller in [_name, _address, _phone, _vat, _cr]) {
+      controller.dispose();
+    }
+    super.dispose();
+  }
+
+  bool get _complete => _name.text.trim().isNotEmpty && _address.text.trim().isNotEmpty;
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('بيانات الفرع'),
+      content: SizedBox(
+        width: 380,
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          _Text(controller: _name, label: 'اسم الفرع', onChanged: (_) => setState(() {})),
+          const SizedBox(height: 8),
+          _Text(controller: _address, label: 'عنوان الفرع', onChanged: (_) => setState(() {})),
+          const SizedBox(height: 8),
+          _Text(controller: _phone, label: 'هاتف المطعم', digits: true, onChanged: (_) {}),
+          const SizedBox(height: 8),
+          _Text(controller: _vat, label: 'الرقم الضريبي', latin: true, onChanged: (_) {}),
+          const SizedBox(height: 8),
+          _Text(controller: _cr, label: 'السجل التجاري', latin: true, onChanged: (_) {}),
+        ]),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إلغاء')),
+        FilledButton(
+          onPressed: _complete
+              ? () => Navigator.of(context).pop((
+                    branch: (
+                      name: _name.text.trim(),
+                      address: _address.text.trim(),
+                      crNumber: _cr.text.trim(),
+                      vatNumber: _vat.text.trim(),
+                    ),
+                    phone: _phone.text.trim(),
+                  ))
+              : null,
+          child: const Text('حفظ'),
+        ),
+      ],
+    );
+  }
+}
 
 class _Group extends StatelessWidget {
   const _Group({required this.title, required this.children});
@@ -444,4 +600,5 @@ class _Text extends StatelessWidget {
 // SUMMARY
 // The receipt settings page: every switch the dashboard has, the language, the QR choice, the extra
 // touches, the next-visit coupon and the loyalty card, with a live preview of the printed receipt beside
-// them. Changes are saved on the device first and uploaded with the next sync.
+// them. Changes are saved on the device first and uploaded with the next sync. It also uploads the
+// restaurant logo and the payment QR picture and edits the branch details and phone printed on receipts.

@@ -53,6 +53,9 @@ class CashSession {
     this.serverDiscrepancy,
     this.localUuid,
     this.openOrders = const [],
+    this.canceledOrders = 0,
+    this.safeDrops = Money.zero,
+    this.paymentMethods = const [],
   });
 
   /// A shift opened on this till while offline: no server id yet, only the
@@ -80,7 +83,10 @@ class CashSession {
        totalSales = Money.zero,
        serverExpectedCash = null,
        serverDiscrepancy = null,
-       openOrders = const [];
+       openOrders = const [],
+       canceledOrders = 0,
+       safeDrops = Money.zero,
+       paymentMethods = const [];
 
   final int id;
   final Money openingBalance;
@@ -116,6 +122,9 @@ class CashSession {
 
   // Orders of this shift still owed money; the server refuses the close until they are settled.
   final List<({int id, String number})> openOrders;
+  final int canceledOrders;
+  final Money safeDrops;
+  final List<({String method, Money amount, int count})> paymentMethods;
 
   bool get isOpen => status.toLowerCase() == 'open';
 
@@ -161,6 +170,12 @@ class CashSession {
     int number(List<Object?> values) => asInt(first(values)) ?? 0;
 
     return CashSession(
+      canceledOrders: number([sales['canceled_orders'], json['canceled_orders']]),
+      safeDrops: money([totals['safe_drops'], json['safe_drops']]),
+      paymentMethods: [
+        for (final row in asMapList(sales['payment_methods']))
+          (method: asString(row['method']) ?? '', amount: asMoney(row['amount']), count: asInt(row['payments']) ?? 0),
+      ],
       openOrders: [
         for (final order in asMapList(json['open_orders']))
           if (asInt(order['id']) case final id?) (id: id, number: '${order['number'] ?? id}'),
@@ -335,3 +350,7 @@ class RegisterRules {
   final bool forceOpen;
   final bool canApprove;
 }
+
+// SUMMARY
+// Cash drawer data: banknote denominations, a shift with its sales, payment methods, cancellations,
+// drawer figures and unpaid orders as the server reports them, a cash movement, and the register rules.

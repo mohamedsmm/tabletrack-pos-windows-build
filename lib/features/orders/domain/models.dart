@@ -99,6 +99,14 @@ class OrderLine {
   );
 }
 
+String paymentMethodLabel(String method) => switch (method.toLowerCase()) {
+  'cash' => 'نقدًا',
+  'card' => 'بطاقة',
+  'online' || 'wallet' => 'محفظة إلكترونية',
+  'instapay' => 'إنستاباي',
+  _ => method,
+};
+
 class OrderPayment {
   const OrderPayment({
     required this.id,
@@ -114,13 +122,7 @@ class OrderPayment {
   final bool refunded;
   final DateTime? paidAt;
 
-  String get methodLabel => switch (method.toLowerCase()) {
-    'cash' => 'نقدًا',
-    'card' => 'بطاقة',
-    'online' || 'wallet' => 'محفظة إلكترونية',
-    'instapay' => 'إنستاباي',
-    _ => method,
-  };
+  String get methodLabel => paymentMethodLabel(method);
 
   factory OrderPayment.fromJson(Map<String, dynamic> json) => OrderPayment(
     id: asInt(pick(json, ['id', 'payment_id'])) ?? 0,
@@ -527,3 +529,7 @@ class PosOrder {
     cashierName: cashierName,
   );
 }
+
+// SUMMARY
+// Order data at the till: order types, lines, payments with their Arabic method names, and the order
+// itself with its totals, statuses and customer, read from every shape the server sends.

@@ -14,6 +14,7 @@ import '../../catalog/data/catalog_repository.dart';
 import '../../../core/money.dart';
 import '../../orders/domain/models.dart';
 import '../../customers/data/customer_lookup.dart';
+import '../../shift/data/shift_repository.dart';
 import '../../shift/domain/models.dart';
 import '../../printers/data/printers_repository.dart';
 import '../../printers/domain/models.dart';
@@ -21,6 +22,7 @@ import '../data/local_receipt_settings.dart';
 import '../domain/receipt_builder.dart';
 import '../domain/receipt_options.dart';
 import '../ui/kitchen_ticket_paper.dart';
+import '../ui/shift_report_paper.dart';
 import '../ui/receipt_paper.dart';
 
 // Returns a message the screen can show when something did not come out; printing never throws at the caller.
@@ -57,9 +59,44 @@ class PrintController {
     final targets = await _receiptPrinters();
     if (targets.isEmpty) return _noReceiptPrinter;
     final builder = _builder();
+    final (full, movements) = await _shiftDetails(session);
+    final app = _ref.read(sessionProvider);
+    final printedAt = DateTime.now();
     return _sendAll([
-      for (final (settings, _) in targets) (settings, builder.shiftReport(session, counted, settings), false),
+      for (final (settings, _) in targets)
+        (
+          settings,
+          builder.shiftReport(full, counted, settings).withDrawing(
+                (width) => renderWidgetImage(
+                  ShiftReportPaper(
+                    session: full,
+                    counted: counted,
+                    movements: movements,
+                    printedAt: printedAt,
+                    width: width.toDouble(),
+                    restaurantName: app.restaurantName ?? '',
+                    branchName: app.branchName ?? '',
+                    deviceName: app.machineAlias ?? '',
+                  ),
+                  width: width.toDouble(),
+                ),
+              ),
+          false,
+        ),
     ]);
+  }
+
+  // The report wants the server's full breakdown; offline it prints what the till already holds.
+  Future<(CashSession, List<CashMovement>)> _shiftDetails(CashSession session) async {
+    if (session.id == 0) return (session, const <CashMovement>[]);
+    final services = _ref.read(servicesProvider);
+    final repository = ShiftRepository(services.api, services.sync, KvCache(services.db));
+    try {
+      return (await repository.summary(session.id), await repository.movements(session.id));
+    } catch (error) {
+      trace('shift report details unavailable: $error');
+      return (session, const <CashMovement>[]);
+    }
   }
 
   Future<String?> customerReceipt(PosOrder order) async {
@@ -223,5 +260,6 @@ final printControllerProvider = Provider<PrintController>(PrintController.new);
 
 // SUMMARY
 // Sends the customer receipt, kitchen tickets and shift report to the printers the dashboard and this
-// device set up. Kitchen tickets are drawn with large quantities and boxed notes. The customer receipt is drawn from the receipt settings saved on the device, with the
+// device set up. Kitchen tickets are drawn with large quantities and boxed notes, and the shift report with the
+// server's full breakdown. The customer receipt is drawn from the receipt settings saved on the device, with the
 // logo, payment QR and the customer's visit count, and falls back to plain text on text-mode printers.

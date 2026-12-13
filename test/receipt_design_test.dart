@@ -11,6 +11,8 @@ import 'package:tabletrack_pos/features/receipt/domain/receipt_options.dart';
 import 'package:tabletrack_pos/features/receipt/domain/receipt_texts.dart';
 import 'package:tabletrack_pos/features/receipt/ui/kitchen_ticket_paper.dart';
 import 'package:tabletrack_pos/features/receipt/ui/receipt_paper.dart';
+import 'package:tabletrack_pos/features/receipt/ui/shift_report_paper.dart';
+import 'package:tabletrack_pos/features/shift/domain/models.dart';
 
 ReceiptOptions _options({required bool english}) => ReceiptOptions({
       'show_restaurant_logo': true,
@@ -104,6 +106,55 @@ void main() {
       if (folder != null) {
         final png = await image.toByteData(format: ui.ImageByteFormat.png);
         File('$folder/kitchen_ar.png').writeAsBytesSync(png!.buffer.asUint8List());
+      }
+    });
+  });
+
+  testWidgets('the closing shift report prints every figure with its explanation', (tester) async {
+    await tester.runAsync(() async {
+      await _loadFont();
+      final session = CashSession(
+        id: 9,
+        openingBalance: Money.parse('500'),
+        cashSales: Money.parse('6240'),
+        cardSales: Money.parse('3180'),
+        walletSales: Money.parse('950'),
+        deliveryAppSales: Money.zero,
+        creditSales: Money.zero,
+        refunds: Money.parse('120'),
+        cashIn: Money.parse('200'),
+        cashOut: Money.parse('350'),
+        ordersCount: 48,
+        canceledOrders: 2,
+        totalSales: Money.parse('10370'),
+        openedAt: DateTime(2026, 12, 13, 12, 5),
+        openedByName: 'محمد عبده',
+        deviceName: 'الكاشير 1',
+        paymentMethods: [
+          (method: 'cash', amount: Money.parse('6240'), count: 31),
+          (method: 'card', amount: Money.parse('3180'), count: 13),
+          (method: 'instapay', amount: Money.parse('950'), count: 4),
+        ],
+        openOrders: const [(id: 7, number: 'ORD_2026_12_13_2315_00007')],
+      );
+      final image = await renderWidgetImage(
+        ShiftReportPaper(
+          session: session,
+          counted: Money.parse('6430'),
+          movements: [CashMovement(id: 1, kind: 'cash_out', amount: Money.parse('350'), reason: '', userName: 'محمد', at: DateTime(2026, 12, 13, 18, 20))],
+          printedAt: DateTime(2026, 12, 13, 23, 40),
+          width: 576,
+          restaurantName: 'مطعم الريف',
+          branchName: 'فرع المعادي',
+          deviceName: 'POS-1',
+        ),
+        width: 576,
+      );
+      expect(image.width, 576);
+      final folder = Platform.environment['RECEIPT_PREVIEW_DIR'];
+      if (folder != null) {
+        final png = await image.toByteData(format: ui.ImageByteFormat.png);
+        File('$folder/shift_report_ar.png').writeAsBytesSync(png!.buffer.asUint8List());
       }
     });
   });

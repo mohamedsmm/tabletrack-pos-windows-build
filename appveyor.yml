@@ -28,7 +28,7 @@ build_script:
   - mkdir build\receipt-preview
   - set RECEIPT_PREVIEW_DIR=%APPVEYOR_BUILD_FOLDER%\build\receipt-preview
   # The main till's offline order rules and device-first saving; a failure stops the installer from being built.
-  - flutter test test/hub_store_test.dart test/offline_first_test.dart test/branch_mirror_test.dart test/appearance_test.dart test/incoming_calls_test.dart test/plan_payment_test.dart test/receipt_design_test.dart test/branch_switch_test.dart test/app_update_test.dart
+  - flutter test test/hub_store_test.dart test/offline_first_test.dart test/branch_mirror_test.dart test/appearance_test.dart test/incoming_calls_test.dart test/plan_payment_test.dart test/receipt_design_test.dart test/branch_switch_test.dart test/app_update_test.dart test/item_tax_test.dart
   - flutter build windows --release --build-name %APPVEYOR_BUILD_VERSION% --build-number %APPVEYOR_BUILD_NUMBER% --dart-define=APP_VERSION=%APPVEYOR_BUILD_VERSION%
 
 after_build:

@@ -194,7 +194,7 @@ class MenuItem {
         pick(json, ['modifier_groups', 'modifierGroups', 'modifiers']),
       ).map(ModifierGroup.fromJson).toList(),
       sortOrder: asInt(pick(json, ['sort_order', 'order'])) ?? 0,
-      taxPercent: asInt(pick(json, ['tax_percentage', 'tax_percent'])) ?? 0,
+      taxPercent: asInt(pick(json, ['tax_percentage', 'tax_percent'])) ?? _taxesPercent(json['taxes']),
       isAvailable: asBool(
         pick(json, ['is_available', 'available']),
         fallback: true,
@@ -226,3 +226,7 @@ class ItemSelection {
   Money get unitPrice =>
       (variation?.price ?? item.priceFor(null)) + modifiersTotal;
 }
+
+// The menu sends an item's taxes as a list; item tax mode prices the line with their sum.
+int _taxesPercent(Object? taxes) =>
+    asMapList(taxes).fold<num>(0, (sum, tax) => sum + (num.tryParse('${tax['tax_percent']}') ?? 0)).round();

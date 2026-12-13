@@ -378,6 +378,7 @@ class HubStore {
         'quantity': quantity,
         'price': unit.toApi(),
         'amount': (unit * quantity).toApi(),
+        'tax_percent': item.taxPercent,
         'variation_name': variation?.name,
         'modifiers': [for (final option in modifiers) {'id': option.id, 'name': option.name}],
         'note': raw['note'],
@@ -385,6 +386,11 @@ class HubStore {
     }
     return lines;
   }
+
+  List<PricedLine> _pricedLines(List<Map<String, dynamic>> items) => [
+        for (final line in items)
+          (amount: asMoney(line['amount']), quantity: asInt(line['quantity']) ?? 1, taxPercent: asInt(line['tax_percent']) ?? 0),
+      ];
 
   Future<void> _total(Map<String, dynamic> order) async {
     final subtotal = asMapList(order['items']).fold(Money.zero, (sum, line) => sum + asMoney(line['amount']));
@@ -394,6 +400,7 @@ class HubStore {
       discount: asMoney(order['discount_amount']),
       orderType: asString(order['order_type_slug']) ?? '',
       deliveryFee: asMoney(order['delivery_fee']),
+      lines: _pricedLines(asMapList(order['items'])),
     );
     order['sub_total'] = subtotal.toApi();
     order['charges_total'] = price.charges.toApi();
@@ -488,7 +495,7 @@ class HubStore {
       final pricing = await _pricing();
       final added = lines.fold(Money.zero, (sum, line) => sum + asMoney(line['amount']));
       final type = asString(order['order_type_slug']) ?? '';
-      final grown = priceOrder(pricing, subtotal: added, discount: Money.zero, orderType: type).total -
+      final grown = priceOrder(pricing, subtotal: added, discount: Money.zero, orderType: type, lines: _pricedLines(lines)).total -
           priceOrder(pricing, subtotal: Money.zero, discount: Money.zero, orderType: type).total;
       order['total'] = (asMoney(order['total']) + grown).toApi();
       order['items_count'] = asMapList(order['items']).length;

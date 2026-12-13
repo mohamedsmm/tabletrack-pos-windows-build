@@ -81,6 +81,7 @@ class SaleState {
       discount: discount,
       orderType: orderType?.slug ?? '',
       deliveryFee: fee,
+      lines: [for (final line in cart) (amount: line.lineTotal, quantity: line.quantity, taxPercent: line.taxPercent)],
     );
     return CartTotals(
       subtotal: subtotal,

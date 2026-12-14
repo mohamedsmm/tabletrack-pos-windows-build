@@ -110,7 +110,7 @@ class PrintController {
       showTable: options.shows('show_table_number'),
       showPayments: options.shows('show_payment_details'),
     );
-    return _sendAll([
+    final failure = await _sendAll([
       for (final (settings, drawer) in targets)
         (
           settings,
@@ -120,6 +120,22 @@ class PrintController {
           drawer,
         ),
     ]);
+
+    // The bill is in the customer's hand, so the server learns it was printed: an edit after
+    // this print is exactly what the owner's edit-after-print alert looks for.
+    if (failure == null) await _recordPrinted(order);
+
+    return failure;
+  }
+
+  // Best effort: offline or refused, the receipt is already printed and nothing is undone.
+  Future<void> _recordPrinted(PosOrder order) async {
+    if (order.id == 0) return;
+    try {
+      await _ref.read(servicesProvider).api.post('/pos/orders/${order.id}/printed', body: const <String, dynamic>{});
+    } catch (error) {
+      trace('printed record failed for order ${order.id}: $error');
+    }
   }
 
   // Unpaid takeaway gets only its number to wait with; the full receipt prints when it is paid.

@@ -113,8 +113,11 @@ class ApiClient {
     bool withUser = true,
   }) => _send('PUT', path, body: body, query: query, withUser: withUser);
 
-  Future<dynamic> delete(String path, {bool withUser = true}) =>
-      _send('DELETE', path, withUser: withUser);
+  Future<dynamic> delete(
+    String path, {
+    bool withUser = true,
+    bool withMachine = false,
+  }) => _send('DELETE', path, withUser: withUser, withMachine: withMachine);
 
   Future<dynamic> _send(
     String method,

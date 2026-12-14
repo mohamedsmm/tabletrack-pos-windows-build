@@ -159,7 +159,7 @@ class _PrimaryButtonState extends State<PrimaryButton> {
           borderRadius: BorderRadius.circular(radius),
           boxShadow: [
             if (active)
-              BoxShadow(color: fill.withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 5)),
+              BoxShadow(color: fill.withValues(alpha: 0.55), blurRadius: 24, spreadRadius: -12, offset: const Offset(0, 10)),
           ],
         ),
         child: Row(
@@ -400,8 +400,8 @@ class _TappableState extends State<Tappable> {
           onTapCancel: clickable ? () => _press(false) : null,
           child: AnimatedScale(
             scale: scale,
-            duration: Motion.of(_down ? 70 : 220),
-            curve: _down ? Curves.easeOutCubic : Curves.easeOutBack,
+            duration: Motion.of(_down ? 70 : 350),
+            curve: _down ? Curves.easeOutCubic : Motion.spring,
             child: AnimatedOpacity(
               opacity: opacity,
               duration: Motion.of(90),

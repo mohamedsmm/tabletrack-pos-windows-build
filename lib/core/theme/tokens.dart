@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Colour tokens lifted from the design files (`--bg`, `--panel`, `--card`, ...).
-/// The two themes are the design's own `.th-light` / `.th-dark` blocks, value for
-/// value, so a screen built from these tokens matches the HTML.
 class Palette extends ThemeExtension<Palette> {
   const Palette({
     required this.isDark,
@@ -72,12 +69,15 @@ class Palette extends ThemeExtension<Palette> {
   final Color scrim;
   final Color shadow;
 
-  // iCodet brand: teal from icodet.net, neutrals tinted toward its ink #163D46.
-  static const Color brand = Color(0xFF087E8B);
+  // Ink and warm paper neutrals taken from hyv.me's stylesheet (--ink, --canvas, --muted).
+  static const Color brand = Color(0xFF11110F);
+  static const Color paper = Color(0xFFF4EFE5);
+  static const Color amber = Color(0xFFE3A42A);
 
   // The colours a restaurant can pick for its till; the first is iCodet's own.
   static const brandChoices = <Color>[
     brand,
+    Color(0xFF087E8B),
     Color(0xFF2563EB),
     Color(0xFF7C3AED),
     Color(0xFFDB2777),
@@ -85,17 +85,18 @@ class Palette extends ThemeExtension<Palette> {
     Color(0xFFEA580C),
     Color(0xFFCA8A04),
     Color(0xFF16A34A),
-    Color(0xFF0F172A),
   ];
 
   // Set from the device's choice before the app builds; every screen reads it from here.
   static Color accent = brand;
   static Color onAccent = Colors.white;
 
-  static void useAccent(Color color) {
-    accent = color;
+  static void useAccent(Color color, {bool dark = false}) {
+    // Ink disappears on the dark theme, so there it turns to paper.
+    accent = dark && color.computeLuminance() < 0.02 ? paper : color;
+    color = accent;
     // Whichever of white or ink reads better on the pick; yellow and green get ink.
-    const ink = Color(0xFF111827);
+    const ink = brand;
     final light = color.computeLuminance();
     final onWhite = 1.05 / (light + 0.05);
     final onInk = (light + 0.05) / (ink.computeLuminance() + 0.05);
@@ -104,55 +105,55 @@ class Palette extends ThemeExtension<Palette> {
 
   static const Palette light = Palette(
     isDark: false,
-    bg: Color(0xFFE6EFEE),
-    panel: Color(0xFFFFFFFF),
-    card: Color(0xFFF3F8F7),
+    bg: Color(0xFFF4EFE5),
+    panel: Color(0xFFFFFCF6),
+    card: Color(0xFFFAF6EE),
     raised: Color(0xFFFFFFFF),
-    sunken: Color(0xFFEFF5F4),
-    off: Color(0xFFDCE7E8),
-    t1: Color(0xFF163D46),
-    t2: Color(0xFF1E4750),
-    t3: Color(0xFF34575E),
-    t4: Color(0xFF51696F),
-    t5: Color(0xFF7A8E93),
-    inv: Color(0xFF174B50),
+    sunken: Color(0xFFF1ECE2),
+    off: Color(0xFFE9E2D5),
+    t1: Color(0xFF11110F),
+    t2: Color(0xFF33322E),
+    t3: Color(0xFF55534E),
+    t4: Color(0xFF86837C),
+    t5: Color(0xFFB4B0A8),
+    inv: Color(0xFF11110F),
     invText: Color(0xFFFFFFFF),
     invBox: Color(0x24FFFFFF),
-    invSoft: Color(0xFFC0D9D7),
-    good: Color(0xFF15803D),
-    bad: Color(0xFFB91C1C),
-    av1: Color(0xFFDCE7E8),
-    av2: Color(0xFFC0D9D7),
-    w03: Color(0x06163D46),
-    w04: Color(0x09163D46),
-    w05: Color(0x0B163D46),
-    w06: Color(0x12163D46),
-    w07: Color(0x12163D46),
-    w08: Color(0x17163D46),
-    w10: Color(0x1A163D46),
-    w12: Color(0x24163D46),
-    w14: Color(0x29163D46),
-    w25: Color(0x47163D46),
-    scrim: Color(0x52163D46),
-    shadow: Color(0x2E163D46),
+    invSoft: Color(0xFFD7CBB8),
+    good: Color(0xFF0F6B46),
+    bad: Color(0xFFB73D32),
+    av1: Color(0xFFEFEAE2),
+    av2: Color(0xFFD7CBB8),
+    w03: Color(0x0611110F),
+    w04: Color(0x0911110F),
+    w05: Color(0x0B11110F),
+    w06: Color(0x1211110F),
+    w07: Color(0x1411110F),
+    w08: Color(0x1711110F),
+    w10: Color(0x1A11110F),
+    w12: Color(0x2411110F),
+    w14: Color(0x2911110F),
+    w25: Color(0x4711110F),
+    scrim: Color(0x6611110F),
+    shadow: Color(0x2E11110F),
   );
 
   static const Palette dark = Palette(
     isDark: true,
-    bg: Color(0xFF0A0A0B),
-    panel: Color(0xFF141416),
-    card: Color(0xFF1B1B1F),
-    raised: Color(0xFF18181B),
-    sunken: Color(0xFF111113),
-    off: Color(0xFF27272A),
-    t1: Color(0xFFF4F4F5),
-    t2: Color(0xFFE4E4E7),
-    t3: Color(0xFFD4D4D8),
-    t4: Color(0xFFA1A1AA),
-    t5: Color(0xFF71717A),
-    inv: Color(0xFFF4F4F5),
-    invText: Color(0xFF0A0A0B),
-    invBox: Color(0xFF0A0A0B),
+    bg: Color(0xFF0E0E0D),
+    panel: Color(0xFF161614),
+    card: Color(0xFF1D1C1A),
+    raised: Color(0xFF1A1917),
+    sunken: Color(0xFF121210),
+    off: Color(0xFF292825),
+    t1: Color(0xFFF4EFE5),
+    t2: Color(0xFFE9E2D5),
+    t3: Color(0xFFD7CBB8),
+    t4: Color(0xFFA7A39B),
+    t5: Color(0xFF77736B),
+    inv: Color(0xFFF4EFE5),
+    invText: Color(0xFF11110F),
+    invBox: Color(0xFF11110F),
     invSoft: Color(0xFF52525B),
     good: Color(0xFF4ADE80),
     bad: Color(0xFFFCA5A5),
@@ -184,6 +185,10 @@ class Palette extends ThemeExtension<Palette> {
 
 /// Radii and spacing used across the design (panels 28, cards 20-24, controls 16-20).
 class Motion {
+  // hyv.me's button spring: a short overshoot on release.
+  static const Curve spring = Cubic(0.3, 1.4, 0.5, 1);
+  static const Curve settle = Cubic(0.2, 0.85, 0.25, 1);
+
   // The device's "calm motion" choice: no press bounce and near-instant page changes.
   static bool calm = false;
 
@@ -194,8 +199,8 @@ class R {
   static const double panel = 28;
   static const double card = 24;
   static const double tile = 20;
-  static const double field = 18;
-  static const double chip = 14;
+  static const double field = 14;
+  static const double chip = 12;
   static const double pill = 999;
 }
 
@@ -223,13 +228,13 @@ class T {
   static const TextStyle h1 = TextStyle(
     fontFamily: family,
     fontSize: 26,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.25,
   );
   static const TextStyle h2 = TextStyle(
     fontFamily: family,
     fontSize: 22,
-    fontWeight: FontWeight.w600,
+    fontWeight: FontWeight.w700,
     height: 1.25,
   );
   static const TextStyle h3 = TextStyle(
@@ -287,3 +292,7 @@ class T {
 TextStyle numStyle(TextStyle base) => base.copyWith(
       fontFeatures: const [FontFeature.tabularFigures()],
     );
+
+// SUMMARY
+// The till's look in one place: warm paper and ink colours for the light and dark themes, the
+// accent a restaurant picks, corner radii, spacing, text styles and the spring used for motion.

@@ -29,7 +29,7 @@ class SessionController extends Notifier<Session> {
     api.userToken = session.userToken;
     api.machineToken = session.machineToken;
     api.workOffline = session.offlineTestMode;
-    Palette.useAccent(Color(session.accentColor ?? Palette.brand.toARGB32()));
+    Palette.useAccent(Color(session.accentColor ?? Palette.brand.toARGB32()), dark: session.themeDark);
     Motion.calm = session.calmMotion;
   }
 

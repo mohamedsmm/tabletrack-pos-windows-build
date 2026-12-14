@@ -67,6 +67,7 @@ void main() {
   final params = Uri.base.queryParameters;
   final screen = params['screen'] ?? 'sale';
   final dark = params['theme'] == 'dark';
+  Palette.useAccent(Palette.brand, dark: dark);
   runApp(_PreviewApp(screen: screen, dark: dark));
 }
 

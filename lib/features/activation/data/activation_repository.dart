@@ -1,6 +1,7 @@
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/json.dart';
+import '../domain/pairing.dart';
 
 class ActivationResult {
   const ActivationResult({
@@ -62,5 +63,41 @@ class ActivationRepository {
       withUser: false,
     );
     return asBool(asMap(data)['active'], fallback: true);
+  }
+
+  /// `POST /multi-pos/pair-requests` is public: the till has no token yet, so the request uuid
+  /// and the pair secret are the credential until the owner approves.
+  Future<PairRequest> createPairRequest({
+    required String serverUrl,
+    required String fingerprint,
+    String? hostname,
+    String? os,
+  }) async {
+    _api.baseUrl = serverUrl;
+    final data = await _api.post(
+      '/multi-pos/pair-requests',
+      body: {
+        'device_fingerprint': fingerprint,
+        if (hostname != null) 'hostname': hostname,
+        if (os != null) 'os': os,
+      },
+      withUser: false,
+    );
+
+    return PairRequest.fromJson(asMap(data));
+  }
+
+  /// Polled every two seconds while the QR is on screen.
+  Future<PairStatus> pairStatus({
+    required String uuid,
+    required String secret,
+  }) async {
+    final data = await _api.get(
+      '/multi-pos/pair-requests/$uuid',
+      withUser: false,
+      headers: {'X-Pair-Secret': secret},
+    );
+
+    return PairStatus.fromJson(asMap(data));
   }
 }

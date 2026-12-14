@@ -18,7 +18,7 @@ typedef LocalReceipt = ({ReceiptOptions options, int pending, String? error});
 
 final localReceiptProvider = FutureProvider.autoDispose<LocalReceipt>((ref) async {
   final services = ref.read(servicesProvider);
-  final local = LocalReceiptSettings(services.db, services.api);
+  final local = LocalReceiptSettings(services.db, services.api, branchId: ref.read(sessionProvider).branchId ?? 0);
   final options = await local.load();
   return (options: options, pending: await local.pendingCount(), error: await local.lastError());
 });

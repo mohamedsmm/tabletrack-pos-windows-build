@@ -18,7 +18,9 @@ class LocalReceiptSettings {
   final KvCache _cache;
   final int branchId;
 
-  static const _settingsKey = 'receipt_settings';
+  // Per branch: a till that switches branch must never print the other branch's header.
+  String get _settingsKey => 'receipt_settings_$branchId';
+  String get _versionKey => 'receipt_settings_version_$branchId';
   static const _logoKey = 'receipt_logo';
   static const _paymentQrKey = 'receipt_payment_qr';
   static const _uuid = Uuid();
@@ -34,12 +36,27 @@ class LocalReceiptSettings {
     return saved.json.isEmpty ? load() : saved;
   }
 
+  /// One tiny read per sync tick: the whole settings reload only when the server's version moved.
+  Future<void> refreshIfStale() async {
+    final known = asInt(await _cache.read(_versionKey));
+    try {
+      final reply = asMap(await _api.get('/platform/receipt-settings/version'));
+      final remote = asInt(reply['version']);
+      if (remote == null || remote == known) return;
+      await load();
+    } on ApiException {
+      // Offline or refused: the device copy keeps printing, as it always has.
+      return;
+    }
+  }
+
   Future<ReceiptOptions> load() async {
     // An unsent edit on the device wins until it reaches the server.
     if ((await _row())?.pendingSync == true) return _saved();
     try {
       final remote = ReceiptOptions(asMap(await _api.get('/platform/receipt-settings')));
       await _cache.write(_settingsKey, remote.json);
+      await _cache.write(_versionKey, asInt(remote.json['version']));
       await _mark(pending: false);
       await _keepImage(_logoKey, remote.logoUrl);
       await _keepImage(_paymentQrKey, remote.paymentQrUrl);

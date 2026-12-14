@@ -144,9 +144,9 @@ class PrintController {
 
   Future<ReceiptArtwork> _artwork(PosOrder order, {required bool withExtras}) async {
     final services = _ref.read(servicesProvider);
-    final stored = LocalReceiptSettings(services.db, services.api);
-    final options = await stored.forPrinting();
     final session = _ref.read(sessionProvider);
+    final stored = LocalReceiptSettings(services.db, services.api, branchId: session.branchId ?? 0);
+    final options = await stored.forPrinting();
     return ReceiptArtwork(
       order: order,
       options: options,

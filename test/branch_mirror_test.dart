@@ -104,6 +104,7 @@ class FakeServer extends ApiClient {
     bool withMachine = false,
     bool raw = false,
     bool signOutOn401 = true,
+    Map<String, String>? headers,
   }) async {
     if (path == '/pos/sync/snapshot') {
       snapshots++;

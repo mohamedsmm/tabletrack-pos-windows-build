@@ -24,6 +24,7 @@ class FakeServer extends ApiClient {
     bool withMachine = false,
     bool raw = false,
     bool signOutOn401 = true,
+    Map<String, String>? headers,
   }) async => {'device_code': 'K1', 'last_number': 41, 'offline_first': true};
 
   @override

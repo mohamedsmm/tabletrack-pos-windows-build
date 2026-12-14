@@ -25,6 +25,7 @@ class SaleState {
     this.offline = false,
     this.error,
     this.info,
+    this.approvalRequired = false,
     this.lastOrder,
     this.tables = const [],
   });
@@ -47,6 +48,10 @@ class SaleState {
   final bool offline;
   final String? error;
   final String? info;
+
+  /// The last refusal was a manager approval, so the screen can offer the owner
+  /// request or the manager PIN instead of only showing the message.
+  final bool approvalRequired;
   final PosOrder? lastOrder;
   final List<PosTable> tables;
 
@@ -102,6 +107,7 @@ class SaleState {
     bool? offline,
     String? error,
     String? info,
+    bool? approvalRequired,
     PosOrder? lastOrder,
     List<PosTable>? tables,
     bool clearMessages = false,
@@ -125,6 +131,7 @@ class SaleState {
         offline: offline ?? this.offline,
         error: clearMessages ? null : (error ?? this.error),
         info: clearMessages ? null : (info ?? this.info),
+        approvalRequired: clearMessages ? false : (approvalRequired ?? this.approvalRequired),
         lastOrder: lastOrder ?? this.lastOrder,
         tables: tables ?? this.tables,
       );

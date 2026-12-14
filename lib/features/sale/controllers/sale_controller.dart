@@ -234,7 +234,7 @@ class SaleController extends Notifier<SaleState> {
       action: action,
       approvalToken: approvalToken,
     );
-    state = state.copyWith(submitting: true, clearMessages: true);
+    state = state.copyWith(submitting: true, clearMessages: true, approvalRequired: false);
 
     try {
       final data = await services.api.post(
@@ -261,7 +261,11 @@ class SaleController extends Notifier<SaleState> {
         );
         return order;
       }
-      state = state.copyWith(submitting: false, error: error.displayMessage);
+      state = state.copyWith(
+        submitting: false,
+        error: error.displayMessage,
+        approvalRequired: error.needsManager,
+      );
       return null;
     }
   }

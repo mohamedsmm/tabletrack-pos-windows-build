@@ -5,6 +5,7 @@ import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import '../../approvals/ui/owner_approval_dialog.dart';
 import '../../catalog/domain/models.dart';
 import '../../orders/data/orders_repository.dart';
 import '../../orders/domain/models.dart';
@@ -71,7 +72,24 @@ class MainScreen extends ConsumerWidget {
 
   Future<void> _submit(BuildContext context, WidgetRef ref, String action) async {
     final controller = ref.read(saleProvider.notifier);
-    final order = await controller.submit(action: action);
+    var order = await controller.submit(action: action);
+
+    // The server refused for want of a manager: ask the owner, then send the order once with
+    // his token. The manager PIN stays the fallback for a till with no owner in reach.
+    if (order == null && ref.read(saleProvider).approvalRequired && context.mounted) {
+      final sale = ref.read(saleProvider);
+      final outcome = await showOwnerApprovalDialog(
+        context,
+        action: 'discount',
+        amount: double.parse(sale.totals.discount.toApi()),
+      );
+      if (!context.mounted) return;
+      final token = outcome?.token;
+      if (token != null) {
+        order = await controller.submit(action: action, approvalToken: token);
+        if (!context.mounted) return;
+      }
+    }
     if (!context.mounted) return;
     if (order != null) {
       ref.read(noticeProvider.notifier).show(

@@ -69,7 +69,7 @@ class ApiClient {
     query: query,
     withUser: withUser,
     withMachine: withMachine,
-    headers: headers,
+    extraHeaders: headers,
   );
 
   Future<dynamic> post(
@@ -128,9 +128,9 @@ class ApiClient {
     Map<String, dynamic>? query,
     bool withUser = true,
     bool withMachine = false,
-    Map<String, String>? headers,
+    Map<String, String>? extraHeaders,
   }) async {
-    final headers = <String, String>{...?headers};
+    final headers = <String, String>{...?extraHeaders};
     if (withUser && userToken != null) {
       headers['Authorization'] = 'Bearer $userToken';
     }

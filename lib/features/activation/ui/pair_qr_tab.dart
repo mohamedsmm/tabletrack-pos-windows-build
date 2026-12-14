@@ -9,6 +9,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../controllers/activation_controller.dart';
 import '../data/activation_repository.dart';
+import '../domain/pairing.dart';
 
 /// First tab: the owner scans this from the app and the till activates itself.
 class PairQrTab extends ConsumerStatefulWidget {

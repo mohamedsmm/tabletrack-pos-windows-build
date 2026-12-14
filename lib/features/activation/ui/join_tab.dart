@@ -8,6 +8,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../controllers/activation_controller.dart';
 import '../data/activation_repository.dart';
+import '../domain/pairing.dart';
 
 /// Third tab: the till asks to join with the branch code and waits for the owner to approve.
 class JoinTab extends ConsumerStatefulWidget {

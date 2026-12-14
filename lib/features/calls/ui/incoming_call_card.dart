@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -29,7 +31,9 @@ class IncomingCallCard extends ConsumerWidget {
   final VoidCallback onOpenSale;
 
   Future<void> _startDelivery(BuildContext context, WidgetRef ref, IncomingCall call, Customer? found) async {
-    ref.read(callsProvider.notifier).dismiss(call.id);
+    final calls = ref.read(callsProvider.notifier);
+    calls.dismiss(call);
+    unawaited(calls.take(call));
     final sale = ref.read(saleProvider.notifier);
     sale.startDelivery(found ?? Customer(id: 0, name: '', phone: call.number));
     onOpenSale();
@@ -50,10 +54,10 @@ class IncomingCallCard extends ConsumerWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: PopIn(
-              key: ValueKey(call.id),
+              key: ValueKey(call.key),
               child: _CallTile(
                 call: call,
-                onDismiss: () => ref.read(callsProvider.notifier).dismiss(call.id),
+                onDismiss: () => ref.read(callsProvider.notifier).dismiss(call),
                 onDelivery: canOrder ? (found) => _startDelivery(context, ref, call, found) : null,
               ),
             ),
@@ -110,6 +114,8 @@ class _CallTile extends ConsumerWidget {
                       Text(call.number, textDirection: TextDirection.ltr, style: T.h3.copyWith(color: p.t1)),
                       Text(who, style: T.small.copyWith(color: customer == null ? p.t3 : p.t1), overflow: TextOverflow.ellipsis),
                       Text('مكالمة واردة · ${ArabicDate.clock(call.at)}', style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
+                      if (call.handledBy != null)
+                        Text('يتابعها ${call.handledBy}', style: T.tiny.copyWith(color: Palette.accent, fontSize: 11)),
                     ],
                   ),
                 ),
@@ -142,5 +148,5 @@ class _CallTile extends ConsumerWidget {
 
 // SUMMARY
 // Card shown over any page while the restaurant phone rings: the caller's number, their saved
-// name and past orders when the number is known, and a button that starts a delivery order
-// for them with the delivery details asked for straight away.
+// name and past orders when the number is known, the cashier already following it up, and a button
+// that claims the call and starts a delivery order with the delivery details asked for straight away.

@@ -14,11 +14,12 @@ import 'hub_store.dart';
 /// The main till's side of the local network: answers discovery broadcasts and
 /// lets other tills join, then keeps track of who is approved and online.
 class HubServer {
-  HubServer(this._cache, String Function() upstream) : _store = HubStore(_cache) {
-    _gateway = HubGateway(_store, upstream);
+  HubServer(this._cache, this._upstream) : _store = HubStore(_cache) {
+    _gateway = HubGateway(_store, _upstream);
   }
 
   final KvCache _cache;
+  final String Function() _upstream;
   final HubStore _store;
   late final HubGateway _gateway;
   HttpServer? _http;
@@ -112,7 +113,7 @@ class HubServer {
     }
     if (request.method == 'POST' && path == '/hub/call') {
       final body = asMap(jsonDecode(await utf8.decoder.bind(request).join()));
-      return _call(request.headers.value('x-hub-token'), asString(body['number']));
+      return _call(request.headers.value('x-hub-token'), asString(body['number']), asString(body['call_id']));
     }
     if (request.method == 'GET' && path == '/hub/changes') {
       if (!await _isTill(request)) return (status: 403, body: {'success': false, 'message': 'Not approved'});
@@ -179,7 +180,19 @@ class HubServer {
     }
     list[index] = list[index].copyWith(address: address, lastSeen: DateTime.now());
     await saveDevices(list);
-    return (status: 200, body: {'success': true, 'status': list[index].status, 'name': _name});
+    final device = list[index];
+    final upstream = _upstream();
+    return (
+      status: 200,
+      body: {
+        'success': true,
+        'status': device.status,
+        'name': _name,
+        // An approved phone learns here how to reach the server itself when it is off the restaurant Wi-Fi.
+        if (device.isPhone && device.isApproved && device.callKey != null && upstream.isNotEmpty)
+          'server': {'url': upstream, 'phone_key': device.callKey},
+      },
+    );
   }
 
   // The main till itself, or a till it approved.
@@ -191,7 +204,7 @@ class HubServer {
   }
 
   // Only an approved phone may ring the tills.
-  Future<({int status, Map<String, dynamic> body})> _call(String? token, String? number) async {
+  Future<({int status, Map<String, dynamic> body})> _call(String? token, String? number, String? callId) async {
     final list = await devices();
     final index = list.indexWhere((device) => device.token == token && device.isApproved && device.isPhone);
     if (token == null || index < 0) return (status: 403, body: {'success': false, 'message': 'Not approved'});
@@ -201,7 +214,7 @@ class HubServer {
     }
     list[index] = list[index].copyWith(lastSeen: DateTime.now());
     await saveDevices(list);
-    _calls.add(IncomingCall(id: ++_callSeq, number: phone, from: list[index].alias, at: DateTime.now()));
+    _calls.add(IncomingCall(id: ++_callSeq, number: phone, from: list[index].alias, at: DateTime.now(), callId: callId));
     if (_calls.length > 50) _calls.removeAt(0);
     return (status: 200, body: {'success': true});
   }
@@ -217,4 +230,5 @@ class HubServer {
 // registers tills that join (pending until approved), reports each till's status on its
 // heartbeat, keeps the device list, serves the API gateway to itself and approved tills,
 // uploading the writes taken offline every 20 seconds, tells every till how many writes it has passed
-// so they refresh tables and orders, and passes the calls the approved restaurant phone reports on to every till.
+// so they refresh tables and orders, passes the calls the approved restaurant phone reports on to every till,
+// and gives that phone the server address and its key so it can report calls over mobile data too.

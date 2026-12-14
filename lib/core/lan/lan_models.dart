@@ -51,6 +51,8 @@ class LanDevice {
     this.address,
     this.lastSeen,
     this.kind = 'till',
+    this.callPhoneId,
+    this.callKey,
   });
 
   final String deviceId;
@@ -65,12 +67,22 @@ class LanDevice {
   final String? address;
   final DateTime? lastSeen;
 
+  // The server key a phone uses to report calls over mobile data, issued when it is approved.
+  final int? callPhoneId;
+  final String? callKey;
+
   bool get isApproved => status == 'approved';
   bool get isPhone => kind == 'phone';
   bool get isOnline =>
       lastSeen != null && DateTime.now().difference(lastSeen!).inSeconds < 45;
 
-  LanDevice copyWith({String? status, String? address, DateTime? lastSeen}) =>
+  LanDevice copyWith({
+    String? status,
+    String? address,
+    DateTime? lastSeen,
+    ({int id, String key})? callAccess,
+    bool clearCallAccess = false,
+  }) =>
       LanDevice(
         deviceId: deviceId,
         alias: alias,
@@ -79,6 +91,8 @@ class LanDevice {
         address: address ?? this.address,
         lastSeen: lastSeen ?? this.lastSeen,
         kind: kind,
+        callPhoneId: clearCallAccess ? null : (callAccess?.id ?? callPhoneId),
+        callKey: clearCallAccess ? null : (callAccess?.key ?? callKey),
       );
 
   factory LanDevice.fromJson(Map<String, dynamic> json) => LanDevice(
@@ -89,6 +103,8 @@ class LanDevice {
         address: asString(json['address']),
         lastSeen: DateTime.tryParse('${json['last_seen']}'),
         kind: asString(json['kind']) ?? 'till',
+        callPhoneId: asInt(json['call_phone_id']),
+        callKey: asString(json['call_key']),
       );
 
   Map<String, dynamic> toJson() => {
@@ -99,6 +115,8 @@ class LanDevice {
         'address': address,
         'last_seen': lastSeen?.toIso8601String(),
         'kind': kind,
+        'call_phone_id': callPhoneId,
+        'call_key': callKey,
       };
 }
 
@@ -117,21 +135,63 @@ class BranchMachine {
 }
 
 class IncomingCall {
-  const IncomingCall({required this.id, required this.number, required this.from, required this.at});
+  const IncomingCall({
+    required this.id,
+    required this.number,
+    required this.from,
+    required this.at,
+    this.callId,
+    this.serverId,
+    this.handledBy,
+  });
 
   final int id;
   final String number;
   final String from;
   final DateTime at;
 
+  // The phone's own id for the call, the same on Wi-Fi and over data, so a till shows it once.
+  final String? callId;
+  final int? serverId;
+  final String? handledBy;
+
+  String get key => callId ?? 'lan:$id';
+
+  IncomingCall copyWith({int? serverId, String? handledBy}) => IncomingCall(
+        id: id,
+        number: number,
+        from: from,
+        at: at,
+        callId: callId,
+        serverId: serverId ?? this.serverId,
+        handledBy: handledBy ?? this.handledBy,
+      );
+
   factory IncomingCall.fromJson(Map<String, dynamic> json) => IncomingCall(
         id: asInt(json['id']) ?? 0,
         number: asString(json['number']) ?? '',
         from: asString(json['from']) ?? '',
         at: DateTime.tryParse('${json['at']}')?.toLocal() ?? DateTime.now(),
+        callId: asString(json['call_id']),
       );
 
-  Map<String, dynamic> toJson() => {'id': id, 'number': number, 'from': from, 'at': at.toUtc().toIso8601String()};
+  factory IncomingCall.fromServer(Map<String, dynamic> json) => IncomingCall(
+        id: asInt(json['id']) ?? 0,
+        number: localPhone(asString(json['number']) ?? ''),
+        from: '',
+        at: DateTime.tryParse('${json['started_at']}')?.toLocal() ?? DateTime.now(),
+        callId: asString(json['call_id']),
+        serverId: asInt(json['id']),
+        handledBy: asString(asMap(json['handled_by'])['name']),
+      );
+
+  Map<String, dynamic> toJson() => {
+        'id': id,
+        'number': number,
+        'from': from,
+        'at': at.toUtc().toIso8601String(),
+        'call_id': callId,
+      };
 }
 
 // Egyptian numbers as customers are saved: +20 1001234567 and 0020… become 01001234567.

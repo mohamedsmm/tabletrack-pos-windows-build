@@ -260,15 +260,53 @@ class LanController extends Notifier<LanState> {
       state = state.copyWith(error: 'وصلت لحد الأجهزة في الباقة ($limit). جدّد الباقة أو احذف جهازًا.');
       return;
     }
-    await _setStatus(deviceId, 'approved');
+    final access = phone ? await _issueCallKey(deviceId) : null;
+    await _setStatus(deviceId, 'approved', callAccess: access);
+    if (phone && access == null) {
+      state = state.copyWith(error: 'تمت الموافقة على الموبايل على شبكة المطعم فقط، وتعذّر ربطه بالسيرفر. احذفه واربطه من جديد حين يتوفر الإنترنت.');
+    }
   }
 
-  Future<void> remove(String deviceId) => _setStatus(deviceId, 'removed');
+  Future<void> remove(String deviceId) async {
+    final phone = state.devices.where((device) => device.deviceId == deviceId && device.callPhoneId != null).firstOrNull;
+    if (phone != null) {
+      try {
+        await _api.delete('/pos/call-phones/${phone.callPhoneId}');
+      } on ApiException catch (error) {
+        // A key the server already dropped is gone either way; anything else must not leave a live key behind.
+        if (error.statusCode != 404) {
+          state = state.copyWith(error: 'تعذّر إلغاء مفتاح الموبايل على السيرفر. حاول مرة أخرى.');
+          return;
+        }
+      }
+    }
+    await _setStatus(deviceId, 'removed', clearCallAccess: true);
+  }
 
-  Future<void> _setStatus(String deviceId, String status) async {
+  Future<({int id, String key})?> _issueCallKey(String deviceId) async {
+    final device = state.devices.where((device) => device.deviceId == deviceId).firstOrNull;
+    if (device?.callKey != null) return (id: device!.callPhoneId!, key: device.callKey!);
+    try {
+      final data = asMap(await _api.post('/pos/call-phones', body: {'name': device?.alias ?? deviceId}));
+      final id = asInt(asMap(data['phone'])['id']);
+      final key = asString(data['key']);
+      return id == null || key == null ? null : (id: id, key: key);
+    } on ApiException {
+      return null;
+    }
+  }
+
+  Future<void> _setStatus(
+    String deviceId,
+    String status, {
+    ({int id, String key})? callAccess,
+    bool clearCallAccess = false,
+  }) async {
     final list = [
       for (final device in await _server.devices())
-        device.deviceId == deviceId ? device.copyWith(status: status) : device,
+        device.deviceId == deviceId
+            ? device.copyWith(status: status, callAccess: callAccess, clearCallAccess: clearCallAccess)
+            : device,
     ];
     await _server.saveDevices(list);
     state = state.copyWith(clearError: true);
@@ -279,5 +317,6 @@ class LanController extends Notifier<LanState> {
 // Local network controller: restores this till's role on start, runs the main till's server
 // and gateway or a branch till's 15-second heartbeat, points the API at the main till while
 // approved, finds and joins a main till, lets the main till approve tills within the plan's
-// device limit or remove them, reports the writes waiting for upload or refused, lists the
+// device limit or remove them, gives an approved restaurant phone its server key for calls over
+// mobile data and revokes it when the phone is removed, reports the writes waiting for upload or refused, lists the
 // branch's activated tills and issues activation codes for new ones.

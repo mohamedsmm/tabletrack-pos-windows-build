@@ -4,13 +4,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/api/api_exception.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../controllers/activation_controller.dart';
 import '../data/activation_repository.dart';
 import '../domain/pairing.dart';
 
-/// Third tab: the till asks to join with the branch code and waits for the owner to approve.
 class JoinTab extends ConsumerStatefulWidget {
   const JoinTab({super.key, required this.serverUrl});
 
@@ -24,7 +24,6 @@ class _JoinTabState extends ConsumerState<JoinTab> {
   final _code = TextEditingController();
   Timer? _ticker;
   String? _error;
-  bool _busy = false;
   PairRequest? _request;
   String _status = '';
 
@@ -37,15 +36,12 @@ class _JoinTabState extends ConsumerState<JoinTab> {
 
   Future<void> _ask() async {
     if (_code.text.trim().isEmpty) {
-      setState(() => _error = 'اكتب كود الفرع الأول.');
+      setState(() => _error = 'اكتب كود الفرع أولًا.');
       return;
     }
 
     final services = ref.read(servicesProvider);
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
+    setState(() => _error = null);
 
     try {
       final request = await ActivationRepository(services.api).createJoinRequest(
@@ -57,15 +53,13 @@ class _JoinTabState extends ConsumerState<JoinTab> {
       setState(() {
         _request = request;
         _status = 'بانتظار موافقة المالك';
-        _busy = false;
       });
       _poll(request);
     } catch (error) {
       if (!mounted) return;
-      setState(() {
-        _busy = false;
-        _error = 'مفيش فرع بالكود ده. راجع الكود مع المالك.';
-      });
+      setState(() => _error = error is ApiException && error.isOffline
+          ? 'تعذّر الاتصال بالسيرفر. تأكد من الإنترنت.'
+          : 'لا يوجد فرع بهذا الكود. راجع الكود مع المالك.');
     }
   }
 
@@ -88,7 +82,7 @@ class _JoinTabState extends ConsumerState<JoinTab> {
                 branchName: status.branchName,
               );
           if (mounted) {
-            setState(() => _status = 'تمت الموافقة. جاري تجهيز الجهاز.');
+            setState(() => _status = 'تمت الموافقة. جارٍ تجهيز الجهاز.');
           }
           return;
         }
@@ -98,7 +92,7 @@ class _JoinTabState extends ConsumerState<JoinTab> {
           setState(() {
             _request = null;
             _status = '';
-            _error = 'انتهت مهلة الطلب. اطلب الانضمام تاني.';
+            _error = 'انتهت مهلة الطلب. أرسل الطلب مرة أخرى.';
           });
         }
       } catch (_) {
@@ -107,61 +101,69 @@ class _JoinTabState extends ConsumerState<JoinTab> {
     });
   }
 
+  void _cancel() {
+    _ticker?.cancel();
+    setState(() {
+      _request = null;
+      _status = '';
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final waiting = _request != null;
 
-    return Center(
-      child: SizedBox(
-        width: 460,
+    if (_request != null) {
+      return SizedBox(
+        width: 420,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           children: [
-            Text(
-              'طلب انضمام',
-              style: T.h2.copyWith(color: p.t1),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'اكتب كود الفرع اللي المالك ادّاه لك، وهو هيوافق على الجهاز من التطبيق.',
-              style: T.body.copyWith(color: p.t2),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 24),
-            TextField(
-              controller: _code,
-              enabled: !waiting,
-              textAlign: TextAlign.center,
-              style: T.h3.copyWith(color: p.t1),
-              decoration: InputDecoration(
-                hintText: 'كود الفرع',
-                filled: true,
-                fillColor: p.card,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(R.tile),
-                ),
-              ),
-            ),
+            SizedBox.square(dimension: 36, child: CircularProgressIndicator(strokeWidth: 3, color: Palette.accent)),
             const SizedBox(height: 16),
-            if (_error != null) ...[
-              Text(_error!, style: T.body.copyWith(color: p.bad)),
-              const SizedBox(height: 12),
-            ],
-            if (waiting) ...[
-              const CircularProgressIndicator(),
-              const SizedBox(height: 12),
-              Text(_status, style: T.body.copyWith(color: p.t2)),
-            ] else
-              PrimaryButton(
-                label: 'اطلب الانضمام',
-                onTap: _busy ? null : _ask,
-                expand: true,
-              ),
+            Text(_status, style: T.h3.copyWith(color: p.t1), textAlign: TextAlign.center),
+            const SizedBox(height: 6),
+            Text('كود الفرع: ${_code.text.trim()}', style: T.small.copyWith(color: p.t3)),
+            const SizedBox(height: 20),
+            GhostButton(label: 'إلغاء الطلب', onTap: _cancel),
           ],
         ),
+      );
+    }
+
+    return SizedBox(
+      width: 460,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PosField(
+            label: 'كود الفرع',
+            controller: _code,
+            latin: true,
+            height: 64,
+            textAlign: TextAlign.center,
+            style: T.h2.copyWith(color: p.t1, letterSpacing: 4),
+          ),
+          const SizedBox(height: 18),
+          PrimaryButton(label: 'طلب الانضمام', icon: Icons.send_rounded, height: 58, expand: true, onTap: _ask),
+          if (_error != null) ...[
+            const SizedBox(height: 14),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: p.bad.withValues(alpha: 0.10),
+                borderRadius: BorderRadius.circular(R.chip),
+              ),
+              child: Text(_error!, style: T.small.copyWith(color: p.bad)),
+            ),
+          ],
+        ],
       ),
     );
   }
 }
+
+// SUMMARY
+// The join way of linking a till: sends a join request with the branch code, waits for the owner to
+// approve it (or lets the cashier cancel), and explains a wrong code, a lost connection or a lapsed request.

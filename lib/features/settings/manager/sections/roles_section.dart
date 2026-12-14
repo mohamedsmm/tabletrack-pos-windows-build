@@ -40,10 +40,7 @@ class RolesSection extends ConsumerWidget {
   }
 
   Future<void> _edit(BuildContext context, WidgetRef ref, [StaffRole? role]) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => _RoleDialog(initial: role?.name ?? ''),
-    );
+    final name = await askText(context, title: 'الدور', label: 'اسم الدور', initial: role?.name ?? '');
     if (name == null || name.trim().isEmpty) return;
     await _run(ref, (repo) => repo.save(id: role?.id, name: name.trim()));
   }
@@ -239,39 +236,5 @@ class RolesView extends StatelessWidget {
   }
 }
 
-class _RoleDialog extends StatefulWidget {
-  const _RoleDialog({required this.initial});
-
-  final String initial;
-
-  @override
-  State<_RoleDialog> createState() => _RoleDialogState();
-}
-
-class _RoleDialogState extends State<_RoleDialog> {
-  late final TextEditingController _name = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('الدور'),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [PosField(label: 'اسم الدور', controller: _name)],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-        TextButton(onPressed: () => Navigator.pop(context, _name.text), child: const Text('حفظ')),
-      ],
-    );
-  }
-}
+// SUMMARY
+// Staff roles settings: lists the branch roles with their permissions and adds, renames or removes a role.

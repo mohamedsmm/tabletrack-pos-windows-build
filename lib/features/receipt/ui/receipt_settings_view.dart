@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/ui/admin_dialogs.dart';
 import '../../../core/ui/widgets.dart';
 import '../../orders/domain/models.dart';
 import '../../restaurant/data/local_restaurant_profile.dart';
@@ -427,39 +428,31 @@ class _DetailsDialogState extends State<_DetailsDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('بيانات الفرع'),
-      content: SizedBox(
-        width: 380,
-        child: Column(mainAxisSize: MainAxisSize.min, children: [
-          _Text(controller: _name, label: 'اسم الفرع', onChanged: (_) => setState(() {})),
-          const SizedBox(height: 8),
-          _Text(controller: _address, label: 'عنوان الفرع', onChanged: (_) => setState(() {})),
-          const SizedBox(height: 8),
-          _Text(controller: _phone, label: 'هاتف المطعم', digits: true, onChanged: (_) {}),
-          const SizedBox(height: 8),
-          _Text(controller: _vat, label: 'الرقم الضريبي', latin: true, onChanged: (_) {}),
-          const SizedBox(height: 8),
-          _Text(controller: _cr, label: 'السجل التجاري', latin: true, onChanged: (_) {}),
-        ]),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('إلغاء')),
-        FilledButton(
-          onPressed: _complete
-              ? () => Navigator.of(context).pop((
-                    branch: (
-                      name: _name.text.trim(),
-                      address: _address.text.trim(),
-                      crNumber: _cr.text.trim(),
-                      vatNumber: _vat.text.trim(),
-                    ),
-                    phone: _phone.text.trim(),
-                  ))
-              : null,
-          child: const Text('حفظ'),
-        ),
-      ],
+    return AdminDialog(
+      title: 'بيانات الفرع',
+      actionLabel: 'حفظ',
+      onAction: _complete
+          ? () => Navigator.of(context).pop((
+                branch: (
+                  name: _name.text.trim(),
+                  address: _address.text.trim(),
+                  crNumber: _cr.text.trim(),
+                  vatNumber: _vat.text.trim(),
+                ),
+                phone: _phone.text.trim(),
+              ))
+          : null,
+      child: Column(mainAxisSize: MainAxisSize.min, children: [
+        _Text(controller: _name, label: 'اسم الفرع', onChanged: (_) => setState(() {})),
+        const SizedBox(height: 8),
+        _Text(controller: _address, label: 'عنوان الفرع', onChanged: (_) => setState(() {})),
+        const SizedBox(height: 8),
+        _Text(controller: _phone, label: 'هاتف المطعم', digits: true, onChanged: (_) {}),
+        const SizedBox(height: 8),
+        _Text(controller: _vat, label: 'الرقم الضريبي', latin: true, onChanged: (_) {}),
+        const SizedBox(height: 8),
+        _Text(controller: _cr, label: 'السجل التجاري', latin: true, onChanged: (_) {}),
+      ]),
     );
   }
 }
@@ -569,26 +562,12 @@ class _Text extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (lines > 1) {
-      final p = Palette.of(context);
-      return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(label, style: T.small.copyWith(color: p.t2)),
-        const SizedBox(height: 4),
-        TextField(
-          controller: controller,
-          minLines: lines,
-          maxLines: lines + 4,
-          onChanged: onChanged,
-          style: T.small.copyWith(color: p.t1),
-          decoration: InputDecoration(hintText: hint, isDense: true, border: const OutlineInputBorder()),
-        ),
-      ]);
-    }
     return PosField(
       label: label,
       controller: controller,
       hint: hint,
       height: 48,
+      lines: lines,
       latin: latin,
       keyboardType: digits ? TextInputType.number : null,
       inputFormatters: digits ? [FilteringTextInputFormatter.digitsOnly] : null,

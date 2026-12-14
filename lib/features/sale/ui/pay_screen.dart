@@ -78,6 +78,8 @@ class _PayScreenState extends State<PayScreen> {
       final next = '$_tendered$key';
       // Keep the entry a plain number: no leading zeros, at most two decimals.
       if (next.length > 9) return;
+      final dot = _tendered.indexOf('.');
+      if (dot >= 0 && (key == '.' || _tendered.length - dot > 2)) return;
       _tendered = next.startsWith('0') && next.length > 1 && !next.startsWith('0.')
           ? next.substring(1)
           : next;
@@ -527,3 +529,7 @@ class _CloseButton extends StatelessWidget {
     );
   }
 }
+
+// SUMMARY
+// The payment sheet: picks the payment method, takes the cash received on a keypad (whole pounds and
+// up to two decimals), suggests round amounts and shows the change before the order is paid.

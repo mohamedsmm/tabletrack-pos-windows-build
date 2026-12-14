@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/ui/admin_dialogs.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/arabic_date.dart';
 import '../../../core/db/kv_cache.dart';
@@ -31,6 +32,16 @@ class IncomingCallCard extends ConsumerWidget {
   final VoidCallback onOpenSale;
 
   Future<void> _startDelivery(BuildContext context, WidgetRef ref, IncomingCall call, Customer? found) async {
+    // Starting a delivery empties the cart, so an order in progress must not vanish silently.
+    if (ref.read(saleProvider).cart.isNotEmpty) {
+      final replace = await askConfirm(
+        context,
+        title: 'في السلة طلب لم يُرسل بعد',
+        message: 'بدء طلب التوصيل سيُفرغ السلة الحالية. أكمل الطلب الحالي أولًا إن كنت تحتاجه.',
+        confirmLabel: 'إفراغ السلة والبدء',
+      );
+      if (!replace || !context.mounted) return;
+    }
     final calls = ref.read(callsProvider.notifier);
     calls.dismiss(call);
     unawaited(calls.take(call));
@@ -84,7 +95,7 @@ class _CallTile extends ConsumerWidget {
         : customer == null
             ? 'رقم غير مسجّل'
             : customer.ordersCount > 0
-                ? '${customer.name} · ${customer.ordersCount} طلبات سابقة'
+                ? '${customer.name} · الطلبات السابقة: ${customer.ordersCount}'
                 : customer.name;
     final addresses = customer?.addresses ?? const <CustomerAddress>[];
     final address = addresses.where((a) => a.isDefault).firstOrNull ?? addresses.firstOrNull;

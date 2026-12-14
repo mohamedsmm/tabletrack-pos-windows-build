@@ -461,10 +461,20 @@ class _TaxDialogState extends State<_TaxDialog> {
     super.dispose();
   }
 
+  String? _error;
+
   void _submit() {
-    final percent = num.tryParse(_percent.text.trim().replaceAll(',', '.'));
-    if (_name.text.trim().isEmpty || percent == null || percent < 0 || percent > 100) return;
-    Navigator.of(context).pop((_name.text.trim(), percent));
+    final percent = num.tryParse(_percent.text.trim());
+    final error = _name.text.trim().isEmpty
+        ? 'اكتب اسم الضريبة.'
+        : (percent == null || percent < 0 || percent > 100)
+            ? 'النسبة رقم من 0 إلى 100.'
+            : null;
+    if (error != null) {
+      setState(() => _error = error);
+      return;
+    }
+    Navigator.of(context).pop((_name.text.trim(), percent!));
   }
 
   @override
@@ -483,8 +493,16 @@ class _TaxDialogState extends State<_TaxDialog> {
             keyboardType: const TextInputType.numberWithOptions(decimal: true),
             hint: '14',
           ),
+          if (_error != null) ...[
+            const SizedBox(height: 10),
+            Text(_error!, style: T.small.copyWith(color: Palette.of(context).bad)),
+          ],
         ],
       ),
     );
   }
 }
+
+// SUMMARY
+// Taxes settings: how tax is calculated, whether prices include it, and the list of taxes with their
+// rates, with a dialog that explains what is wrong before saving a tax.

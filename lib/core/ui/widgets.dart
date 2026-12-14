@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -84,7 +86,7 @@ class CardBox extends StatelessWidget {
 }
 
 /// The accent button: 64px tall, radius 20, near-black label.
-class PrimaryButton extends StatelessWidget {
+class PrimaryButton extends StatefulWidget {
   const PrimaryButton({
     super.key,
     required this.label,
@@ -101,7 +103,8 @@ class PrimaryButton extends StatelessWidget {
   });
 
   final String label;
-  final VoidCallback? onTap;
+  // An async action keeps the button busy, with a spinner, until it finishes.
+  final FutureOr<void> Function()? onTap;
   final IconData? icon;
   final IconData? iconTrailing;
   final double height;
@@ -113,12 +116,38 @@ class PrimaryButton extends StatelessWidget {
   final double fontSize;
 
   @override
+  State<PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<PrimaryButton> {
+  bool _busy = false;
+
+  Future<void> _run() async {
+    final result = widget.onTap!();
+    if (result is! Future) return;
+    setState(() => _busy = true);
+    try {
+      await result;
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final active = enabled && onTap != null;
-    final fill = color ?? Palette.accent;
+    final label = widget.label;
+    final icon = widget.icon;
+    final iconTrailing = widget.iconTrailing;
+    final height = widget.height;
+    final expand = widget.expand;
+    final foreground = widget.foreground;
+    final radius = widget.radius;
+    final fontSize = widget.fontSize;
+    final active = widget.enabled && widget.onTap != null;
+    final fill = widget.color ?? Palette.accent;
     final button = Tappable(
-      dimWhenDisabled: true,
-      onTap: active ? onTap : null,
+      dimWhenDisabled: !_busy,
+      onTap: active && !_busy ? _run : null,
       child: AnimatedContainer(
         duration: Motion.of(180),
         curve: Curves.easeOut,
@@ -137,7 +166,13 @@ class PrimaryButton extends StatelessWidget {
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            if (icon != null) ...[
+            if (_busy) ...[
+              SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2.2, color: foreground ?? Palette.onAccent),
+              ),
+              const SizedBox(width: 10),
+            ] else if (icon != null) ...[
               Icon(
                 icon,
                 size: 20,
@@ -752,7 +787,7 @@ class SearchBox extends StatelessWidget {
   }
 }
 
-class PosField extends StatelessWidget {
+class PosField extends StatefulWidget {
   const PosField({
     super.key,
     required this.label,
@@ -771,6 +806,7 @@ class PosField extends StatelessWidget {
     this.latin = false,
     this.inputFormatters,
     this.autofocus = false,
+    this.lines = 1,
   });
 
   final String label;
@@ -796,6 +832,7 @@ class PosField extends StatelessWidget {
   final bool latin;
   final List<TextInputFormatter>? inputFormatters;
   final bool autofocus;
+  final int lines;
 
   static bool _latinKeyboard(TextInputType? type) {
     if (type == null) return false;
@@ -807,47 +844,98 @@ class PosField extends StatelessWidget {
   }
 
   @override
+  State<PosField> createState() => _PosFieldState();
+}
+
+class _PosFieldState extends State<PosField> {
+  FocusNode? _ownFocus;
+
+  FocusNode get _focus => widget.focusNode ?? (_ownFocus ??= FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    _focus.addListener(_refocus);
+  }
+
+  @override
+  void didUpdateWidget(covariant PosField oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.focusNode == widget.focusNode) return;
+    (oldWidget.focusNode ?? _ownFocus)?.removeListener(_refocus);
+    _focus.addListener(_refocus);
+  }
+
+  @override
+  void dispose() {
+    _focus.removeListener(_refocus);
+    _ownFocus?.dispose();
+    super.dispose();
+  }
+
+  void _refocus() => setState(() {});
+
+  // Number fields used to take letters, which then failed to parse on save.
+  static List<TextInputFormatter>? _numberOnly(TextInputType? type) {
+    if (type == null || type.index != TextInputType.number.index) return null;
+    return [DigitsOnly(decimal: type.decimal ?? false)];
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    final ltrInput = latin || _latinKeyboard(keyboardType);
+    final label = widget.label;
+    final controller = widget.controller;
+    final hint = widget.hint;
+    final enabled = widget.enabled;
+    final suffix = widget.suffix;
+    final ltrInput = widget.latin || PosField._latinKeyboard(widget.keyboardType);
+    final focused = _focus.hasFocus;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(label, style: T.small.copyWith(color: p.t4)),
+        Text(label, style: T.small.copyWith(color: focused ? Palette.accent : p.t4)),
         const SizedBox(height: 8),
-        Container(
-          height: height,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+        AnimatedContainer(
+          duration: Motion.of(160),
+          curve: Curves.easeOut,
+          height: widget.lines > 1 ? null : widget.height,
+          padding: EdgeInsets.symmetric(horizontal: 16, vertical: widget.lines > 1 ? 12 : 0),
           decoration: BoxDecoration(
-            color: enabled ? p.w04 : p.w03,
+            color: !enabled ? p.w03 : (focused ? p.card : p.w04),
             borderRadius: BorderRadius.circular(R.field),
-            border: Border.all(color: p.w06),
+            border: Border.all(color: focused ? Palette.accent : p.w06, width: focused ? 1.6 : 1),
+            boxShadow: [
+              if (focused) BoxShadow(color: Palette.accent.withValues(alpha: 0.14), blurRadius: 0, spreadRadius: 3),
+            ],
           ),
           child: Row(
             children: [
               Expanded(
                 child: TextField(
                   controller: controller,
-                  autofocus: autofocus,
-                  focusNode: focusNode,
+                  autofocus: widget.autofocus,
+                  focusNode: _focus,
                   textDirection: ltrInput ? TextDirection.ltr : null,
                   enabled: enabled,
-                  obscureText: obscure,
-                  keyboardType: keyboardType,
-                  inputFormatters: inputFormatters,
-                  onChanged: onChanged,
-                  textAlign: textAlign ?? TextAlign.right,
+                  obscureText: widget.obscure,
+                  keyboardType: widget.keyboardType,
+                  inputFormatters: widget.inputFormatters ?? _numberOnly(widget.keyboardType),
+                  minLines: widget.lines,
+                  maxLines: widget.lines > 1 ? widget.lines + 4 : 1,
+                  onChanged: widget.onChanged,
+                  textAlign: widget.textAlign ?? (ltrInput ? TextAlign.left : TextAlign.right),
                   cursorColor: Palette.accent,
-                  style: style ?? T.body.copyWith(color: p.t1),
+                  style: widget.style ?? T.body.copyWith(color: p.t1),
                   decoration: InputDecoration(
                     isDense: true,
                     border: InputBorder.none,
                     hintText: hint,
-                    hintStyle: hintStyle ?? T.body.copyWith(color: p.t4),
+                    hintStyle: widget.hintStyle ?? T.body.copyWith(color: p.t4),
                   ),
                 ),
               ),
-              if (suffix != null) suffix!,
+              if (suffix != null) suffix,
             ],
           ),
         ),
@@ -1354,17 +1442,39 @@ class ConnectionDot extends StatelessWidget {
 
 /// Copy-to-clipboard-free plain text field behaviour for numbers: only digits.
 class DigitsOnly extends TextInputFormatter {
-  const DigitsOnly();
+  const DigitsOnly({this.decimal = false});
+
+  final bool decimal;
+
+  static const _eastern = '٠١٢٣٤٥٦٧٨٩';
 
   @override
   TextEditingValue formatEditUpdate(
     TextEditingValue oldValue,
     TextEditingValue newValue,
   ) {
-    final filtered = newValue.text.replaceAll(RegExp(r'[^0-9]'), '');
+    final out = StringBuffer();
+    for (final char in newValue.text.split('')) {
+      final eastern = _eastern.indexOf(char);
+      if (eastern >= 0) {
+        out.write(eastern);
+      } else if ('0123456789'.contains(char)) {
+        out.write(char);
+      } else if (decimal && (char == '.' || char == ',' || char == '٫')) {
+        out.write('.');
+      }
+    }
+    final filtered = out.toString();
+    if (decimal && '.'.allMatches(filtered).length > 1) return oldValue;
+    if (filtered == newValue.text) return newValue;
     return TextEditingValue(
       text: filtered,
       selection: TextSelection.collapsed(offset: filtered.length),
     );
   }
 }
+
+// SUMMARY
+// Shared building blocks for every screen: buttons that react to presses and wait on their
+// action, input fields that highlight while typing and keep number fields to digits, panels,
+// cards, pills, the keypad and the small animations used across the till.

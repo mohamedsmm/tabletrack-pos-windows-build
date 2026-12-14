@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../app/providers.dart';
 import '../../../../core/config/app_config.dart';
-import '../../../../core/db/database.dart';
 import '../../../../core/db/kv_cache.dart';
 import '../../../../core/theme/tokens.dart';
+import '../../../../core/ui/admin_dialogs.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../../license/controllers/packages_controller.dart';
 import '../../../restaurant/data/branch_switcher.dart';
@@ -35,10 +35,7 @@ class RestaurantSection extends ConsumerWidget {
   const RestaurantSection({super.key});
 
   Future<void> _rename(BuildContext context, WidgetRef ref, String current) async {
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => _NameDialog(initial: current),
-    );
+    final name = await askText(context, title: 'اسم المطعم', label: 'الاسم كما يظهر على الفاتورة', initial: current);
     if (name == null || name.trim().isEmpty) return;
     final services = ref.read(servicesProvider);
     final notice = ref.read(noticeProvider.notifier);
@@ -521,42 +518,5 @@ class _BranchDialog extends StatelessWidget {
   }
 }
 
-class _NameDialog extends StatefulWidget {
-  const _NameDialog({required this.initial});
-
-  final String initial;
-
-  @override
-  State<_NameDialog> createState() => _NameDialogState();
-}
-
-class _NameDialogState extends State<_NameDialog> {
-  late final TextEditingController _name = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('اسم المطعم'),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [PosField(label: 'الاسم كما يظهر على الفاتورة', controller: _name)],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-        TextButton(
-          onPressed: () => Navigator.pop(context, _name.text),
-          child: const Text('حفظ'),
-        ),
-      ],
-    );
-  }
-}
+// SUMMARY
+// Smaller settings pages: the restaurant profile with its name and branch switch, backups and data exports.

@@ -363,7 +363,6 @@ class _PreviewApp extends StatelessWidget {
               serverUrl: 'https://pos.icodet.net',
               code: '482913',
             ),
-            onServerChanged: (_) {},
             onCodeChanged: (_) {},
             onActivate: () async => true,
           ),

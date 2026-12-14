@@ -56,10 +56,7 @@ class AreasSection extends ConsumerWidget {
 
   Future<void> _editArea(BuildContext context, WidgetRef ref, [Area? area]) async {
     if (!_allowed(ref, area == null ? 'Create Area' : 'Update Area')) return;
-    final name = await showDialog<String>(
-      context: context,
-      builder: (context) => _AreaDialog(initial: area?.name ?? ''),
-    );
+    final name = await askText(context, title: 'الصالة', label: 'اسم الصالة', initial: area?.name ?? '');
     if (name == null || name.trim().isEmpty) return;
     await _run(ref, (repo) => repo.saveArea(id: area?.id, name: name.trim()));
   }
@@ -359,43 +356,6 @@ class AreasView extends StatelessWidget {
   }
 }
 
-class _AreaDialog extends StatefulWidget {
-  const _AreaDialog({required this.initial});
-
-  final String initial;
-
-  @override
-  State<_AreaDialog> createState() => _AreaDialogState();
-}
-
-class _AreaDialogState extends State<_AreaDialog> {
-  late final TextEditingController _name = TextEditingController(text: widget.initial);
-
-  @override
-  void dispose() {
-    _name.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('الصالة'),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [PosField(label: 'اسم الصالة', controller: _name)],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-        TextButton(onPressed: () => Navigator.pop(context, _name.text), child: const Text('حفظ')),
-      ],
-    );
-  }
-}
-
 class _TableDialog extends StatefulWidget {
   const _TableDialog({required this.areas, this.table});
 
@@ -419,46 +379,47 @@ class _TableDialogState extends State<_TableDialog> {
     super.dispose();
   }
 
+  void _save() {
+    if (_code.text.trim().isEmpty) return;
+    Navigator.pop(context, (_code.text.trim(), _areaId, int.tryParse(_seats.text.trim()) ?? 0));
+  }
+
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('الطاولة'),
-      content: SizedBox(
-        width: 380,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PosField(label: 'كود الطاولة (مثل T2)', controller: _code),
-            const SizedBox(height: 10),
-            PosField(
-              label: 'عدد الكراسي',
-              controller: _seats,
-              keyboardType: TextInputType.number,
-            ),
-            const SizedBox(height: 10),
-            DropdownButtonFormField<int?>(
-              initialValue: _areaId,
-              decoration: const InputDecoration(labelText: 'الصالة'),
-              items: [
-                const DropdownMenuItem<int?>(value: null, child: Text('بلا صالة')),
-                for (final area in widget.areas)
-                  DropdownMenuItem<int?>(value: area.id, child: Text(area.name)),
-              ],
-              onChanged: (value) => setState(() => _areaId = value),
-            ),
-          ],
-        ),
-      ),
-      actions: [
-        TextButton(onPressed: () => Navigator.pop(context), child: const Text('إلغاء')),
-        TextButton(
-          onPressed: () => Navigator.pop(
-            context,
-            (_code.text, _areaId, int.tryParse(_seats.text.trim()) ?? 0),
+    final p = Palette.of(context);
+    return AdminDialog(
+      title: widget.table == null ? 'طاولة جديدة' : 'تعديل الطاولة',
+      actionLabel: 'حفظ',
+      onAction: _save,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          PosField(label: 'كود الطاولة (مثل T2)', controller: _code, latin: true, height: 48),
+          const SizedBox(height: 10),
+          PosField(label: 'عدد الكراسي', controller: _seats, keyboardType: TextInputType.number, height: 48),
+          const SizedBox(height: 14),
+          Text('الصالة', style: T.small.copyWith(color: p.t4)),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final (id, name) in [(null, 'بلا صالة'), for (final area in widget.areas) (area.id, area.name)])
+                SoftButton(
+                  label: name,
+                  height: 38,
+                  active: _areaId == id,
+                  onTap: () => setState(() => _areaId = id),
+                ),
+            ],
           ),
-          child: const Text('حفظ'),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }
+
+// SUMMARY
+// Halls and tables settings: lists each hall with its tables, and adds, renames or removes halls and
+// tables (code, seats and hall) for managers allowed to.

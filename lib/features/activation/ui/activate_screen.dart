@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../core/theme/tokens.dart';
-import '../../../core/ui/widgets.dart';
-import '../controllers/activation_controller.dart';
 import 'activation_tabs.dart';
 
-class ActivateScreen extends ConsumerWidget {
+class ActivateScreen extends StatelessWidget {
   const ActivateScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    return const ActivationTabs();
-  }
+  Widget build(BuildContext context) => const ActivationTabs();
 }
+
+// SUMMARY
+// Entry point for linking this till to a branch; it opens the activation screen.

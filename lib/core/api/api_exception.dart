@@ -39,26 +39,49 @@ class ApiException implements Exception {
   /// plain Arabic line with the server's own words under it, so an English
   /// sentence is never the only thing on screen.
   String? _knownArabic() {
+    // The server already words some refusals in Arabic for the cashier.
+    if (RegExp(r'[\u0600-\u06FF]').hasMatch(message)) return message;
     final text = message.toLowerCase();
+    if (text.contains('link code is wrong')) {
+      return 'كود الربط غير صحيح أو انتهت صلاحيته. أصدر كودًا جديدًا من لوحة تويستا.';
+    }
+    if (text.contains('may not receive orders')) {
+      return 'تويستا لا تسمح لهذا السيرفر باستقبال الطلبات. راجع عنوان السيرفر في إعدادات تويستا.';
+    }
+    if (text.contains('could not save the link')) {
+      return 'قبلت تويستا الكود لكن سيرفر الكاشير لم يحفظ الربط ($message). أصدر كودًا جديدًا بعد إصلاح السيرفر.';
+    }
+    if (text.contains('could not reach twista')) {
+      return 'تعذّر الوصول إلى سيرفر تويستا. تحقق من عنوانه في إعدادات سيرفر الكاشير.';
+    }
     if (text.contains('needs a table')) {
-      return 'أوردر الصالة محتاج طاولة. اختر طاولة الأول.';
+      return 'طلب الصالة يحتاج إلى طاولة. اختر طاولة أولًا.';
+    }
+    if (text.contains('view reports')) {
+      return 'لا تملك صلاحية عرض التقارير.';
     }
     if (text.contains('order type')) {
-      return 'اختر نوع الأوردر الأول (صالة / توصيل / استلام).';
+      return 'اختر نوع الطلب أولًا (صالة / توصيل / استلام).';
     }
     if (text.contains('locked')) {
-      return 'الطاولة مشغولة. اختر طاولة تانية أو حرّرها الأول.';
+      return 'الطاولة مشغولة. اختر طاولة أخرى أو حرّرها أولًا.';
     }
     if (text.contains('already paid') || text.contains('fully paid')) {
-      return 'الأوردر مدفوع بالكامل.';
+      return 'الطلب مدفوع بالكامل.';
+    }
+    if (text.contains('register already has an active session')) {
+      return 'هذا الدرج عليه وردية مفتوحة لكاشير آخر. تُغلق تلك الوردية أولًا، أو يُختار درج آخر لهذا الجهاز.';
+    }
+    if (text.contains('already have an active session')) {
+      return 'لديك وردية مفتوحة بالفعل. أغلقها من الجهاز الذي فُتحت عليه أولًا.';
     }
     if (text.contains('cash register') ||
         text.contains('session') ||
         text.contains('shift')) {
-      return 'مفيش وردية مفتوحة. افتح وردية الأول.';
+      return 'لا توجد وردية مفتوحة. افتح وردية أولًا.';
     }
     if (text.contains('amount') || text.contains('insufficient')) {
-      return 'المبلغ مش مظبوط. راجع المبلغ المدفوع.';
+      return 'المبلغ غير صحيح. راجع المبلغ المدفوع.';
     }
     return null;
   }
@@ -79,11 +102,20 @@ class ApiException implements Exception {
     ApiFailure.tableLocked => _withServerText('الطاولة مشغولة.'),
     ApiFailure.conflict => _withServerText('السيرفر رفض العملية.'),
     ApiFailure.validation => _withServerText('السيرفر رفض العملية.'),
-    ApiFailure.forbidden => _withServerText('مش مسموح بالعملية دي.'),
-    ApiFailure.server => 'خطأ في السيرفر. حاول تاني.',
+    ApiFailure.forbidden => _withServerText('لا تملك صلاحية هذه العملية.'),
+    ApiFailure.server => _withServerText('خطأ في السيرفر. حاول مرة أخرى.'),
     ApiFailure.unknown => _withServerText('حصل خطأ غير متوقع.'),
   };
 
   @override
   String toString() => 'ApiException($failure, $statusCode, $code): $message';
+}
+
+
+/// What the cashier reads when something fails. An [ApiException] already
+/// knows how to say itself in Arabic; anything else gets a plain line. A Dart
+/// class name must never reach the screen.
+String cashierMessage(Object? error) {
+  if (error is ApiException) return error.displayMessage;
+  return 'حصل خطأ غير متوقع.';
 }

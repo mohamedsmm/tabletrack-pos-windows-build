@@ -5,6 +5,7 @@ import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../domain/models.dart';
+import 'drawer_choice.dart';
 
 class ShiftView extends StatefulWidget {
   const ShiftView({
@@ -140,8 +141,6 @@ class _ShiftViewState extends State<ShiftView> {
                 ],
               ),
               const Spacer(),
-              SoftButton(label: 'حركة نقدية', height: 34, onTap: () {}),
-              const SizedBox(width: 6),
               SoftButton(
                 label: 'تحديث',
                 icon: Icons.refresh,
@@ -168,7 +167,7 @@ class _ShiftViewState extends State<ShiftView> {
                     style: T.label.copyWith(color: p.t1, fontSize: 12),
                   ),
                   const Spacer(),
-                  GestureDetector(
+                  Tappable(
                     onTap: widget.onShowOrders,
                     child: Row(
                       children: [
@@ -267,6 +266,7 @@ class _ShiftViewState extends State<ShiftView> {
             style: T.small.copyWith(color: p.t4),
           ),
           const SizedBox(height: 18),
+          const DrawerChoice(),
           SizedBox(
             width: 320,
             child: PosField(
@@ -290,7 +290,7 @@ class _ShiftViewState extends State<ShiftView> {
                 height: 46,
                 fontSize: 14,
                 color: Palette.accent,
-                foreground: const Color(0xFF0A0A0B),
+                foreground: Palette.onAccent,
                 onTap: _opening
                     ? null
                     : () async {
@@ -726,7 +726,7 @@ class _ShiftViewState extends State<ShiftView> {
                         ? 'اختر سبب الفرق'
                         : 'إغلاق الوردية وطباعة التقرير'),
               style: T.label.copyWith(
-                color: canClose ? const Color(0xFF0A0A0B) : p.t4,
+                color: canClose ? Palette.onAccent : p.t4,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -760,7 +760,7 @@ class _ShiftViewState extends State<ShiftView> {
   }
 
   Widget _chip(Palette p, String label, bool active, VoidCallback onTap) {
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 8),
@@ -856,7 +856,7 @@ class _ShiftViewState extends State<ShiftView> {
   }
 
   Widget _step(Palette p, IconData icon, VoidCallback onTap) {
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         width: 26,
@@ -915,7 +915,7 @@ class _ShiftViewState extends State<ShiftView> {
             child: Text(
               'إغلاق الوردية',
               style: T.small.copyWith(
-                color: const Color(0xFF0A0A0B),
+                color: Palette.onAccent,
                 fontWeight: FontWeight.w700,
               ),
             ),

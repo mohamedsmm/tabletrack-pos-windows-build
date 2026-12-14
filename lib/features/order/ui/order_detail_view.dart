@@ -21,6 +21,7 @@ class OrderDetailView extends StatelessWidget {
     this.onMoneyAction,
     this.onPay,
     this.onSendKot,
+    this.onCancel,
     this.busy = false,
     this.note,
     this.noteIsError = false,
@@ -32,6 +33,9 @@ class OrderDetailView extends StatelessWidget {
   final void Function(String action)? onMoneyAction;
   final VoidCallback? onPay;
   final VoidCallback? onSendKot;
+
+  /// Shown only while the server still allows it (`money_allowed_next`).
+  final VoidCallback? onCancel;
   final bool busy;
   final String? note;
   final bool noteIsError;
@@ -143,12 +147,13 @@ class OrderDetailView extends StatelessWidget {
         if (_moneyLabels.containsKey(action)) action,
     ];
     final serviceActions = [
-      for (final action in order.serviceAllowedNext)
-        if (_serviceLabels.containsKey(action)) action,
+      if (onServiceAction != null)
+        for (final action in order.serviceAllowedNext)
+          if (_serviceLabels.containsKey(action)) action,
     ];
-    final canCancel =
-        order.serviceAllowedNext.contains('cancelled') ||
-        order.serviceAllowedNext.contains('canceled');
+    final canCancel = onServiceAction != null &&
+        (order.serviceAllowedNext.contains('cancelled') ||
+            order.serviceAllowedNext.contains('canceled'));
     final primary = serviceActions.isEmpty ? null : serviceActions.first;
     final rest = serviceActions.skip(1).toList();
     final moneyStatusColor = switch (order.moneyStatus) {
@@ -222,7 +227,7 @@ class OrderDetailView extends StatelessWidget {
               height: 50,
               fontSize: 14,
               color: Palette.accent,
-              foreground: const Color(0xFF0A0A0B),
+              foreground: Palette.onAccent,
               onTap: busy ? null : () => onServiceAction?.call(primary),
             ),
           if (rest.isNotEmpty) ...[
@@ -462,7 +467,7 @@ class OrderDetailView extends StatelessWidget {
               ],
             ),
           ],
-          if (moneyActions.isNotEmpty || onPay != null) ...[
+          if (onPay != null) ...[
             const SizedBox(height: 8),
             // One accent action per screen: the service step above owns it, so
             // money is a quiet button unless nothing else is actionable.
@@ -489,6 +494,16 @@ class OrderDetailView extends StatelessWidget {
                     },
             ),
           ],
+          if (onCancel != null && order.canMoney('canceled')) ...[
+            const SizedBox(height: 6),
+            SoftButton(
+              expand: true,
+              label: 'إلغاء الطلب',
+              height: 42,
+              fontSize: 12.5,
+              onTap: busy ? null : onCancel,
+            ),
+          ],
           if (note != null) ...[
             const SizedBox(height: 8),
             Text(
@@ -508,7 +523,7 @@ class OrderDetailView extends StatelessWidget {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'محفوظ على الجهاز، هيترفع أول ما النت يرجع.',
+                    'محفوظ على الجهاز، وسيُرفع عند عودة الاتصال.',
                     style: T.tiny.copyWith(color: p.t4, fontSize: 10.5),
                   ),
                 ),

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../../core/arabic_date.dart';
 import '../../../core/money.dart';
@@ -7,6 +10,7 @@ import '../../../core/ui/widgets.dart';
 import '../../catalog/domain/models.dart';
 import '../../floor/domain/models.dart';
 import '../../orders/domain/models.dart';
+import '../../staff/domain/models.dart';
 import '../domain/sale_state.dart';
 import '../domain/cart.dart';
 
@@ -19,7 +23,9 @@ class MainView extends StatelessWidget {
     required this.onAddItem,
     required this.onIncrement,
     required this.onDecrement,
-    required this.onRemove,
+    required this.onClear,
+    required this.onChangeOrderLine,
+    required this.onBill,
     required this.onOrderType,
     required this.onPax,
     required this.onDiscount,
@@ -27,9 +33,13 @@ class MainView extends StatelessWidget {
     required this.onHold,
     required this.onPay,
     required this.onPickTable,
+    required this.onPickDelivery,
+    required this.onPickCustomer,
+    required this.onPickWaiter,
+    required this.onEditNote,
     required this.onRefresh,
     this.online = true,
-    this.cashierName = 'أحمد',
+    this.cashierName = '',
     this.now,
   });
 
@@ -39,7 +49,9 @@ class MainView extends StatelessWidget {
   final ValueChanged<MenuItem> onAddItem;
   final ValueChanged<String> onIncrement;
   final ValueChanged<String> onDecrement;
-  final ValueChanged<String> onRemove;
+  final VoidCallback onClear;
+  final void Function(OrderLine line, int quantity) onChangeOrderLine;
+  final VoidCallback onBill;
   final ValueChanged<OrderType> onOrderType;
   final ValueChanged<int> onPax;
   final VoidCallback onDiscount;
@@ -47,6 +59,10 @@ class MainView extends StatelessWidget {
   final VoidCallback onHold;
   final VoidCallback onPay;
   final VoidCallback onPickTable;
+  final VoidCallback onPickDelivery;
+  final VoidCallback onPickCustomer;
+  final VoidCallback onPickWaiter;
+  final VoidCallback onEditNote;
   final VoidCallback onRefresh;
   final bool online;
   final String cashierName;
@@ -56,12 +72,26 @@ class MainView extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final date = now ?? DateTime.now();
-    return Row(
-      children: [
-        SizedBox(width: 360, child: _cartPanel(context, p)),
-        const SizedBox(width: 12),
-        Expanded(child: _itemsPanel(context, p, date)),
-      ],
+    final canPay = state.cart.isNotEmpty && !state.submitting;
+    return CallbackShortcuts(
+      bindings: {
+        const SingleActivator(LogicalKeyboardKey.f9): () {
+          if (canPay) onPay();
+        },
+        const SingleActivator(LogicalKeyboardKey.f8): () {
+          if (canPay) onSendToKitchen();
+        },
+      },
+      child: Focus(
+        autofocus: true,
+        child: Row(
+          children: [
+            SizedBox(width: 360, child: _cartPanel(context, p)),
+            const SizedBox(width: 12),
+            Expanded(child: _itemsPanel(context, p, date)),
+          ],
+        ),
+      ),
     );
   }
 
@@ -81,55 +111,26 @@ class MainView extends StatelessWidget {
                     Text('الطلب الحالي', style: T.h2.copyWith(color: p.t1)),
                     const SizedBox(height: 2),
                     Text(
-                      '${state.orderType?.name ?? 'صالة'}${state.table != null ? ' · ${state.table!.code}' : ''}${state.lastOrder != null ? ' · #${state.lastOrder!.orderNumber} طلب' : ''}',
+                      '${state.orderType?.arabicName ?? 'صالة'}${state.table != null ? ' · ${state.table!.code}' : ''}${state.appendTo != null ? ' · إضافة على الطلب #${state.appendTo!.orderNumber}' : state.lastOrder != null ? ' · #${state.lastOrder!.orderNumber} طلب' : ''}',
                       style: T.small.copyWith(color: p.t4),
                     ),
                   ],
                 ),
               ),
-              if (state.cart.isNotEmpty)
-                IconButton(
-                  onPressed: onHold,
-                  icon: Icon(Icons.delete_outline, size: 18, color: p.t4),
-                  style: IconButton.styleFrom(
-                    backgroundColor: p.card,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    minimumSize: const Size(34, 34),
-                    padding: EdgeInsets.zero,
-                  ),
-                ),
+              if (state.cart.isNotEmpty) _ClearCartButton(onClear: onClear),
             ],
           ),
           const SizedBox(height: 14),
-          Row(
-            children: [
-              for (final type in state.orderTypes.isEmpty
-                  ? const [
-                      OrderType(id: 0, slug: 'dine_in', name: 'صالة'),
-                      OrderType(id: 0, slug: 'take_away', name: 'تيك أواي'),
-                      OrderType(id: 0, slug: 'delivery', name: 'توصيل'),
-                    ]
-                  : state.orderTypes)
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 6),
-                    child: SoftButton(
-                      label: type.name,
-                      icon: type.isDelivery
-                          ? Icons.delivery_dining
-                          : type.isDineIn
-                              ? Icons.restaurant
-                              : Icons.shopping_bag_outlined,
-                      height: 44,
-                      active: state.orderType?.id == type.id ||
-                          state.orderType?.slug == type.slug,
-                      onTap: () => onOrderType(type),
-                    ),
-                  ),
-                ),
-            ],
+          _OrderTypeTabs(
+            types: state.orderTypes.isEmpty
+                ? const [
+                    OrderType(id: 0, slug: 'dine_in', name: 'صالة'),
+                    OrderType(id: 0, slug: 'pickup', name: 'تيك أواي'),
+                    OrderType(id: 0, slug: 'delivery', name: 'توصيل'),
+                  ]
+                : ([...state.orderTypes]..sort((a, b) => a.sortRank.compareTo(b.sortRank))),
+            selected: state.orderType,
+            onPick: onOrderType,
           ),
           const SizedBox(height: 12),
           // A delivery or pickup order has no table to sit at, so the table and
@@ -140,8 +141,26 @@ class MainView extends StatelessWidget {
                 Expanded(
                   child: _InfoTile(
                     label: 'الطاولة',
-                    value: state.table?.code ?? '—',
+                    value: state.table == null ? '—' : '${state.table!.code} · ${state.table!.areaName ?? 'الرئيسية'}',
                     onTap: onPickTable,
+                  ),
+                ),
+                const SizedBox(width: 8),
+              ],
+              Expanded(
+                child: _InfoTile(
+                  label: 'العميل',
+                  value: state.customer?.name ?? '—',
+                  onTap: state.isDelivery ? onPickDelivery : onPickCustomer,
+                ),
+              ),
+              const SizedBox(width: 8),
+              if (state.isDelivery) ...[
+                Expanded(
+                  child: _InfoTile(
+                    label: 'عامل التوصيل',
+                    value: state.driver?.name ?? '—',
+                    onTap: onPickDelivery,
                   ),
                 ),
                 const SizedBox(width: 8),
@@ -157,27 +176,48 @@ class MainView extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: _InfoTile(
-                    label: 'المنطقة',
-                    value: state.table?.areaName ?? 'الرئيسية',
+                    label: 'الويتر',
+                    value: state.waiter?.name ?? '—',
+                    onTap: onPickWaiter,
                   ),
                 ),
               ],
             ],
           ),
+          const SizedBox(height: 8),
+          Tappable(
+            onTap: onEditNote,
+            child: Row(
+              children: [
+                Icon(Icons.sticky_note_2_outlined, size: 16, color: state.orderNote.isEmpty ? p.t4 : Palette.accent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    state.orderNote.isEmpty ? 'إضافة ملاحظة على الطلب' : state.orderNote,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: T.small.copyWith(color: state.orderNote.isEmpty ? p.t4 : p.t1),
+                  ),
+                ),
+              ],
+            ),
+          ),
           const SizedBox(height: 12),
+          if (state.appendTo case final open? when open.items.isNotEmpty) ...[
+            _OpenOrderLines(order: open, busy: state.submitting, onChange: onChangeOrderLine),
+            const SizedBox(height: 10),
+          ],
           Expanded(
             child: state.cart.isEmpty
-                ? const EmptyState(message: 'السلة فاضية. اختر صنفًا من القائمة.')
-                : ListView.separated(
-                    padding: EdgeInsets.zero,
-                    itemCount: state.cart.length,
-                    separatorBuilder: (context, index) => const SizedBox(height: 8),
-                    itemBuilder: (context, index) => _CartRow(
-                      line: state.cart[index],
-                      onIncrement: () => onIncrement(state.cart[index].lineId),
-                      onDecrement: () => onDecrement(state.cart[index].lineId),
-                      onRemove: () => onRemove(state.cart[index].lineId),
-                    ),
+                ? EmptyState(
+                    message: state.appendTo == null
+                        ? 'السلة فارغة. اختر صنفًا من القائمة.'
+                        : 'أضف أصنافًا جديدة للطلب من القائمة.',
+                  )
+                : _CartList(
+                    cart: state.cart,
+                    onIncrement: onIncrement,
+                    onDecrement: onDecrement,
                   ),
           ),
           const SizedBox(height: 10),
@@ -192,18 +232,14 @@ class MainView extends StatelessWidget {
                     value: -totals.discount,
                     color: p.bad,
                   ),
-                // A zero-rate line reads as a missing setting, so it is not
-                // shown at all when the branch charges nothing.
-                if (totals.servicePercent > 0)
+                // A zero line reads as a missing setting, so it is not shown when the branch charges nothing.
+                if (!totals.service.isZero) _TotalRow(label: 'رسوم الخدمة', value: totals.service),
+                if (!totals.tax.isZero)
                   _TotalRow(
-                    label: 'خدمة ${totals.servicePercent}%',
-                    value: totals.service,
-                  ),
-                if (totals.taxPercent > 0)
-                  _TotalRow(
-                    label: 'ضريبة القيمة المضافة ${totals.taxPercent}%',
+                    label: totals.taxIncluded ? 'منها ضريبة القيمة المضافة' : 'ضريبة القيمة المضافة',
                     value: totals.tax,
                   ),
+                if (!totals.deliveryFee.isZero) _TotalRow(label: 'رسوم التوصيل', value: totals.deliveryFee),
                 const Padding(
                   padding: EdgeInsets.symmetric(vertical: 8),
                   child: Divider(height: 1),
@@ -212,10 +248,21 @@ class MainView extends StatelessWidget {
                   children: [
                     Text('الإجمالي', style: T.label.copyWith(color: p.t1)),
                     const Spacer(),
-                    MoneyText(
-                      totals.total,
-                      style: T.moneyBig.copyWith(fontSize: 26),
-                      symbol: true,
+                    AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 200),
+                      transitionBuilder: (child, animation) => FadeTransition(
+                        opacity: animation,
+                        child: ScaleTransition(
+                          scale: Tween(begin: 0.92, end: 1.0).animate(animation),
+                          child: child,
+                        ),
+                      ),
+                      child: MoneyText(
+                        totals.total,
+                        key: ValueKey(totals.total.minor),
+                        style: T.moneyBig.copyWith(fontSize: 26),
+                        symbol: true,
+                      ),
                     ),
                   ],
                 ),
@@ -226,20 +273,27 @@ class MainView extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: SoftButton(
-                  label: 'تعليق',
-                  icon: Icons.pause_circle_outline,
-                  height: 46,
-                  onTap: onHold,
-                ),
+                child: state.appendTo == null
+                    ? SoftButton(
+                        label: 'تعليق',
+                        icon: Icons.pause_circle_outline,
+                        height: 46,
+                        onTap: state.submitting || state.cart.isEmpty ? null : onHold,
+                      )
+                    : SoftButton(
+                        label: 'الحساب',
+                        icon: Icons.receipt_long_outlined,
+                        height: 46,
+                        onTap: state.submitting ? null : onBill,
+                      ),
               ),
               const SizedBox(width: 6),
               Expanded(
                 child: SoftButton(
-                  label: 'إلى المطبخ',
-                  icon: Icons.print_outlined,
+                  label: state.submitting ? 'جارٍ الإرسال…' : 'إلى المطبخ',
+                  icon: Icons.soup_kitchen_outlined,
                   height: 46,
-                  onTap: onSendToKitchen,
+                  onTap: state.submitting || state.cart.isEmpty ? null : onSendToKitchen,
                 ),
               ),
               const SizedBox(width: 6),
@@ -254,18 +308,31 @@ class MainView extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 8),
-          PrimaryButton(
-            label: state.submitting ? 'جارٍ الحفظ…' : 'الدفع',
-            iconTrailing: Icons.arrow_forward,
-            height: 62,
-            expand: true,
-            enabled: state.cart.isNotEmpty && !state.submitting,
-            onTap: onPay,
+          Tooltip(
+            message: 'اختصار الدفع: F9 · إلى المطبخ: F8',
+            waitDuration: const Duration(milliseconds: 600),
+            child: PrimaryButton(
+              label: state.submitting
+                  ? 'جارٍ الحفظ…'
+                  : state.cart.isNotEmpty
+                      ? 'الدفع · ${totals.total.format()} ج.م'
+                      : state.appendTo != null
+                          ? 'الدفع · ${state.appendTo!.balance.format()} ج.م'
+                          : 'الدفع',
+              iconTrailing: Icons.arrow_forward,
+              height: 62,
+              expand: true,
+              enabled: (state.cart.isNotEmpty || state.appendTo != null) && !state.submitting,
+              onTap: onPay,
+            ),
           ),
         ],
       ),
     );
   }
+
+  /// Morning before noon, evening after it.
+  String _greeting(DateTime at) => at.hour < 12 ? 'صباح الخير' : 'مساء الخير';
 
   Widget _itemsPanel(BuildContext context, Palette p, DateTime date) {
     return Panel(
@@ -280,7 +347,7 @@ class MainView extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('صباح الخير $cashierName',
+                    Text(cashierName.isEmpty ? _greeting(date) : '${_greeting(date)} $cashierName',
                         style: T.h1.copyWith(color: p.t1)),
                     const SizedBox(height: 2),
                     Text(ArabicDate.longDate(date),
@@ -303,11 +370,6 @@ class MainView extends StatelessWidget {
                 dot: true,
                 height: 30,
               ),
-              if (online) ...[
-                const SizedBox(width: 8),
-                Text('آخر مزامنة منذ دقيقة',
-                    style: T.tiny.copyWith(color: p.t5, fontSize: 10.5)),
-              ],
             ],
           ),
           const SizedBox(height: 12),
@@ -335,13 +397,30 @@ class MainView extends StatelessWidget {
           const SizedBox(height: 12),
           Expanded(
             child: state.loading && state.items.isEmpty
-                ? const Center(child: CircularProgressIndicator())
+                ? const MenuSkeleton()
+                : state.items.isEmpty && state.error != null
+                    ? Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            EmptyState(message: state.error!),
+                            const SizedBox(height: 10),
+                            SoftButton(
+                              label: 'إعادة تحميل المنيو',
+                              icon: Icons.refresh,
+                              height: 40,
+                              onTap: onRefresh,
+                            ),
+                          ],
+                        ),
+                      )
                 : state.visibleItems.isEmpty
                     ? const EmptyState(message: 'لا توجد أصناف مطابقة.')
                     : GridView.builder(
                         padding: EdgeInsets.zero,
-                        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 4,
+                        // Cards keep their size; a wider window shows more of them.
+                        gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                          maxCrossAxisExtent: 200,
                           mainAxisSpacing: 10,
                           crossAxisSpacing: 10,
                           childAspectRatio: 0.92,
@@ -366,6 +445,16 @@ class MainView extends StatelessWidget {
   }
 }
 
+/// What a tap on the card will do, in the design's own words.
+String _hint(MenuItem item) {
+  final sizes = item.hasVariations;
+  final extras = item.hasModifiers;
+  if (sizes && extras) return 'أحجام وإضافات';
+  if (sizes) return 'أحجام متاحة';
+  if (extras) return 'إضافات متاحة';
+  return '';
+}
+
 class _ItemCard extends StatelessWidget {
   const _ItemCard({
     required this.item,
@@ -381,7 +470,7 @@ class _ItemCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final tint = Avatar.tintFor(item.name);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(10),
@@ -411,7 +500,22 @@ class _ItemCard extends StatelessWidget {
                         )
                       : ClipRRect(
                           borderRadius: BorderRadius.circular(14),
-                          child: Image.network(item.imageUrl!, fit: BoxFit.cover),
+                          child: Image.network(
+                            item.imageUrl!,
+                            fit: BoxFit.cover,
+                            width: double.infinity,
+                            height: double.infinity,
+                            frameBuilder: (context, child, frame, synchronous) => AnimatedOpacity(
+                              opacity: synchronous || frame != null ? 1 : 0,
+                              duration: const Duration(milliseconds: 250),
+                              child: child,
+                            ),
+                            errorBuilder: (context, error, stack) => Icon(
+                              _iconFor(item.name),
+                              size: 26,
+                              color: Palette.accent,
+                            ),
+                          ),
                         ),
                 ),
               ),
@@ -425,13 +529,15 @@ class _ItemCard extends StatelessWidget {
               style: T.label.copyWith(color: p.t1, fontSize: 14),
             ),
             const SizedBox(height: 2),
-            Text(
-              item.description ?? (item.hasModifiers ? 'إضافات متاحة' : ''),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: T.tiny.copyWith(color: p.t4, fontSize: 11.5),
-            ),
+            // Tells the cashier what a tap will do: a plain add, or a sheet.
+            if (_hint(item).isNotEmpty)
+              Text(
+                _hint(item),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: T.tiny.copyWith(color: p.t4, fontSize: 11.5),
+              ),
             const SizedBox(height: 6),
             Row(
               children: [
@@ -450,21 +556,29 @@ class _ItemCard extends StatelessWidget {
                   ],
                 ),
                 const Spacer(),
-                Container(
-                  width: 26,
-                  height: 26,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: quantity > 0 ? Palette.accent : p.w06,
-                    shape: BoxShape.circle,
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 220),
+                  transitionBuilder: (child, animation) => ScaleTransition(
+                    scale: CurvedAnimation(parent: animation, curve: Curves.easeOutBack),
+                    child: child,
                   ),
-                  child: quantity > 0
-                      ? Num('×$quantity',
-                          style: T.tiny.copyWith(
-                              color: const Color(0xFF0A0A0B),
-                              fontSize: 10.5,
-                              fontWeight: FontWeight.w700))
-                      : Icon(Icons.add, size: 16, color: p.t2),
+                  child: Container(
+                    key: ValueKey(quantity),
+                    width: 26,
+                    height: 26,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: quantity > 0 ? Palette.accent : p.w06,
+                      shape: BoxShape.circle,
+                    ),
+                    child: quantity > 0
+                        ? Num('×$quantity',
+                            style: T.tiny.copyWith(
+                                color: Palette.onAccent,
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700))
+                        : Icon(Icons.add, size: 16, color: p.t2),
+                  ),
                 ),
               ],
             ),
@@ -475,18 +589,209 @@ class _ItemCard extends StatelessWidget {
   }
 }
 
+class _ClearCartButton extends StatefulWidget {
+  const _ClearCartButton({required this.onClear});
+
+  final VoidCallback onClear;
+
+  @override
+  State<_ClearCartButton> createState() => _ClearCartButtonState();
+}
+
+// A second tap within a few seconds confirms, so a stray click never wipes a long order.
+class _ClearCartButtonState extends State<_ClearCartButton> {
+  Timer? _armed;
+
+  @override
+  void dispose() {
+    _armed?.cancel();
+    super.dispose();
+  }
+
+  void _tap() {
+    if (_armed != null) {
+      _armed!.cancel();
+      setState(() => _armed = null);
+      widget.onClear();
+      return;
+    }
+    setState(() => _armed = Timer(const Duration(seconds: 3), () {
+      if (mounted) setState(() => _armed = null);
+    }));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    final armed = _armed != null;
+    return Tappable(
+      onTap: _tap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        height: 34,
+        padding: EdgeInsets.symmetric(horizontal: armed ? 10 : 8),
+        decoration: BoxDecoration(
+          color: armed ? p.bad.withValues(alpha: 0.15) : p.card,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.delete_outline, size: 18, color: armed ? p.bad : p.t4),
+            if (armed) ...[
+              const SizedBox(width: 4),
+              Text('اضغط مرة أخرى للمسح', style: T.tiny.copyWith(color: p.bad, fontSize: 11)),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _OpenOrderLines extends StatelessWidget {
+  const _OpenOrderLines({required this.order, required this.busy, required this.onChange});
+
+  final PosOrder order;
+  final bool busy;
+  final void Function(OrderLine line, int quantity) onChange;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+      decoration: BoxDecoration(
+        color: p.w04,
+        borderRadius: BorderRadius.circular(R.tile),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Text('على الطلب #${order.orderNumber}', style: T.label.copyWith(color: p.t1, fontSize: 13)),
+              const Spacer(),
+              MoneyText(order.total, style: T.money.copyWith(fontSize: 13)),
+            ],
+          ),
+          const SizedBox(height: 6),
+          ConstrainedBox(
+            constraints: const BoxConstraints(maxHeight: 170),
+            child: ListView(
+              shrinkWrap: true,
+              padding: EdgeInsets.zero,
+              children: [
+                for (final line in order.items)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 3),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: Text(line.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: T.small.copyWith(color: p.t2, fontSize: 13)),
+                        ),
+                        _QtyButton(icon: Icons.add, onTap: busy ? null : () => onChange(line, line.quantity + 1)),
+                        SizedBox(
+                          width: 26,
+                          child: Center(child: Num('${line.quantity}', style: T.label.copyWith(color: p.t1, fontSize: 13))),
+                        ),
+                        _QtyButton(icon: Icons.remove, onTap: busy ? null : () => onChange(line, line.quantity - 1)),
+                        const SizedBox(width: 6),
+                        _QtyButton(icon: Icons.delete_outline, onTap: busy ? null : () => onChange(line, 0)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartList extends StatefulWidget {
+  const _CartList({
+    required this.cart,
+    required this.onIncrement,
+    required this.onDecrement,
+  });
+
+  final List<CartLine> cart;
+  final ValueChanged<String> onIncrement;
+  final ValueChanged<String> onDecrement;
+
+  @override
+  State<_CartList> createState() => _CartListState();
+}
+
+class _CartListState extends State<_CartList> {
+  final _scroll = ScrollController();
+
+  @override
+  void didUpdateWidget(_CartList old) {
+    super.didUpdateWidget(old);
+    // A new line lands at the bottom; bring it into view.
+    if (widget.cart.length > old.cart.length) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_scroll.hasClients) return;
+        _scroll.animateTo(
+          _scroll.position.maxScrollExtent,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+        );
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView.separated(
+      controller: _scroll,
+      padding: EdgeInsets.zero,
+      itemCount: widget.cart.length,
+      separatorBuilder: (context, index) => const SizedBox(height: 8),
+      itemBuilder: (context, index) {
+        final line = widget.cart[index];
+        return TweenAnimationBuilder<double>(
+          key: ValueKey(line.lineId),
+          tween: Tween(begin: 0, end: 1),
+          duration: const Duration(milliseconds: 260),
+          curve: Curves.easeOutCubic,
+          builder: (context, value, child) => Opacity(
+            opacity: value,
+            child: Transform.translate(offset: Offset(0, 10 * (1 - value)), child: child),
+          ),
+          child: _CartRow(
+            line: line,
+            onIncrement: () => widget.onIncrement(line.lineId),
+            onDecrement: () => widget.onDecrement(line.lineId),
+          ),
+        );
+      },
+    );
+  }
+}
+
 class _CartRow extends StatelessWidget {
   const _CartRow({
     required this.line,
     required this.onIncrement,
     required this.onDecrement,
-    required this.onRemove,
   });
 
   final CartLine line;
   final VoidCallback onIncrement;
   final VoidCallback onDecrement;
-  final VoidCallback onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -556,12 +861,12 @@ class _QtyButton extends StatelessWidget {
   const _QtyButton({required this.icon, required this.onTap});
 
   final IconData icon;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         width: 28,
@@ -587,7 +892,7 @@ class _InfoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         height: 62,
@@ -632,7 +937,7 @@ class _CategoryChip extends StatelessWidget {
     final p = Palette.of(context);
     return Padding(
       padding: const EdgeInsets.only(left: 8),
-      child: GestureDetector(
+      child: Tappable(
         onTap: onTap,
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
@@ -714,37 +1019,57 @@ class _TotalRow extends StatelessWidget {
   }
 }
 
+typedef DiscountChoice = ({Money amount, int percent});
+
 class DiscountDialog extends StatefulWidget {
-  const DiscountDialog({required this.subtotal, required this.initial});
+  const DiscountDialog({required this.subtotal, required this.initial, required this.initialPercent});
 
   final Money subtotal;
   final Money initial;
+  final int initialPercent;
 
   @override
   State<DiscountDialog> createState() => DiscountDialogState();
 }
 
 class DiscountDialogState extends State<DiscountDialog> {
-  late final TextEditingController _controller =
-      TextEditingController(text: widget.initial.isZero ? '' : widget.initial.toApi());
+  late bool _byPercent = widget.initialPercent > 0;
+  late final TextEditingController _controller = TextEditingController(text: _initialText);
+
+  String get _initialText => _byPercent
+      ? (widget.initialPercent > 0 ? '${widget.initialPercent}' : '')
+      : (widget.initial.isZero ? '' : widget.initial.toApi());
 
   /// Same rule as the payment amount: a tap clears the value the dialog opened
   /// with, so a typed amount replaces it instead of landing in front of it.
   late final FocusNode _discountFocus = FocusNode()
     ..addListener(() {
       if (!_discountFocus.hasFocus && mounted && _controller.text.isEmpty) {
-        _controller.text = widget.initial.isZero ? '' : widget.initial.toApi();
+        _controller.text = _initialText;
       }
     });
 
   void _clearForTyping() {
-    final initial = widget.initial.isZero ? '' : widget.initial.toApi();
-    if (_controller.text == initial) _controller.clear();
+    if (_controller.text == _initialText) _controller.clear();
   }
+
+  void _switchTo(bool byPercent) {
+    if (byPercent == _byPercent) return;
+    setState(() {
+      _byPercent = byPercent;
+      _controller.clear();
+    });
+  }
+
+  int get _percent => (int.tryParse(_controller.text.trim()) ?? 0).clamp(0, 100);
+
+  DiscountChoice get _choice =>
+      _byPercent ? (amount: Money.zero, percent: _percent) : (amount: Money.parse(_controller.text), percent: 0);
 
   @override
   void dispose() {
     _discountFocus.dispose();
+    _controller.dispose();
     super.dispose();
   }
 
@@ -766,21 +1091,137 @@ class DiscountDialogState extends State<DiscountDialog> {
               Text('المجموع قبل الخصم ${widget.subtotal.format()} ج.م',
                   style: T.small.copyWith(color: p.t4)),
               const SizedBox(height: 16),
+              Row(
+                children: [
+                  Expanded(child: _modeButton('مبلغ (ج.م)', selected: !_byPercent, onTap: () => _switchTo(false))),
+                  const SizedBox(width: 8),
+                  Expanded(child: _modeButton('نسبة (%)', selected: _byPercent, onTap: () => _switchTo(true))),
+                ],
+              ),
+              const SizedBox(height: 12),
               Listener(
                 onPointerDown: (_) => _clearForTyping(),
                 child: PosField(
-                  label: 'قيمة الخصم (ج.م)',
+                  label: _byPercent ? 'نسبة الخصم (%)' : 'قيمة الخصم (ج.م)',
                   controller: _controller,
                   focusNode: _discountFocus,
+                  autofocus: true,
                   keyboardType: TextInputType.number,
+                  inputFormatters: _byPercent ? const [DigitsOnly()] : null,
+                  onChanged: (_) => setState(() {}),
                 ),
               ),
+              if (_byPercent && _percent > 0) ...[
+                const SizedBox(height: 8),
+                Text('قيمة الخصم ${widget.subtotal.percent(_percent * 100).format()} ج.م',
+                    style: T.small.copyWith(color: p.t3)),
+              ],
               const SizedBox(height: 18),
               PrimaryButton(
                 label: 'تطبيق',
                 expand: true,
-                onTap: () => Navigator.of(context).pop(Money.parse(_controller.text)),
+                onTap: () => Navigator.of(context).pop(_choice),
               ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _modeButton(String label, {required bool selected, required VoidCallback onTap}) => selected
+      ? PrimaryButton(label: label, height: 40, expand: true, onTap: onTap)
+      : SoftButton(label: label, height: 40, onTap: onTap);
+}
+
+// Null when closed; a choice with no waiter takes the waiter off the order.
+class WaiterPicker extends StatelessWidget {
+  const WaiterPicker({super.key, required this.waiters, this.current});
+
+  final List<StaffMember> waiters;
+  final StaffMember? current;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: SizedBox(
+        width: 420,
+        child: Panel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('الويتر', style: T.h2.copyWith(color: p.t1)),
+              const SizedBox(height: 12),
+              if (waiters.isEmpty)
+                const EmptyState(message: 'لا يوجد ويتر في هذا الفرع.', icon: Icons.person_off_outlined)
+              else
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxHeight: 360),
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    itemCount: waiters.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 6),
+                    itemBuilder: (context, index) {
+                      final waiter = waiters[index];
+                      final chosen = waiter.id == current?.id;
+                      return chosen
+                          ? PrimaryButton(label: waiter.name, height: 46, expand: true, onTap: () => Navigator.of(context).pop((waiter: waiter)))
+                          : SoftButton(label: waiter.name, height: 46, onTap: () => Navigator.of(context).pop((waiter: waiter)));
+                    },
+                  ),
+                ),
+              if (current != null) ...[
+                const SizedBox(height: 10),
+                GhostButton(label: 'بدون ويتر', onTap: () => Navigator.of(context).pop((waiter: null))),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class OrderNoteDialog extends StatefulWidget {
+  const OrderNoteDialog({super.key, required this.initial});
+
+  final String initial;
+
+  @override
+  State<OrderNoteDialog> createState() => _OrderNoteDialogState();
+}
+
+class _OrderNoteDialogState extends State<OrderNoteDialog> {
+  late final TextEditingController _note = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      child: SizedBox(
+        width: 420,
+        child: Panel(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('ملاحظة على الطلب', style: T.h2.copyWith(color: p.t1)),
+              const SizedBox(height: 12),
+              PosField(label: 'الملاحظة', controller: _note, autofocus: true),
+              const SizedBox(height: 18),
+              PrimaryButton(label: 'حفظ', expand: true, onTap: () => Navigator.of(context).pop(_note.text)),
             ],
           ),
         ),
@@ -805,7 +1246,7 @@ class _TablePickerState extends State<TablePicker> {
   Widget build(BuildContext context) {
     final p = Palette.of(context);
     final free = widget.tables.where((t) => t.isFree).length;
-    return Dialog(
+    return PopIn(child: Dialog(
       // The app's dialogTheme supplies the shape and drops the shadow frame.
       insetPadding: const EdgeInsets.all(16),
       child: SizedBox(
@@ -820,7 +1261,7 @@ class _TablePickerState extends State<TablePicker> {
                   Text('اختر الطاولة', style: T.h2.copyWith(color: p.t1)),
                   const Spacer(),
                   Text(
-                    '$free فاضية من ${widget.tables.length}',
+                    '$free فارغة من ${widget.tables.length}',
                     style: T.tiny.copyWith(color: p.t4, fontSize: 11),
                   ),
                 ],
@@ -866,7 +1307,7 @@ class _TablePickerState extends State<TablePicker> {
               Expanded(
                 child: widget.tables.isEmpty
                     ? const EmptyState(
-                        message: 'الترابيزات هتظهر بعد تحميل بيانات الفرع.',
+                        message: 'تظهر الطاولات بعد تحميل بيانات الفرع.',
                       )
                     : GridView.count(
                         crossAxisCount: 5,
@@ -882,7 +1323,7 @@ class _TablePickerState extends State<TablePicker> {
                                     () => _blocked =
                                         'الطاولة ${table.label} مشغولة'
                                         '${table.lockedByName == null ? '' : ' (${table.lockedByName})'}'
-                                        ' — اختر طاولة فاضية.',
+                                        ' — اختر طاولة فارغة.',
                                   );
                                   return;
                                 }
@@ -896,7 +1337,7 @@ class _TablePickerState extends State<TablePicker> {
           ),
         ),
       ),
-    );
+    ));
   }
 }
 
@@ -913,7 +1354,7 @@ class _TableCell extends StatelessWidget {
     final p = Palette.of(context);
     if (table.isFree) {
       // A free table reads as a choice: white card, real edge, dark number.
-      return GestureDetector(
+      return Tappable(
         onTap: onTap,
         child: Container(
           height: 64,
@@ -933,7 +1374,7 @@ class _TableCell extends StatelessWidget {
         ),
       );
     }
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Opacity(
         opacity: 0.55,
@@ -958,7 +1399,7 @@ class _TableCell extends StatelessWidget {
             ),
             const SizedBox(height: 2),
             Text(
-              table.isRunning ? 'عليها أوردر' : 'مشغولة',
+              table.isRunning ? 'عليها طلب' : 'مشغولة',
               style: T.tiny.copyWith(color: p.t4, fontSize: 10),
             ),
           ],
@@ -988,3 +1429,120 @@ IconData _iconFor(String name) {
   if (name.contains('الكل')) return Icons.grid_view_rounded;
   return Icons.fastfood;
 }
+
+
+/// Placeholder cards while the catalogue arrives, so the till never shows an
+/// empty white panel. It only breathes between two opacities; no motion the
+/// design does not define.
+class MenuSkeleton extends StatefulWidget {
+  const MenuSkeleton({super.key});
+
+  @override
+  State<MenuSkeleton> createState() => _MenuSkeletonState();
+}
+
+class _MenuSkeletonState extends State<MenuSkeleton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return FadeTransition(
+      opacity: Tween<double>(begin: 0.45, end: 0.9).animate(
+        CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
+      ),
+      child: GridView.count(
+        crossAxisCount: 4,
+        mainAxisSpacing: 10,
+        crossAxisSpacing: 10,
+        childAspectRatio: 0.86,
+        physics: const NeverScrollableScrollPhysics(),
+        children: [
+          for (var i = 0; i < 8; i++)
+            Container(
+              decoration: BoxDecoration(
+                color: p.w04,
+                borderRadius: BorderRadius.circular(R.tile),
+                border: Border.all(color: p.w08),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _OrderTypeTabs extends StatelessWidget {
+  const _OrderTypeTabs({required this.types, required this.selected, required this.onPick});
+
+  final List<OrderType> types;
+  final OrderType? selected;
+  final ValueChanged<OrderType> onPick;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.all(5),
+      decoration: BoxDecoration(color: p.w05, borderRadius: BorderRadius.circular(18)),
+      child: Row(
+        children: [
+          for (final (index, type) in types.indexed) ...[
+            if (index > 0) const SizedBox(width: 4),
+            Expanded(child: _tab(p, type)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _tab(Palette p, OrderType type) {
+    final active = selected != null &&
+        (type.id != 0 ? selected!.id == type.id : selected!.slug == type.slug);
+    final color = active ? Palette.onAccent : p.t4;
+    return Tappable(
+      onTap: () => onPick(type),
+      child: Container(
+        height: 44,
+        decoration: BoxDecoration(
+          color: active ? Palette.accent : Colors.transparent,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              type.isDelivery
+                  ? Icons.delivery_dining
+                  : type.isTakeAway
+                      ? Icons.shopping_bag_outlined
+                      : Icons.restaurant,
+              size: 17,
+              color: color,
+            ),
+            const SizedBox(width: 7),
+            Flexible(
+              child: Text(
+                type.arabicName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: T.label.copyWith(color: color, fontSize: 14, fontWeight: FontWeight.w500),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+

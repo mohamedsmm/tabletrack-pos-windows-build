@@ -11,6 +11,7 @@ class ReportsView extends StatelessWidget {
     required this.report,
     required this.period,
     required this.onPeriod,
+    this.shifts,
     required this.onRefresh,
     this.loading = false,
     this.error,
@@ -19,6 +20,7 @@ class ReportsView extends StatelessWidget {
   final SalesReport report;
   final ReportPeriod period;
   final ValueChanged<String> onPeriod;
+  final Widget? shifts;
   final VoidCallback onRefresh;
   final bool loading;
   final String? error;
@@ -64,20 +66,18 @@ class ReportsView extends StatelessWidget {
                 ),
               const SizedBox(width: 6),
               SoftButton(
-                label: 'تصدير',
+                label: 'تحديث',
+                icon: Icons.refresh,
                 height: 38,
                 fontSize: 13,
                 onTap: onRefresh,
               ),
-              const SizedBox(width: 6),
-              SoftButton(
-                label: 'طباعة تقرير الإغلاق',
-                height: 38,
-                fontSize: 13,
-                onTap: () {},
-              ),
             ],
           ),
+          if (shifts != null) ...[
+            const SizedBox(height: 10),
+            shifts!,
+          ],
           if (error != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
@@ -161,6 +161,18 @@ class ReportsView extends StatelessWidget {
                           emptyLabel: 'بدون نوع',
                         ),
                       ),
+                      if (report.branches.length > 1) ...[
+                        const SizedBox(height: 10),
+                        Expanded(
+                          child: _BreakdownCard(
+                            title: 'كل الفروع',
+                            rows: report.branches,
+                            labels: const {},
+                            emptyLabel: 'فرع بدون اسم',
+                            note: 'الإجمالي ${report.branchesNet.format()} ج.م',
+                          ),
+                        ),
+                      ],
                     ],
                   ),
                 ),
@@ -474,7 +486,7 @@ class _ChartCard extends StatelessWidget {
                 Container(
                   width: 12,
                   height: 12,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: Palette.accent,
                     shape: BoxShape.circle,
                   ),

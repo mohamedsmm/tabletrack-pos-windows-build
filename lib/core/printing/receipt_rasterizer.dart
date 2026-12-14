@@ -14,7 +14,7 @@ import 'receipt.dart';
 class ReceiptRasterizer {
   const ReceiptRasterizer({
     this.fontFamily = 'Readex Pro',
-    this.threshold = 160,
+    this.threshold = 175,
   });
 
   final String fontFamily;
@@ -25,6 +25,7 @@ class ReceiptRasterizer {
 
   Future<DotBitmap> render(ReceiptDocument document) async {
     final widthDots = document.paper.dotWidth;
+    if (document.drawing case final draw?) return _toBitmap(await draw(widthDots));
     final contentWidth = widthDots - margin * 2;
 
     final fontSize = _fitFontSize(document, contentWidth);
@@ -95,7 +96,12 @@ class ReceiptRasterizer {
     }
 
     final picture = recorder.endRecording();
-    final image = await picture.toImage(widthDots, heightDots);
+    return _toBitmap(await picture.toImage(widthDots, heightDots));
+  }
+
+  Future<DotBitmap> _toBitmap(ui.Image image) async {
+    final widthDots = image.width;
+    final heightDots = image.height;
     final data = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
     image.dispose();
     if (data == null) {

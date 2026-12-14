@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -13,7 +16,11 @@ class ActivationController extends Notifier<ActivationState> {
   @override
   ActivationState build() {
     final session = ref.read(sessionProvider);
-    return ActivationState(serverUrl: session.baseUrl ?? AppConfig.defaultBaseUrl);
+    return ActivationState(
+      serverUrl: session.baseUrl ?? AppConfig.defaultBaseUrl,
+      // Each till starts with its computer's name, so two tills never show up under one name.
+      machineAlias: kIsWeb ? 'جهاز الكاشير' : 'كاشير ${Platform.localHostname}',
+    );
   }
 
   void setServer(String value) => state = state.copyWith(serverUrl: value, clearError: true);
@@ -26,16 +33,20 @@ class ActivationController extends Notifier<ActivationState> {
   Future<bool> activate() async {
     final services = ref.read(servicesProvider);
     state = state.copyWith(loading: true, step: 0, clearError: true);
+    final target = AppConfig.normalizeServerUrl(state.serverUrl);
+    if (target.url != state.serverUrl) {
+      state = state.copyWith(serverUrl: target.url);
+    }
     try {
       final result = await ActivationRepository(services.api).activate(
-        serverUrl: state.serverUrl,
+        serverUrl: target.url,
         code: state.code.replaceAll('-', '').trim(),
         deviceId: services.deviceId,
         alias: state.machineAlias,
       );
       state = state.copyWith(step: 1);
       final session = ref.read(sessionProvider).copyWith(
-            baseUrl: state.serverUrl,
+            baseUrl: target.url,
             machineToken: result.machineToken,
             machinePublicId: result.publicId,
             machineAlias: state.machineAlias,
@@ -50,7 +61,11 @@ class ActivationController extends Notifier<ActivationState> {
       return true;
     } on ApiException catch (error) {
       ref.read(connectivityProvider.notifier).report(online: !error.isOffline);
-      state = state.copyWith(loading: false, error: error.displayMessage, step: 0);
+      final reason = error.isOffline && target.upgraded
+          ? 'المتصفح يشترط اتصالًا مشفّرًا (https) لأن التطبيق يعمل على https، '
+              'فالعنوان تحوّل إلى https ومافيش رد. استخدم عنوانًا يدعم https.'
+          : error.displayMessage;
+      state = state.copyWith(loading: false, error: reason, step: 0);
       return false;
     } catch (error) {
       state = state.copyWith(

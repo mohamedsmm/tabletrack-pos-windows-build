@@ -1,14 +1,19 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/db/kv_cache.dart';
 import '../../../app/providers.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/money.dart';
 import '../../orders/data/orders_repository.dart';
 import '../../orders/domain/models.dart';
+import '../../receipt/controllers/print_controller.dart';
 import '../data/order_actions.dart';
 import 'order_detail_view.dart';
 import 'payment_sheet_view.dart';
+import '../../orders/ui/cancel_order_dialog.dart';
 
 /// One order, loaded from the server by id, with the two actions the contract
 /// covers: paying and sending a kitchen ticket. Service-status steps wait for
@@ -32,14 +37,27 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   bool _noteIsError = false;
   PaymentOutcome? _outcome;
   bool _queued = false;
+  StreamSubscription<String>? _cacheChanges;
 
-  OrdersRepository get _repo =>
-      OrdersRepository(ref.read(servicesProvider).api);
+  OrdersRepository get _repo {
+    final services = ref.read(servicesProvider);
+    return OrdersRepository(services.api, KvCache(services.db), services.sync);
+  }
 
   @override
   void initState() {
     super.initState();
     _load();
+    // The screen opened on the saved order; the server's newer copy replaces it.
+    _cacheChanges = KvCache.changes.stream.listen((key) {
+      if (key.startsWith('/pos/orders/${widget.orderId}?') && !_busy) _load();
+    });
+  }
+
+  @override
+  void dispose() {
+    _cacheChanges?.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -57,7 +75,7 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     } catch (error) {
       if (!mounted) return;
       setState(() {
-        _error = '$error';
+        _error = cashierMessage(error);
         _loading = false;
       });
     }
@@ -88,19 +106,32 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
   /// A service step, sent as the server's own word. A refusal carries the
   /// allowed list, which is shown as it came rather than recomputed here.
   Future<void> _service(String action) async {
-    final order = _order;
+    var order = _order;
     if (order == null) return;
+    // A delivered or finished order with money still owed leaves the shift unable to close.
+    if ((action == 'delivered' || action == 'completed') && order.balance.minor > 0) {
+      await _openPayment(order);
+      order = _order;
+      if (order == null || !mounted) return;
+      if (order.balance.minor > 0) {
+        setState(() {
+          _note = 'حصّل قيمة الطلب أولًا، ثم أكمل حالته.';
+          _noteIsError = true;
+        });
+        return;
+      }
+    }
     setState(() {
       _busy = true;
       _note = null;
     });
     try {
-      await _repo.updateServiceStatus(order.id, action);
-      await _load();
+      final queued = await _repo.updateServiceStatus(order.id, action);
+      if (!queued) await _load();
       if (mounted) {
         setState(() {
           _busy = false;
-          _note = 'تم تحديث حالة الطلب.';
+          _note = queued ? 'لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.' : 'تم تحديث حالة الطلب.';
           _noteIsError = false;
         });
       }
@@ -126,6 +157,36 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     return message;
   }
 
+  /// Cancelling is its own route, never a status write, and the cashier is
+  /// told up front that money already taken does not come back by itself.
+  Future<void> _cancel() async {
+    final order = _order;
+    if (order == null) return;
+    final reason = await askCancelReason(context, order);
+    if (reason == null || !mounted) return;
+    setState(() {
+      _busy = true;
+      _note = null;
+    });
+    try {
+      final queued = await _repo.cancel(order.id, reason: reason);
+      if (!queued) await _load();
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _note = queued ? 'لا يوجد اتصال: حُفظ التغيير على الجهاز ويُرسل تلقائيًا عند عودة الاتصال.' : 'تم إلغاء الطلب.';
+        _noteIsError = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _busy = false;
+        _noteIsError = true;
+        _note = cashierMessage(error);
+      });
+    }
+  }
+
   Future<void> _kot() async {
     final order = _order;
     if (order == null) return;
@@ -139,17 +200,29 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
     setState(() {
       _busy = false;
       _note = result.state == WriteState.queued
-          ? 'التذكرة محفوظة على الجهاز وهتتبعت أول ما النت يرجع.'
+          ? 'التذكرة محفوظة على الجهاز وستُرسل عند عودة الاتصال.'
           : 'تم إرسال التذكرة للمطبخ.';
       _noteIsError = result.state == WriteState.failed;
       if (result.state == WriteState.failed) _note = result.reason;
     });
+    if (result.state == WriteState.failed) return;
     if (result.state == WriteState.sent) await _load();
+    // The server ticket alone never reaches a kitchen printer; this till prints it.
+    final printed = _order ?? order;
+    final failure = await ref.read(printControllerProvider).kitchenTickets(printed, printed.items);
+    if (!mounted) return;
+    setState(() {
+      _note = failure == null ? '${_note ?? ''} وطُبعت التذكرة.' : '${_note ?? ''} لكن: $failure';
+      _noteIsError = failure != null;
+    });
   }
 
   @override
   Widget build(BuildContext context) {
     final order = _order;
+    final session = ref.watch(sessionProvider);
+    final canPay = session.can('Bill and Payment');
+    final canUpdate = session.can('Update Order');
     if (_loading) {
       return const Center(child: CircularProgressIndicator(strokeWidth: 2));
     }
@@ -169,12 +242,13 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           note: _note,
           noteIsError: _noteIsError,
           offline: _queued,
-          onPay: () => _openPayment(order),
-          onSendKot: _kot,
-          onMoneyAction: (_) => _openPayment(order),
+          onPay: canPay ? () => _openPayment(order) : null,
+          onSendKot: session.can('Create Order') ? _kot : null,
+          onMoneyAction: canPay ? (_) => _openPayment(order) : null,
           // Service transitions need the server route; until it is confirmed
           // the buttons report that instead of calling a guessed path.
-          onServiceAction: _service,
+          onServiceAction: canUpdate ? _service : null,
+          onCancel: canUpdate ? _cancel : null,
         ),
         if (_outcome != null)
           Positioned.fill(

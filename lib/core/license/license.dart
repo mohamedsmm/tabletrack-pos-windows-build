@@ -155,7 +155,7 @@ class LicenseService {
         now.isBefore(lastSeenServerTime.subtract(const Duration(minutes: 5)))) {
       return const LicenseCheck(
         LicenseVerdict.clockRollback,
-        message: 'ساعة الجهاز رجعت لورا. وصّل الإنترنت لتصحيح الترخيص.',
+        message: 'ساعة الجهاز رجعت إلى الخلف. اتصل بالإنترنت لتصحيح الترخيص.',
       );
     }
     if (payload.state == 'locked') {
@@ -165,7 +165,9 @@ class LicenseService {
         message: 'الاشتراك موقوف.',
       );
     }
-    if (now.millisecondsSinceEpoch ~/ 1000 > payload.validUntil) {
+    // Zero: an offline plan with no end date, limited only by its renewal.
+    if (payload.validUntil > 0 &&
+        now.millisecondsSinceEpoch ~/ 1000 > payload.validUntil) {
       return LicenseCheck(
         LicenseVerdict.expired,
         payload: payload,

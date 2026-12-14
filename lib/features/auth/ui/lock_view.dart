@@ -5,6 +5,7 @@ import '../../../core/config/app_config.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import '../../shift/ui/drawer_choice.dart';
 import '../domain/models.dart';
 import '../domain/lock_state.dart';
 
@@ -22,6 +23,7 @@ class LockView extends StatelessWidget {
     required this.onOpenShift,
     required this.onPasswordLogin,
     required this.onRefreshUsers,
+    required this.onActivate,
     this.onToggleTheme,
     this.dark = false,
   });
@@ -38,6 +40,7 @@ class LockView extends StatelessWidget {
   final Future<bool> Function() onOpenShift;
   final Future<bool> Function({required String email, required String password}) onPasswordLogin;
   final VoidCallback onRefreshUsers;
+  final VoidCallback onActivate;
   final VoidCallback? onToggleTheme;
 
   @override
@@ -50,9 +53,9 @@ class LockView extends StatelessWidget {
         padding: const EdgeInsets.all(12),
         child: Row(
           children: [
-            SizedBox(width: 560, child: _staffPanel(p, now)),
+            Expanded(flex: 4, child: _staffPanel(p, now)),
             const SizedBox(width: 12),
-            Expanded(child: Panel(child: Center(child: _rightSide(context, p)))),
+            Expanded(flex: 5, child: Panel(child: Center(child: _rightSide(context, p)))),
           ],
         ),
       ),
@@ -74,21 +77,30 @@ class LockView extends StatelessWidget {
                   color: Palette.accent,
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Icon(Icons.storefront_outlined,
-                    size: 24, color: Color(0xFF0A0A0B)),
+                child: Icon(Icons.storefront_outlined,
+                    size: 24, color: Palette.onAccent),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(state.restaurantName ?? 'مطعم الشامي',
-                        style: T.h3.copyWith(color: p.t1, fontSize: 17)),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${state.branchName ?? 'فرع المعادي'} · ${state.deviceName ?? 'جهاز الكاشير 1'}',
-                      style: T.small.copyWith(color: p.t4, fontSize: 13),
-                    ),
+                    // Only what the server sent: no stand-in restaurant or
+                    // branch name is printed when the config has none.
+                    if ((state.restaurantName ?? '').isNotEmpty)
+                      Text(state.restaurantName!,
+                          style: T.h3.copyWith(color: p.t1, fontSize: 17)),
+                    if ([state.branchName, state.deviceName]
+                        .any((value) => (value ?? '').isNotEmpty)) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        [state.branchName, state.deviceName]
+                            .whereType<String>()
+                            .where((value) => value.isNotEmpty)
+                            .join(' · '),
+                        style: T.small.copyWith(color: p.t4, fontSize: 13),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -115,7 +127,31 @@ class LockView extends StatelessWidget {
           Expanded(
             child: state.loading && state.users.isEmpty
                 ? const Center(child: CircularProgressIndicator())
-                : GridView.count(
+                : state.users.isEmpty
+                    ? (state.needsActivation
+                        ? Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              EmptyState(
+                                message: state.error ??
+                                    'الجهاز غير مفعّل. اكتب كود التفعيل أولًا.',
+                              ),
+                              const SizedBox(height: 12),
+                              GhostButton(
+                                label: 'تفعيل الجهاز',
+                                icon: Icons.key_outlined,
+                                onTap: onActivate,
+                              ),
+                            ],
+                          )
+                        : EmptyState(
+                        message: state.error ??
+                            (state.offline
+                            ? 'لم يسجّل أي موظف دخوله على هذا الجهاز من قبل، لذلك لا يمكن الدخول بدون اتصال.'
+                            : 'وصلت قائمة الموظفين فارغة من السيرفر. اضغط «تحديث قائمة الموظفين»، '
+                                'وإذا بقيت فارغة فالجهاز يحتاج إلى إعادة تفعيل، أو الموظفون غير مرتبطين بالفرع.'),
+                      ))
+                    : GridView.count(
                     crossAxisCount: 3,
                     mainAxisSpacing: 10,
                     crossAxisSpacing: 10,
@@ -128,9 +164,9 @@ class LockView extends StatelessWidget {
                           onTap: () => onSelect(user),
                         ),
                     ],
-                  ),
+                      ),
           ),
-          if (state.error != null)
+          if (state.error != null && state.users.isNotEmpty)
             Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: Text(state.error!,
@@ -167,7 +203,9 @@ class LockView extends StatelessWidget {
     if (state.awaitingShift) return _shiftWelcome(p);
     final user = state.selected;
     if (user == null) {
-      return Column(
+      return SizedBox(
+        width: 340,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           Icon(Icons.lock_outline, size: 34, color: p.t5),
@@ -178,9 +216,11 @@ class LockView extends StatelessWidget {
           GhostButton(
             label: 'تحديث قائمة الموظفين',
             icon: Icons.refresh,
+            expand: true,
             onTap: onRefreshUsers,
           ),
         ],
+        ),
       );
     }
     return SizedBox(
@@ -290,6 +330,7 @@ class LockView extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                const DrawerChoice(),
                 Text('رصيد بداية الدرج', style: T.label.copyWith(color: p.t4)),
                 const SizedBox(height: 8),
                 Row(
@@ -323,7 +364,7 @@ class LockView extends StatelessWidget {
                 Container(height: 1, color: p.w08),
                 const SizedBox(height: 12),
                 Text(
-                  'الوردية السابقة أُغلقت أمس الساعة 11:30 م بواسطة سارة، وكان في الدرج 500.00 ج.م.',
+                  'يظهر سجل الوردية السابقة هنا بعد وصوله من السيرفر.',
                   style: T.small.copyWith(color: p.t4, height: 1.7),
                 ),
               ],
@@ -376,7 +417,7 @@ class LockView extends StatelessWidget {
                 const SizedBox(height: 18),
                 PosField(label: 'الإيميل', controller: email, keyboardType: TextInputType.emailAddress),
                 const SizedBox(height: 14),
-                PosField(label: 'الباسورد', controller: password, obscure: true),
+                PosField(label: 'الباسورد', controller: password, obscure: true, latin: true),
                 const SizedBox(height: 20),
                 PrimaryButton(
                   label: 'دخول',
@@ -408,7 +449,7 @@ class _StaffTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 120),
@@ -444,7 +485,7 @@ class _SquareIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         width: 48,

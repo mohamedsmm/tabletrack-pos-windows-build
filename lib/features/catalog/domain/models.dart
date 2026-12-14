@@ -32,7 +32,7 @@ class ItemCategory {
     id: asInt(pick(json, ['id', 'category_id'])) ?? 0,
     name: localizedName(json, ['category_name', 'name', 'title']),
     sortOrder: asInt(pick(json, ['sort_order', 'order'])) ?? 0,
-    itemCount: asInt(pick(json, ['items_count', 'item_count', 'items'])) ?? 0,
+    itemCount: asInt(pick(json, ['count', 'items_count', 'item_count', 'items'])) ?? 0,
   );
 }
 
@@ -96,7 +96,8 @@ class Variation {
 
   factory Variation.fromJson(Map<String, dynamic> json) => Variation(
     id: asInt(pick(json, ['id', 'variation_id'])) ?? 0,
-    name: localizedName(json, ['name', 'variation_name', 'title']),
+    // The API names a size in `variation`, not `name`.
+    name: localizedName(json, ['variation', 'name', 'variation_name', 'title']),
     price: asMoney(pick(json, ['price', 'amount'])),
   );
 }
@@ -113,9 +114,12 @@ class MenuItem {
     this.prices = const {},
     this.variations = const [],
     this.modifierGroups = const [],
+    this.variationsCount = 0,
+    this.modifierGroupsCount = 0,
     this.sortOrder = 0,
     this.taxPercent = 0,
     this.isAvailable = true,
+    this.kitchenId,
   });
 
   final int id;
@@ -123,6 +127,7 @@ class MenuItem {
   final String? description;
   final int? categoryId;
   final int? menuId;
+  final int? kitchenId;
   final String? imageUrl;
 
   /// The server's ready-to-use photo link (`item_photo_url`). Always prefer it
@@ -133,12 +138,17 @@ class MenuItem {
   final Map<int, Money> prices;
   final List<Variation> variations;
   final List<ModifierGroup> modifierGroups;
+
+  /// The list endpoint sends the counts even when it trims the arrays, so the
+  /// card can tell the cashier a size picker is coming without another call.
+  final int variationsCount;
+  final int modifierGroupsCount;
   final int sortOrder;
   final int taxPercent;
   final bool isAvailable;
 
-  bool get hasVariations => variations.isNotEmpty;
-  bool get hasModifiers => modifierGroups.isNotEmpty;
+  bool get hasVariations => variations.isNotEmpty || variationsCount > 0;
+  bool get hasModifiers => modifierGroups.isNotEmpty || modifierGroupsCount > 0;
 
   /// Item price depends on the order type (dine-in / take away / delivery).
   Money priceFor(int? orderTypeId) {
@@ -156,7 +166,7 @@ class MenuItem {
     for (final row in asMapList(prices)) {
       final typeId =
           asInt(pick(row, ['order_type_id', 'orderTypeId', 'type_id'])) ?? 0;
-      priceMap[typeId] = asMoney(pick(row, ['price', 'amount', 'item_price']));
+      priceMap[typeId] = asMoney(pick(row, ['final_price', 'price', 'amount', 'item_price']));
     }
     final basePrice = pick(json, ['price', 'item_price', 'base_price']);
     if (basePrice != null) priceMap.putIfAbsent(0, () => asMoney(basePrice));
@@ -177,15 +187,19 @@ class MenuItem {
       variations: asMapList(pick(json, ['variations', 'item_variations']))
           .map(Variation.fromJson)
           .toList(),
+      variationsCount: asInt(pick(json, ['variations_count'])) ?? 0,
+      modifierGroupsCount:
+          asInt(pick(json, ['modifier_groups_count', 'modifiers_count'])) ?? 0,
       modifierGroups: asMapList(
         pick(json, ['modifier_groups', 'modifierGroups', 'modifiers']),
       ).map(ModifierGroup.fromJson).toList(),
       sortOrder: asInt(pick(json, ['sort_order', 'order'])) ?? 0,
-      taxPercent: asInt(pick(json, ['tax_percentage', 'tax_percent'])) ?? 0,
+      taxPercent: asInt(pick(json, ['tax_percentage', 'tax_percent'])) ?? _taxesPercent(json['taxes']),
       isAvailable: asBool(
         pick(json, ['is_available', 'available']),
         fallback: true,
       ),
+      kitchenId: asInt(pick(json, ['kot_place_id'])),
     );
   }
 }
@@ -212,3 +226,7 @@ class ItemSelection {
   Money get unitPrice =>
       (variation?.price ?? item.priceFor(null)) + modifiersTotal;
 }
+
+// The menu sends an item's taxes as a list; item tax mode prices the line with their sum.
+int _taxesPercent(Object? taxes) =>
+    asMapList(taxes).fold<num>(0, (sum, tax) => sum + (num.tryParse('${tax['tax_percent']}') ?? 0)).round();

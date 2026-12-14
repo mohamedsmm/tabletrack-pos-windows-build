@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 
 import '../config/app_config.dart';
+import '../diag/trace.dart';
+import '../lan/lan_models.dart';
 import 'api_exception.dart';
 
 /// One HTTP entry point for the whole app. Screens never touch it: controllers
@@ -9,6 +11,8 @@ import 'api_exception.dart';
 /// Two credentials travel in different places and must not be mixed up:
 ///  * the user token goes in the `Authorization: Bearer` header;
 ///  * the machine token goes in the body or query as `pos_machine_token`.
+const accountLockCodes = {'account_suspended', 'plan_expired'};
+
 class ApiClient {
   ApiClient({Dio? dio, String? baseUrl})
     : _dio =
@@ -29,14 +33,40 @@ class ApiClient {
   String? userToken;
   String? machineToken;
 
+  // Set by the device's "work without internet" switch; the main till on the LAN still answers.
+  bool workOffline = false;
+
+  void _refuseWhenOffline() {
+    if (workOffline && _gateway == null) {
+      throw ApiException(failure: ApiFailure.offline, message: 'العمل بدون إنترنت مفعّل على هذا الجهاز.');
+    }
+  }
+
   /// Called when the server answers 401 so the app can drop to the lock screen.
   void Function()? onUnauthorized;
 
+  // Called when the server refuses the restaurant itself: suspended, or no plan that includes POS.
+  void Function()? onAccountLocked;
+
   String get baseUrl => _baseUrl;
+
+  String? _gateway;
+
+  /// Sends every call through the main till at [hubUrl] instead of straight
+  /// to TableTrack; null goes direct again.
+  void useGateway(String? hubUrl, {String? token}) {
+    _gateway = hubUrl == null ? null : '$hubUrl${AppConfig.apiSuffix}';
+    _dio.options.baseUrl = _gateway ?? _baseUrl;
+    if (token == null) {
+      _dio.options.headers.remove('x-hub-token');
+    } else {
+      _dio.options.headers['x-hub-token'] = token;
+    }
+  }
 
   /// Accepts `https://host`, `https://host/`, or the full API prefix.
   set baseUrl(String value) {
-    var url = value.trim();
+    var url = AppConfig.normalizeServerUrl(value).url;
     while (url.endsWith('/')) {
       url = url.substring(0, url.length - 1);
     }
@@ -45,7 +75,7 @@ class ApiClient {
       url = '$url${AppConfig.apiSuffix}';
     }
     _baseUrl = url;
-    _dio.options.baseUrl = url;
+    _dio.options.baseUrl = _gateway ?? url;
   }
 
   /// The host the merchant typed, without the API prefix. Shown in Settings.
@@ -63,6 +93,11 @@ class ApiClient {
     bool withUser = true,
     bool withMachine = false,
     Map<String, String>? headers,
+    /// Keep the whole body instead of unwrapping `data`: list routes carry
+    /// their pagination count next to the rows, not inside them.
+    bool raw = false,
+    /// Optional bootstrap calls must not sign the cashier out when they fail.
+    bool signOutOn401 = true,
   }) => _send(
     'GET',
     path,
@@ -70,14 +105,19 @@ class ApiClient {
     withUser: withUser,
     withMachine: withMachine,
     extraHeaders: headers,
+    raw: raw,
+    signOutOn401: signOutOn401,
   );
 
+  /// [asUser] sends the call with another staff member's token, so work taken
+  /// offline is recorded under the cashier who did it.
   Future<dynamic> post(
     String path, {
     Object? body,
     Map<String, dynamic>? query,
     bool withUser = true,
     bool withMachine = false,
+    String? asUser,
   }) => _send(
     'POST',
     path,
@@ -85,6 +125,7 @@ class ApiClient {
     query: query,
     withUser: withUser,
     withMachine: withMachine,
+    asUser: asUser,
   );
 
   /// Multipart uploads (menu photos). The field name is the caller's: the menu
@@ -96,6 +137,7 @@ class ApiClient {
   }) async {
     final headers = <String, String>{};
     if (userToken != null) headers['Authorization'] = 'Bearer $userToken';
+    _refuseWhenOffline();
     try {
       final response = await _dio.request<dynamic>(
         path,
@@ -128,11 +170,15 @@ class ApiClient {
     Map<String, dynamic>? query,
     bool withUser = true,
     bool withMachine = false,
+    bool raw = false,
+    bool signOutOn401 = true,
+    String? asUser,
     Map<String, String>? extraHeaders,
   }) async {
     final headers = <String, String>{...?extraHeaders};
-    if (withUser && userToken != null) {
-      headers['Authorization'] = 'Bearer $userToken';
+    final bearer = asUser ?? userToken;
+    if (withUser && bearer != null) {
+      headers['Authorization'] = 'Bearer $bearer';
     }
     final params = <String, dynamic>{...?query};
     if (withMachine && machineToken != null) {
@@ -143,6 +189,7 @@ class ApiClient {
       data = {...body, 'pos_machine_token': machineToken};
     }
 
+    _refuseWhenOffline();
     try {
       final response = await _dio.request<dynamic>(
         path,
@@ -150,9 +197,15 @@ class ApiClient {
         queryParameters: params.isEmpty ? null : params,
         options: Options(method: method, headers: headers),
       );
-      return unwrap(response.data);
+      return raw ? response.data : unwrap(response.data);
     } on DioException catch (error) {
-      throw _mapError(error);
+      final reply = error.response?.data;
+      // The server's own reason, not dio's generic paragraph, is what explains a refusal later.
+      final reason = reply is Map ? reply['message'] ?? reply['error'] : null;
+      trace('$method $path failed: ${error.type.name} ${error.response?.statusCode ?? ''} ${reason ?? ''}'
+          '${error.response?.realUri.path == null || error.response!.realUri.path.endsWith(path) ? '' : ' at ${error.response!.realUri.path}'}'
+          '${error.response?.redirects.isNotEmpty ?? false ? ' after redirect' : ''}');
+      throw _mapError(error, signOutOn401: signOutOn401);
     }
   }
 
@@ -182,9 +235,10 @@ class ApiClient {
     return map;
   }
 
-  ApiException _mapError(DioException error) {
+  ApiException _mapError(DioException error, {bool signOutOn401 = true}) {
     final response = error.response;
-    if (response == null) {
+    // The main till answered, but it cannot reach TableTrack either.
+    if (response == null || response.headers.value(hubOfflineHeader) != null) {
       return ApiException(
         failure: ApiFailure.offline,
         message: 'لا يوجد اتصال بالسيرفر.',
@@ -207,7 +261,7 @@ class ApiClient {
     if (message.isEmpty) message = 'خطأ ($status)';
 
     if (status == 401) {
-      onUnauthorized?.call();
+      if (signOutOn401) onUnauthorized?.call();
       return ApiException(
         failure: ApiFailure.unauthorized,
         message: message,
@@ -217,6 +271,7 @@ class ApiClient {
       );
     }
     if (status == 403) {
+      if (accountLockCodes.contains(code)) onAccountLocked?.call();
       return ApiException(
         failure: code == 'manager_approval_required'
             ? ApiFailure.managerApprovalRequired

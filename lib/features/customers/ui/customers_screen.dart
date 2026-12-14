@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
-import '../../../core/json.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
+import '../data/customer_lookup.dart';
 import '../domain/models.dart';
+import '../../sale/controllers/sale_controller.dart';
 import 'customers_view.dart';
+import 'new_customer_dialog.dart';
 
 
 class CustomersController extends Notifier<CustomersSearch> {
@@ -21,17 +25,16 @@ class CustomersController extends Notifier<CustomersSearch> {
 final customersSearchProvider =
     NotifierProvider<CustomersController, CustomersSearch>(CustomersController.new);
 
-final customersProvider = FutureProvider.autoDispose<List<Customer>>((ref) async {
+final customersProvider = FutureProvider<List<Customer>>((ref) async {
   final search = ref.watch(customersSearchProvider);
   final services = ref.read(servicesProvider);
-  final data = await services.api.get('/pos/customers', query: {
-    if (search.query.length >= 2) 'search': search.query,
-  });
-  return asMapList(data).map(Customer.fromJson).toList();
+  return searchCustomers(services.api, KvCache(services.db), search.query);
 });
 
 class CustomersScreen extends ConsumerWidget {
-  const CustomersScreen({super.key});
+  const CustomersScreen({super.key, required this.onOpenSale});
+
+  final VoidCallback onOpenSale;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -41,11 +44,20 @@ class CustomersScreen extends ConsumerWidget {
     return CustomersView(
       customers: customers.value ?? const [],
       search: search,
-      loading: customers.isLoading,
-      error: customers.hasError ? '${customers.error}' : null,
+      loading: customers.isLoading && !customers.hasValue,
+      error: customers.hasError ? cashierMessage(customers.error) : null,
       onQuery: controller.setQuery,
       onSort: controller.setSort,
       onRefresh: () => ref.invalidate(customersProvider),
+      onNewOrder: ref.read(sessionProvider).can('Create Order')
+          ? (customer) {
+              ref.read(saleProvider.notifier).setCustomer(customer);
+              onOpenSale();
+            }
+          : null,
+      onNewCustomer: () async {
+        if (await askNewCustomer(context) != null) ref.invalidate(customersProvider);
+      },
     );
   }
 }

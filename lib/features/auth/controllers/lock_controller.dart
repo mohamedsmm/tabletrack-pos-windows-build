@@ -1,9 +1,12 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
+import '../../../core/diag/trace.dart';
 import '../../../core/api/api_exception.dart';
+import '../../../core/db/kv_cache.dart';
 import '../../../core/money.dart';
 import '../../shift/data/shift_repository.dart';
 import '../data/auth_repository.dart';
@@ -37,11 +40,26 @@ class LockController extends Notifier<LockScreenState> {
 
   AuthRepository get _auth => AuthRepository(ref.read(servicesProvider).api);
 
-  StaffCredentialsStore get _staff =>
-      StaffCredentialsStore(ref.read(servicesProvider).db);
+  StaffCredentialsStore get _staff {
+    final services = ref.read(servicesProvider);
+    // The browser cannot open the drift database yet, so the staff rows live in
+    // localStorage there; on Windows/Android they stay in the local database.
+    return StaffCredentialsStore(
+      services.db,
+      secure: kIsWeb ? services.secure : null,
+    );
+  }
 
   Future<void> load() async {
     state = state.copyWith(loading: true, clearError: true);
+    // Staff who signed in here before show at once; the server's list replaces them when it answers.
+    final known = await _staff.all();
+    if (known.isNotEmpty && state.users.isEmpty) {
+      state = state.copyWith(
+        users: [for (final row in known) PinUser(id: row.userId, name: row.name)],
+        loading: false,
+      );
+    }
     try {
       final users = await _auth.pinUsers();
       ref.read(connectivityProvider.notifier).markOnline();
@@ -60,7 +78,17 @@ class LockController extends Notifier<LockScreenState> {
           offline: true,
         );
       } else {
-        state = state.copyWith(loading: false, error: error.displayMessage);
+        // A device that is not activated cannot list staff at all. Say that
+        // instead of showing an empty list the cashier cannot act on.
+        final notActivated = error.statusCode == 401 &&
+            error.message.toLowerCase().contains('not activated');
+        state = state.copyWith(
+          loading: false,
+          needsActivation: notActivated,
+          error: notActivated
+              ? 'الجهاز غير مفعّل. اكتب كود التفعيل من لوحة التحكم ← إعدادات الأجهزة.'
+              : error.displayMessage,
+        );
       }
     }
   }
@@ -95,21 +123,34 @@ class LockController extends Notifier<LockScreenState> {
     final services = ref.read(servicesProvider);
     state = state.copyWith(loading: true, clearError: true);
     try {
-      final signed = await _auth.pinLogin(userId: user.id, pin: state.pin);
+      // Every await here is bounded: a storage or network call that never
+      // returns used to leave the screen on «جارٍ التحقق…» for ever.
+      trace('pin-login start');
+      final signed = await _auth
+          .pinLogin(userId: user.id, pin: state.pin)
+          .timeout(const Duration(seconds: 20));
+      trace('pin-login done token=${signed.token.isEmpty ? 'empty' : 'present'}');
       final session = ref.read(sessionProvider);
       final machineId = session.machinePublicId ?? services.deviceId;
+      trace('hashPin start');
       final hash = await StaffCredentialsStore.hashPin(
         pin: state.pin,
         machinePublicId: machineId,
         userId: user.id,
       );
-      await _staff.save(
-        userId: user.id,
-        name: user.name,
-        token: signed.token,
-        pinHash: hash,
-      );
-      await _completeSignIn(signed, user.name);
+      trace('staff save start');
+      await _staff
+          .save(
+            userId: user.id,
+            name: user.name,
+            token: signed.token,
+            pinHash: hash,
+          )
+          .timeout(const Duration(seconds: 12));
+      trace('staff save done');
+      await _completeSignIn(signed, user.name)
+          .timeout(const Duration(seconds: 30));
+      trace('completeSignIn done');
       return true;
     } on ApiException catch (error) {
       if (error.isOffline) {
@@ -120,6 +161,17 @@ class LockController extends Notifier<LockScreenState> {
         pin: '',
         attempts: state.attempts + 1,
         error: error.displayMessage,
+      );
+      return false;
+    } catch (error) {
+      // Anything that is not an ApiException (a storage timeout, a plugin that
+      // is missing on this platform) still has to end the spinner and show a
+      // retry, never hang.
+      debugPrint('sign-in failed: $error');
+      state = state.copyWith(
+        loading: false,
+        pin: '',
+        error: 'تعذّر إكمال الدخول. حاول مرة أخرى.',
       );
       return false;
     }
@@ -136,7 +188,7 @@ class LockController extends Notifier<LockScreenState> {
         loading: false,
         offline: true,
         pin: '',
-        error: 'هذا الموظف لم يدخل على هذا الجهاز قبل كده. لازم إنترنت أول مرة.',
+        error: 'لم يدخل هذا الموظف على هذا الجهاز من قبل. يلزم اتصال بالإنترنت في المرة الأولى.',
       );
       return false;
     }
@@ -144,7 +196,7 @@ class LockController extends Notifier<LockScreenState> {
       state = state.copyWith(
         loading: false,
         pin: '',
-        error: 'الموظف مقفول بعد 5 محاولات غلط. وصّل الإنترنت.',
+        error: 'أُغلق دخول الموظف بعد 5 محاولات خاطئة. اتصل بالإنترنت للمتابعة.',
       );
       return false;
     }
@@ -162,7 +214,7 @@ class LockController extends Notifier<LockScreenState> {
         offline: true,
         error: attempts >= 5
             ? 'قفلنا هذا الموظف لحد ما يرجع الإنترنت.'
-            : 'الرقم السري غلط. باقي ${5 - attempts} محاولات.',
+            : 'الرقم السري غير صحيح. متبقٍ ${5 - attempts} محاولات.',
       );
       return false;
     }
@@ -189,47 +241,42 @@ class LockController extends Notifier<LockScreenState> {
 
   Future<void> _completeSignIn(SignedInUser signed, String name) async {
     final services = ref.read(servicesProvider);
-    var permissions = signed.permissions;
-    var roles = signed.roles;
-    String? restaurantName = ref.read(sessionProvider).restaurantName;
-    String? branchName = ref.read(sessionProvider).branchName;
-    String? timezone = ref.read(sessionProvider).timezone;
-    String? currency = ref.read(sessionProvider).currency;
-
-    try {
-      final config = await _auth.config();
-      final restaurant = config['restaurant'] is Map ? config['restaurant'] as Map : const {};
-      final branch = config['branch'] is Map ? config['branch'] as Map : const {};
-      restaurantName = (restaurant['name'] ?? restaurant['restaurant_name'])?.toString() ??
-          restaurantName;
-      branchName = (branch['name'] ?? branch['branch_name'])?.toString() ?? branchName;
-      timezone = branch['timezone']?.toString() ?? timezone;
-      currency = restaurant['currency']?.toString() ?? currency;
-      final perms = await _auth.permissions();
-      permissions = perms.permissions;
-      roles = perms.roles;
-      ref.read(connectivityProvider.notifier).markOnline();
-    } catch (_) {
-      // Config is a nicety here; the session still opens.
-    }
-
+    // The token from pin-login has to be on the client before anything else
+    // runs: /platform/config was going out with no Authorization at all and
+    // came back 401, which kept the till from loading the menu.
+    services.api.userToken = signed.token;
+    trace('api user token set');
+    final permissions = signed.permissions.isNotEmpty
+        ? (roles: signed.roles, permissions: signed.permissions)
+        : await _cachedPermissions(signed.id);
     final session = ref.read(sessionProvider).copyWith(
           userToken: signed.token,
           userId: signed.id,
           userName: name,
           userEmail: signed.email,
-          roles: roles,
-          permissions: permissions,
-          restaurantName: restaurantName,
-          branchName: branchName,
-          timezone: timezone,
-          currency: currency,
+          roles: permissions?.roles ?? signed.roles,
+          permissions: permissions?.permissions ?? const [],
         );
-    await ref.read(sessionProvider.notifier).update(session);
+    trace('session update start');
+    await ref
+        .read(sessionProvider.notifier)
+        .update(session)
+        .timeout(const Duration(seconds: 12));
+    trace('session update done');
+
+    // The restaurant header and the permission list are decoration for the
+    // till, and /platform/config has answered in tens of seconds. The cashier
+    // gets the sale screen now; these fill in behind them.
+    unawaited(_loadHeaderContext());
+    unawaited(_loadPermissions(signed.id));
 
     // A shift must be open before the till can sell.
     try {
-      final active = await ShiftRepository(services.api).activeSession();
+      trace('shift session start');
+      final active = await ShiftRepository(services.api, services.sync, KvCache(services.db))
+          .quickActiveSession()
+          .timeout(const Duration(seconds: 12));
+      trace('shift session done active=${active?.id}');
       state = state.copyWith(
         loading: false,
         awaitingShift: active == null,
@@ -240,14 +287,82 @@ class LockController extends Notifier<LockScreenState> {
     }
   }
 
+  /// Fills the header names, timezone and currency after the till is already
+  /// open. Every step is optional and bounded.
+  Future<void> _loadHeaderContext() async {
+    try {
+      trace('config start');
+      final config = await _auth.config().timeout(const Duration(seconds: 30));
+      trace('config done');
+      final restaurant =
+          config['restaurant'] is Map ? config['restaurant'] as Map : const {};
+      final branch = config['branch'] is Map ? config['branch'] as Map : const {};
+      final session = ref.read(sessionProvider).copyWith(
+            restaurantName: (restaurant['name'] ?? restaurant['restaurant_name'])
+                    ?.toString() ??
+                ref.read(sessionProvider).restaurantName,
+            branchName:
+                (branch['name'] ?? branch['branch_name'])?.toString() ??
+                    ref.read(sessionProvider).branchName,
+            timezone: branch['timezone']?.toString() ??
+                ref.read(sessionProvider).timezone,
+            currency: restaurant['currency']?.toString() ??
+                ref.read(sessionProvider).currency,
+          );
+      await ref.read(sessionProvider.notifier).update(session);
+      ref.read(connectivityProvider.notifier).markOnline();
+    } catch (error) {
+      trace('header context failed: $error');
+    }
+  }
+
+  // Kept per staff member, so one person's list is never handed to the next one on this device.
+  String _permissionsKey(int? userId) => 'platform.permissions.$userId';
+
+  Future<({List<String> roles, List<String> permissions})?> _cachedPermissions(int? userId) async {
+    final cached = await KvCache(ref.read(servicesProvider).db).read(_permissionsKey(userId));
+    final list = cached is Map ? cached['permissions'] : null;
+    if (list is! List || list.isEmpty) return null;
+    final roles = cached['roles'];
+    return (
+      roles: [if (roles is List) for (final role in roles) '$role'],
+      permissions: [for (final permission in list) '$permission'],
+    );
+  }
+
+  /// Refreshes the signed-in staff member's permissions on its own, so a slow
+  /// /platform/config can no longer leave the till with none.
+  Future<void> _loadPermissions(int? userId) async {
+    try {
+      trace('permissions start');
+      final perms = await _auth.permissions().timeout(const Duration(seconds: 30));
+      trace('permissions done');
+      // Unreadable: the list from sign-in or the last one for this person stands.
+      if (perms == null) return;
+      if (ref.read(sessionProvider).userId != userId) return;
+      await KvCache(ref.read(servicesProvider).db).write(_permissionsKey(userId), {
+        'roles': perms.roles,
+        'permissions': perms.permissions,
+      });
+      await ref.read(sessionProvider.notifier).update(
+            ref.read(sessionProvider).copyWith(roles: perms.roles, permissions: perms.permissions),
+          );
+      ref.read(connectivityProvider.notifier).markOnline();
+    } catch (error) {
+      trace('permissions failed: $error');
+    }
+  }
+
   Future<bool> openShift() async {
     final services = ref.read(servicesProvider);
     state = state.copyWith(loading: true, clearError: true);
     try {
-      await ShiftRepository(services.api)
+      await ShiftRepository(services.api, services.sync, KvCache(services.db))
           .open(openingBalance: state.openingAmount);
+      // The gate listens to this state; setting awaitingShift here is what
+      // clears it. Reading shiftGateProvider from here would close a cycle
+      // (gate -> lockProvider -> gate) and Riverpod throws.
       state = state.copyWith(loading: false, awaitingShift: false);
-      ref.read(shiftGateProvider.notifier).set(false);
       return true;
     } on ApiException catch (error) {
       state = state.copyWith(loading: false, error: error.displayMessage);

@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import '../money.dart';
 import 'escpos.dart';
@@ -50,6 +51,7 @@ class ReceiptDocument {
     this.footer,
     this.paper = PaperWidth.mm80,
     this.codePage = EscPosCodePage.cp1256,
+    this.drawing,
   });
 
   /// Columns for the loaded paper.
@@ -60,6 +62,18 @@ class ReceiptDocument {
   final String? footer;
   final PaperWidth paper;
   final EscPosCodePage codePage;
+
+  /// The designed paper at the given width in dots; text mode still prints [lines].
+  final Future<ui.Image> Function(int widthDots)? drawing;
+
+  ReceiptDocument withDrawing(Future<ui.Image> Function(int widthDots) draw) => ReceiptDocument(
+        title: title,
+        lines: lines,
+        footer: footer,
+        paper: paper,
+        codePage: codePage,
+        drawing: draw,
+      );
 
   String toPlainText() {
     final buffer = StringBuffer();

@@ -39,12 +39,13 @@ class _SyncToastState extends ConsumerState<SyncToast> {
         snapshot.pending == 0 &&
         snapshot.failed == 0;
     _hide?.cancel();
-    if (!_visible) setState(() => _visible = true);
+    // Nothing to report: the header already says the till is connected, and a
+    // bar here sat on top of the connection pill and the sync time.
     if (allUp) {
-      _hide = Timer(const Duration(seconds: 2), () {
-        if (mounted) setState(() => _visible = false);
-      });
+      if (_visible) setState(() => _visible = false);
+      return;
     }
+    if (!_visible) setState(() => _visible = true);
   }
 
   @override
@@ -59,7 +60,7 @@ class _SyncToastState extends ConsumerState<SyncToast> {
     // The trailing edge of the header strip is the one spot the pages leave
     // empty: the search field and the title both live on the other side.
     return PositionedDirectional(
-      top: 8,
+      top: 52,
       end: 12,
       child: IgnorePointer(
         ignoring: !_visible,

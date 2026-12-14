@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/api/api_exception.dart';
@@ -27,16 +28,26 @@ class SessionController extends Notifier<Session> {
     api.baseUrl = session.baseUrl ?? AppConfig.defaultBaseUrl;
     api.userToken = session.userToken;
     api.machineToken = session.machineToken;
+    api.workOffline = session.offlineTestMode;
+    Palette.useAccent(Color(session.accentColor ?? Palette.brand.toARGB32()));
+    Motion.calm = session.calmMotion;
   }
 
   Future<void> update(Session next) async {
+    final services = ref.read(servicesProvider);
+    if (next.branchId != null) await services.db.keepBranch('${next.restaurantId}:${next.branchId}');
     _apply(next);
-    await ref.read(servicesProvider).sessionStore.save(next);
+    await services.sessionStore.save(next);
     state = next;
   }
 
   Future<void> signOut() async {
     await update(state.copyWith(clearUser: true));
+  }
+
+  // Back to the activation screen; the device id stays, so the dashboard reuses its row.
+  Future<void> deactivate() async {
+    await update(state.copyWith(clearUser: true, machineToken: ''));
   }
 
   Future<void> setTheme(bool dark) => update(state.copyWith(themeDark: dark));
@@ -98,7 +109,7 @@ final noticeProvider = NotifierProvider<NoticeController, Notice?>(
 /// Turns any exception into something the cashier can read.
 String readableError(Object error) {
   if (error is ApiException) return error.displayMessage;
-  return 'حصل خطأ غير متوقع. حاول تاني.';
+  return 'حدث خطأ غير متوقع. حاول مرة أخرى.';
 }
 
 Palette paletteFor(bool dark) => dark ? Palette.dark : Palette.light;

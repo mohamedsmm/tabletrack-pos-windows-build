@@ -1,38 +1,52 @@
 version: 1.0.{build}
 image: Visual Studio 2022
-clone_depth: 1
 
 environment:
   FLUTTER_VERSION: 3.50.2
-  FLUTTER_ROOT: C:\flutter
+  ISCC: C:\Program Files (x86)\Inno Setup 6\ISCC.exe
 
 install:
-  - ps: |
-      # The Visual Studio 2022 image already ships a Flutter SDK in C:\flutter, so the
-      # clone below fails with "destination path already exists" unless it is cleared.
-      if (Test-Path C:\flutter) { Remove-Item C:\flutter -Recurse -Force }
-      # git writes clone progress to stderr, and AppVeyor fails a command that writes
-      # to stderr, so git's stderr is folded into stdout.
-      $env:GIT_REDIRECT_STDERR = "2>&1"
-      git clone --depth 1 --branch $env:FLUTTER_VERSION https://github.com/flutter/flutter.git C:\flutter
-      if ($LASTEXITCODE -ne 0) { throw "flutter clone failed" }
-      $env:GIT_REDIRECT_STDERR = $null
+  - if exist C:\flutter rmdir /s /q C:\flutter
+  - git clone --depth 1 --branch %FLUTTER_VERSION% https://github.com/flutter/flutter.git C:\flutter
   - set PATH=C:\flutter\bin;%PATH%
   - flutter --version
-  - flutter config --no-analytics
-  - flutter precache --windows
+  - flutter config --enable-windows-desktop
   - flutter pub get
+  # The image ships Inno 6.2, which predates x64compatible; the current 6.x reads the script as written.
+  - choco upgrade innosetup -y --no-progress
+  # Older Inno builds keep Arabic among the unofficial translations, which the installer does not ship.
+  - ps: |
+      $lang = 'C:\Program Files (x86)\Inno Setup 6\Languages\Arabic.isl'
+      if (-not (Test-Path $lang)) {
+        foreach ($path in 'Files/Languages/Arabic.isl', 'Files/Languages/Unofficial/Arabic.isl') {
+          try { Invoke-WebRequest "https://raw.githubusercontent.com/jrsoftware/issrc/main/$path" -OutFile $lang; break } catch {}
+        }
+      }
 
 build_script:
-  - flutter build windows --release
+  # The designed receipt is saved as a picture, so each build shows how it prints.
+  - mkdir build\receipt-preview
+  - set RECEIPT_PREVIEW_DIR=%APPVEYOR_BUILD_FOLDER%\build\receipt-preview
+  # The main till's offline order rules and device-first saving; a failure stops the installer from being built.
+  - flutter test test/hub_store_test.dart test/offline_first_test.dart test/branch_mirror_test.dart test/appearance_test.dart test/incoming_calls_test.dart test/plan_payment_test.dart test/receipt_design_test.dart test/branch_switch_test.dart test/app_update_test.dart test/item_tax_test.dart test/cart_merge_test.dart test/account_lock_test.dart
+  - flutter build windows --release --build-name %APPVEYOR_BUILD_VERSION% --build-number %APPVEYOR_BUILD_NUMBER% --dart-define=APP_VERSION=%APPVEYOR_BUILD_VERSION%
 
 after_build:
+  # The Visual C++ runtime sits next to the exe, so a fresh Windows needs no redistributable.
   - ps: |
-      $src = "build\windows\x64\runner\Release"
-      if (-not (Test-Path $src)) { throw "release folder missing: $src" }
-      Compress-Archive -Path "$src\*" -DestinationPath "tabletrack-pos-windows.zip" -Force
-      Get-Item "tabletrack-pos-windows.zip" | Select-Object Name, Length
+      $release = "$env:APPVEYOR_BUILD_FOLDER\build\windows\x64\runner\Release"
+      foreach ($dll in 'msvcp140.dll', 'msvcp140_1.dll', 'msvcp140_2.dll', 'vcruntime140.dll', 'vcruntime140_1.dll') {
+        if (Test-Path "C:\Windows\System32\$dll") { Copy-Item "C:\Windows\System32\$dll" $release -Force }
+      }
+  - '"%ISCC%" /DAppVersion=%APPVEYOR_BUILD_VERSION% installer\tabletrack_pos.iss'
+  - 7z a tabletrack_pos_windows_%APPVEYOR_BUILD_NUMBER%.zip "%APPVEYOR_BUILD_FOLDER%\build\windows\x64\runner\Release\*"
 
 artifacts:
-  - path: tabletrack-pos-windows.zip
-    name: tabletrack-pos-windows
+  - path: build\receipt-preview\*.png
+    name: receipt_preview
+  - path: build\installer\iCodetPOS-Setup-*.exe
+    name: tabletrack_pos_setup
+  - path: tabletrack_pos_windows_*.zip
+    name: tabletrack_pos_windows
+
+test: off

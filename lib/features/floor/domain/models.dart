@@ -58,8 +58,8 @@ class PosTable {
 
   bool get isRunning => state == TableState.running;
 
-  /// A table only takes a new order when the server says it is free.
-  bool get isFree => state == TableState.available;
+  // A table this user holds is theirs to order on; TableTrack only refuses other users.
+  bool get isFree => state == TableState.available || state == TableState.lockedByMe;
   bool get isLocked => state == TableState.lockedByOther || state == TableState.lockedByMe;
 
   factory PosTable.fromJson(Map<String, dynamic> json) {

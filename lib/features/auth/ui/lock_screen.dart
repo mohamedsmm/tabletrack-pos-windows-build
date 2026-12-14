@@ -9,6 +9,7 @@ import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../controllers/lock_controller.dart';
 import '../domain/models.dart';
+import '../../activation/ui/activate_screen.dart';
 import 'lock_view.dart';
 
 class LockScreen extends ConsumerWidget {
@@ -37,6 +38,9 @@ class LockScreen extends ConsumerWidget {
       onOpenShift: controller.openShift,
       onPasswordLogin: controller.loginWithPassword,
       onRefreshUsers: controller.load,
+      onActivate: () => Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ActivateScreen()),
+      ),
     );
   }
 }

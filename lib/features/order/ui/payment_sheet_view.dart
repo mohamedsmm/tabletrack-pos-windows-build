@@ -200,7 +200,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
             ),
             const SizedBox(height: 8),
             Text(
-              'الباقي بيتحسب على السيرفر وبيظهر بعد التحصيل.',
+              'يُحسب الباقي على السيرفر ويظهر بعد التحصيل.',
               style: T.tiny.copyWith(color: p.t4, fontSize: 10.5),
             ),
           ] else
@@ -224,7 +224,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
                 const SizedBox(width: 6),
                 Expanded(
                   child: Text(
-                    'الدفعة محفوظة على الجهاز وهتترفع أول ما النت يرجع.',
+                    'الدفعة محفوظة على الجهاز وستُرفع عند عودة الاتصال.',
                     style: T.tiny.copyWith(color: p.t3, fontSize: 11),
                   ),
                 ),
@@ -238,7 +238,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
               height: 52,
               fontSize: 14,
               color: Palette.accent,
-              foreground: const Color(0xFF0A0A0B),
+              foreground: Palette.onAccent,
               onTap: !_valid || widget.busy
                   ? null
                   : () => widget.onConfirm?.call(_entered, _method),
@@ -249,7 +249,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
               height: 52,
               fontSize: 14,
               color: Palette.accent,
-              foreground: const Color(0xFF0A0A0B),
+              foreground: Palette.onAccent,
               onTap: widget.onClose,
             ),
         ],
@@ -330,7 +330,7 @@ class _PaymentSheetViewState extends State<PaymentSheetView> {
 
   Widget _methodTile(Palette p, String value, String label, IconData icon) {
     final active = _method == value;
-    return GestureDetector(
+    return Tappable(
       onTap: () => setState(() => _method = value),
       child: Container(
         height: 52,
@@ -371,7 +371,7 @@ class DirectionTapIcon extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         width: 40,

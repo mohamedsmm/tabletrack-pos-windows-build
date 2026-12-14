@@ -7,6 +7,9 @@ import '../core/theme/tokens.dart';
 import '../features/activation/ui/activate_screen.dart';
 import '../features/auth/controllers/lock_controller.dart';
 import '../features/auth/ui/lock_screen.dart';
+import '../features/lan/controllers/lan_controller.dart';
+import '../features/license/controllers/license_gate.dart';
+import '../features/license/ui/license_blocked_screen.dart';
 import 'home_shell.dart';
 import 'providers.dart';
 
@@ -17,9 +20,11 @@ class PosApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
     final palette = session.themeDark ? Palette.dark : Palette.light;
+    // The brand colour is read straight from Palette, so every screen is rebuilt in place when it changes.
+    ref.listen(sessionProvider.select((s) => s.accentColor), (_, _) => WidgetsBinding.instance.reassembleApplication());
 
     return MaterialApp(
-      title: 'كاشير المطاعم',
+      title: 'iCodet POS',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.build(palette),
       locale: const Locale('ar', 'EG'),
@@ -32,8 +37,8 @@ class PosApp extends ConsumerWidget {
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: MediaQuery.withClampedTextScaling(
-          minScaleFactor: 1,
-          maxScaleFactor: 1.15,
+          minScaleFactor: session.largeText ? 1.12 : 1,
+          maxScaleFactor: session.largeText ? 1.25 : 1.15,
           child: child ?? const SizedBox.shrink(),
         ),
       ),
@@ -49,6 +54,8 @@ class RootGate extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
+    // Started with the app, so the main till serves the others even on the lock screen.
+    ref.watch(lanProvider.select((state) => state.config.role));
     if (!session.isActivated) {
       return const ActivateScreen();
     }
@@ -56,6 +63,8 @@ class RootGate extends ConsumerWidget {
     if (!session.isSignedIn || shiftPending) {
       return const LockScreen();
     }
+    final blocked = ref.watch(licenseGateProvider).value;
+    if (blocked != null) return LicenseBlockedScreen(reason: blocked);
     return const HomeShell();
   }
 }

@@ -79,43 +79,7 @@ class CardBox extends StatelessWidget {
       child: child,
     );
     if (onTap == null) return content;
-    return _HoverTap(onTap: onTap!, radius: radius, child: content);
-  }
-}
-
-class _HoverTap extends StatefulWidget {
-  const _HoverTap({
-    required this.child,
-    required this.onTap,
-    required this.radius,
-  });
-
-  final Widget child;
-  final VoidCallback onTap;
-  final double radius;
-
-  @override
-  State<_HoverTap> createState() => _HoverTapState();
-}
-
-class _HoverTapState extends State<_HoverTap> {
-  bool _hover = false;
-
-  @override
-  Widget build(BuildContext context) {
-    return MouseRegion(
-      cursor: SystemMouseCursors.click,
-      onEnter: (_) => setState(() => _hover = true),
-      onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTap: widget.onTap,
-        child: AnimatedScale(
-          duration: const Duration(milliseconds: 120),
-          scale: _hover ? 1.0 : 1.0,
-          child: widget.child,
-        ),
-      ),
-    );
+    return Tappable(onTap: onTap, pressedScale: 0.985, child: content);
   }
 }
 
@@ -151,17 +115,23 @@ class PrimaryButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final active = enabled && onTap != null;
-    final button = _Pressable(
+    final fill = color ?? Palette.accent;
+    final button = Tappable(
+      dimWhenDisabled: true,
       onTap: active ? onTap : null,
-      child: Container(
+      child: AnimatedContainer(
+        duration: Motion.of(180),
+        curve: Curves.easeOut,
         height: height,
         padding: EdgeInsets.symmetric(horizontal: icon == null ? 18 : 12),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: active
-              ? (color ?? Palette.accent)
-              : (color ?? Palette.accent).withValues(alpha: 0.45),
+          color: active ? fill : fill.withValues(alpha: 0.45),
           borderRadius: BorderRadius.circular(radius),
+          boxShadow: [
+            if (active)
+              BoxShadow(color: fill.withValues(alpha: 0.28), blurRadius: 14, offset: const Offset(0, 5)),
+          ],
         ),
         child: Row(
           mainAxisSize: expand ? MainAxisSize.max : MainAxisSize.min,
@@ -171,7 +141,7 @@ class PrimaryButton extends StatelessWidget {
               Icon(
                 icon,
                 size: 20,
-                color: foreground ?? const Color(0xFF0A0A0B),
+                color: foreground ?? Palette.onAccent,
               ),
               const SizedBox(width: 10),
             ],
@@ -184,7 +154,7 @@ class PrimaryButton extends StatelessWidget {
                   maxLines: 1,
                   style: T.button.copyWith(
                     fontSize: fontSize,
-                    color: foreground ?? const Color(0xFF0A0A0B),
+                    color: foreground ?? Palette.onAccent,
                   ),
                 ),
               ),
@@ -194,7 +164,7 @@ class PrimaryButton extends StatelessWidget {
               Icon(
                 iconTrailing,
                 size: 20,
-                color: foreground ?? const Color(0xFF0A0A0B),
+                color: foreground ?? Palette.onAccent,
               ),
             ],
           ],
@@ -230,9 +200,12 @@ class SoftButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return _Pressable(
+    return Tappable(
+      dimWhenDisabled: true,
       onTap: onTap,
-      child: Container(
+      child: AnimatedContainer(
+        duration: Motion.of(180),
+        curve: Curves.easeOut,
         height: height,
         padding: EdgeInsets.symmetric(horizontal: icon == null ? 16 : 8),
         alignment: Alignment.center,
@@ -248,7 +221,7 @@ class SoftButton extends StatelessWidget {
               Icon(
                 icon,
                 size: 18,
-                color: active ? const Color(0xFF0A0A0B) : (foreground ?? p.t2),
+                color: active ? Palette.onAccent : (foreground ?? p.t2),
               ),
               const SizedBox(width: 8),
             ],
@@ -262,7 +235,7 @@ class SoftButton extends StatelessWidget {
                   style: T.label.copyWith(
                     fontSize: fontSize,
                     color: active
-                        ? const Color(0xFF0A0A0B)
+                        ? Palette.onAccent
                         : (foreground ?? p.t2),
                   ),
                 ),
@@ -294,7 +267,8 @@ class GhostButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return _Pressable(
+    return Tappable(
+      dimWhenDisabled: true,
       onTap: onTap,
       child: Container(
         height: height,
@@ -330,47 +304,98 @@ class GhostButton extends StatelessWidget {
   }
 }
 
-class _Pressable extends StatefulWidget {
-  const _Pressable({required this.child, this.onTap});
+class Tappable extends StatefulWidget {
+  const Tappable({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.dimWhenDisabled = false,
+    this.pressedScale = 0.97,
+  });
 
   final Widget child;
   final VoidCallback? onTap;
+  final bool dimWhenDisabled;
+  final double pressedScale;
 
   @override
-  State<_Pressable> createState() => _PressableState();
+  State<Tappable> createState() => _TappableState();
 }
 
-class _PressableState extends State<_Pressable> {
+class _TappableState extends State<Tappable> {
   bool _down = false;
   bool _hover = false;
+  DateTime _lastTap = DateTime(0);
+
+  void _tap() {
+    final now = DateTime.now();
+    // A second touch within this window is the same press, not a new order line or a second payment.
+    if (now.difference(_lastTap) < const Duration(milliseconds: 350)) return;
+    _lastTap = now;
+    widget.onTap?.call();
+  }
+
+  void _press(bool down) {
+    if (_down != down && mounted) setState(() => _down = down);
+  }
 
   @override
   Widget build(BuildContext context) {
     final clickable = widget.onTap != null;
+    final opacity = !clickable ? (widget.dimWhenDisabled ? 0.55 : 1.0) : (_down ? 0.88 : 1.0);
+    // A small lift under the mouse, a firm press, and a short spring back on release.
+    final lift = (1 - widget.pressedScale) * 0.35;
+    final scale = Motion.calm || !clickable
+        ? 1.0
+        : _down
+            ? widget.pressedScale - 0.01
+            : (_hover ? 1 + lift : 1.0);
     return MouseRegion(
       cursor: clickable ? SystemMouseCursors.click : SystemMouseCursors.basic,
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
-      child: GestureDetector(
-        onTapDown: clickable ? (_) => setState(() => _down = true) : null,
-        onTapCancel: clickable ? () => setState(() => _down = false) : null,
-        onTapUp: clickable
-            ? (_) {
-                setState(() => _down = false);
-                widget.onTap?.call();
-              }
-            : null,
-        child: AnimatedScale(
-          scale: _down ? 0.97 : 1,
-          duration: const Duration(milliseconds: 120),
-          child: Opacity(
-            opacity: clickable ? (_hover ? 0.92 : 1) : 0.55,
-            child: widget.child,
+      // Pressed look on first contact: the tap recogniser holds its own down event back about 100 ms on touch screens.
+      child: Listener(
+        onPointerDown: clickable ? (_) => _press(true) : null,
+        onPointerUp: clickable ? (_) => _press(false) : null,
+        onPointerCancel: clickable ? (_) => _press(false) : null,
+        child: GestureDetector(
+          behavior: HitTestBehavior.opaque,
+          onTap: clickable ? _tap : null,
+          onTapCancel: clickable ? () => _press(false) : null,
+          child: AnimatedScale(
+            scale: scale,
+            duration: Motion.of(_down ? 70 : 220),
+            curve: _down ? Curves.easeOutCubic : Curves.easeOutBack,
+            child: AnimatedOpacity(
+              opacity: opacity,
+              duration: Motion.of(90),
+              child: widget.child,
+            ),
           ),
         ),
       ),
     );
   }
+}
+
+class PopIn extends StatelessWidget {
+  const PopIn({super.key, required this.child});
+
+  final Widget child;
+
+  // Runs once when the child first appears; later rebuilds leave it in place.
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0, end: 1),
+        duration: Motion.of(220),
+        curve: Curves.easeOutBack,
+        child: child,
+        builder: (context, value, child) => Opacity(
+          opacity: value.clamp(0, 1),
+          child: Transform.scale(scale: 0.94 + 0.06 * value, child: child),
+        ),
+      );
 }
 
 enum PillTone { neutral, good, bad, warn, accent, info }
@@ -678,6 +703,7 @@ class SearchBox extends StatelessWidget {
     this.height = 48,
     this.width,
     this.trailing,
+    this.autofocus = false,
   });
 
   final String hint;
@@ -686,6 +712,7 @@ class SearchBox extends StatelessWidget {
   final double height;
   final double? width;
   final Widget? trailing;
+  final bool autofocus;
 
   @override
   Widget build(BuildContext context) {
@@ -706,6 +733,7 @@ class SearchBox extends StatelessWidget {
           Expanded(
             child: TextField(
               controller: controller,
+              autofocus: autofocus,
               onChanged: onChanged,
               cursorColor: Palette.accent,
               style: T.body.copyWith(color: p.t1),
@@ -740,6 +768,9 @@ class PosField extends StatelessWidget {
     this.textAlign,
     this.style,
     this.hintStyle,
+    this.latin = false,
+    this.inputFormatters,
+    this.autofocus = false,
   });
 
   final String label;
@@ -759,9 +790,26 @@ class PosField extends StatelessWidget {
   /// which reads as a value next to a dark field label.
   final TextStyle? hintStyle;
 
+  /// Latin-only input (codes, URLs, emails). The app shell is RTL, and a field
+  /// that inherits RTL lays Latin characters out in reverse as they are typed,
+  /// so these fields are pinned to LTR. Numeric keyboards get this too.
+  final bool latin;
+  final List<TextInputFormatter>? inputFormatters;
+  final bool autofocus;
+
+  static bool _latinKeyboard(TextInputType? type) {
+    if (type == null) return false;
+    return type.index == TextInputType.number.index ||
+        type.index == TextInputType.phone.index ||
+        type.index == TextInputType.emailAddress.index ||
+        type.index == TextInputType.url.index ||
+        type.index == TextInputType.datetime.index;
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final ltrInput = latin || _latinKeyboard(keyboardType);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -780,10 +828,13 @@ class PosField extends StatelessWidget {
               Expanded(
                 child: TextField(
                   controller: controller,
-              focusNode: focusNode,
+                  autofocus: autofocus,
+                  focusNode: focusNode,
+                  textDirection: ltrInput ? TextDirection.ltr : null,
                   enabled: enabled,
                   obscureText: obscure,
                   keyboardType: keyboardType,
+                  inputFormatters: inputFormatters,
                   onChanged: onChanged,
                   textAlign: textAlign ?? TextAlign.right,
                   cursorColor: Palette.accent,
@@ -869,7 +920,8 @@ class PosSwitch extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return _Pressable(
+    return Tappable(
+      dimWhenDisabled: true,
       onTap: onChanged == null ? null : () => onChanged!(!value),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 150),
@@ -887,7 +939,7 @@ class PosSwitch extends StatelessWidget {
             width: 24,
             height: 24,
             decoration: BoxDecoration(
-              color: value ? const Color(0xFF0A0A0B) : p.panel,
+              color: value ? Palette.onAccent : p.panel,
               borderRadius: BorderRadius.circular(R.pill),
             ),
           ),
@@ -909,6 +961,8 @@ class SideRail extends StatelessWidget {
     this.onUserTap,
     this.onThemeToggle,
     this.dark = false,
+    this.onOfflineToggle,
+    this.workOffline = false,
     this.onLock,
     this.width = 72,
   });
@@ -921,6 +975,8 @@ class SideRail extends StatelessWidget {
   final VoidCallback? onUserTap;
   final VoidCallback? onThemeToggle;
   final bool dark;
+  final VoidCallback? onOfflineToggle;
+  final bool workOffline;
   final VoidCallback? onLock;
   final double width;
 
@@ -940,31 +996,46 @@ class SideRail extends StatelessWidget {
               color: Palette.accent,
               borderRadius: BorderRadius.circular(16),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.storefront_outlined,
               size: 24,
-              color: Color(0xFF0A0A0B),
+              color: Palette.onAccent,
             ),
           ),
           const SizedBox(height: 18),
           Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  for (var i = 0; i < items.length; i++)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 6),
-                      child: _RailButton(
-                        icon: items[i].icon,
-                        label: items[i].label,
-                        active: i == currentIndex,
-                        onTap: () => onSelect(i),
-                      ),
-                    ),
-                ],
-              ),
+            child: LayoutBuilder(
+              // On a 768-high screen the last pages (shift, settings) sat below the fold with no hint to scroll.
+              builder: (context, constraints) {
+                final slot = (constraints.maxHeight / items.length).clamp(34.0, 54.0);
+                return SingleChildScrollView(
+                  child: Column(
+                    children: [
+                      for (var i = 0; i < items.length; i++)
+                        Padding(
+                          padding: EdgeInsets.only(bottom: slot - 48 > 0 ? slot - 48 : 0),
+                          child: _RailButton(
+                            icon: items[i].icon,
+                            label: items[i].label,
+                            active: i == currentIndex,
+                            size: slot >= 48 ? 44 : slot - 4,
+                            onTap: () => onSelect(i),
+                          ),
+                        ),
+                    ],
+                  ),
+                );
+              },
             ),
           ),
+          if (onOfflineToggle != null)
+            _RailButton(
+              icon: workOffline ? Icons.cloud_off_outlined : Icons.cloud_done_outlined,
+              label: workOffline ? 'يعمل بدون إنترنت · اضغط للاتصال' : 'متصل · اضغط للعمل بدون إنترنت',
+              active: workOffline,
+              color: workOffline ? const Color(0xFFB45309) : null,
+              onTap: onOfflineToggle!,
+            ),
           if (onThemeToggle != null)
             _RailButton(
               icon: dark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -975,7 +1046,8 @@ class SideRail extends StatelessWidget {
             _RailButton(icon: Icons.lock_outline, label: 'قفل', onTap: onLock!),
           const SizedBox(height: 8),
           if (userInitial != null)
-            _Pressable(
+            Tappable(
+              dimWhenDisabled: true,
               onTap: onUserTap,
               child: Container(
                 width: 44,
@@ -994,8 +1066,6 @@ class SideRail extends StatelessWidget {
                 ),
               ),
             ),
-          const SizedBox(height: 6),
-          _RailButton(icon: Icons.info_outline, label: 'معلومات', onTap: () {}),
         ],
       ),
     );
@@ -1008,12 +1078,16 @@ class _RailButton extends StatefulWidget {
     required this.label,
     required this.onTap,
     this.active = false,
+    this.size = 44,
+    this.color,
   });
 
   final IconData icon;
   final String label;
   final VoidCallback onTap;
   final bool active;
+  final double size;
+  final Color? color;
 
   @override
   State<_RailButton> createState() => _RailButtonState();
@@ -1025,8 +1099,9 @@ class _RailButtonState extends State<_RailButton> {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
+    final tint = widget.color ?? Palette.accent;
     final bg = widget.active
-        ? Palette.accent.withValues(alpha: 0.14)
+        ? tint.withValues(alpha: 0.14)
         : (_hover ? p.w06 : Colors.transparent);
     return Tooltip(
       message: widget.label,
@@ -1034,21 +1109,29 @@ class _RailButtonState extends State<_RailButton> {
         cursor: SystemMouseCursors.click,
         onEnter: (_) => setState(() => _hover = true),
         onExit: (_) => setState(() => _hover = false),
-        child: GestureDetector(
+        child: Tappable(
           onTap: widget.onTap,
-          child: Container(
+          pressedScale: 0.9,
+          child: AnimatedContainer(
+            duration: Motion.of(180),
+            curve: Curves.easeOutCubic,
             width: 44,
-            height: 44,
+            height: widget.size,
             margin: const EdgeInsets.symmetric(vertical: 2),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               color: bg,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(
-              widget.icon,
-              size: 22,
-              color: widget.active ? Palette.accent : p.t3,
+            child: AnimatedScale(
+              scale: widget.active ? 1.12 : 1,
+              duration: Motion.of(240),
+              curve: Curves.easeOutBack,
+              child: Icon(
+                widget.icon,
+                size: 22,
+                color: widget.active ? tint : p.t3,
+              ),
             ),
           ),
         ),
@@ -1099,7 +1182,7 @@ class StepTrail extends StatelessWidget {
                   '${i + 1}',
                   style: T.tiny.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: i == current ? const Color(0xFF0A0A0B) : p.t3,
+                    color: i == current ? Palette.onAccent : p.t3,
                   ),
                 ),
               ),
@@ -1146,7 +1229,8 @@ class KeyPad extends StatelessWidget {
       return Semantics(
         label: aria ?? label,
         button: true,
-        child: _Pressable(
+        child: Tappable(
+          dimWhenDisabled: true,
           onTap: onTap,
           child: Container(
             height: keyHeight,

@@ -250,11 +250,15 @@ class ShiftInstrumentView extends StatefulWidget {
     this.onShowOrders,
     this.onClose,
     this.onOpen,
+    this.onMovement,
+    this.onXReport,
   });
 
   final CashSession? session;
+  final VoidCallback? onXReport;
   final List<CashMovement> movements;
   final List<Denomination> denominations;
+  final VoidCallback? onMovement;
   final VoidCallback onRefresh;
   final bool loading;
   final String? error;
@@ -323,6 +327,23 @@ class _ShiftInstrumentViewState extends State<ShiftInstrumentView>
             const Spacer(),
             _statusChip(p, session),
             const SizedBox(width: 8),
+            if (widget.onMovement != null) ...[
+              SoftButton(
+                label: 'حركة نقدية',
+                height: 48,
+                onTap: widget.loading ? null : widget.onMovement,
+              ),
+              const SizedBox(width: 8),
+            ],
+            if (widget.onXReport != null) ...[
+              SoftButton(
+                label: 'تقرير X',
+                icon: Icons.print_outlined,
+                height: 48,
+                onTap: widget.loading ? null : widget.onXReport,
+              ),
+              const SizedBox(width: 8),
+            ],
             DirectionTap(
               width: 48,
               height: 48,
@@ -432,7 +453,7 @@ class _ShiftInstrumentViewState extends State<ShiftInstrumentView>
   }
 
   Widget _openOrdersBanner(Palette p) {
-    return GestureDetector(
+    return Tappable(
       onTap: widget.onShowOrders,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -996,7 +1017,7 @@ class _ShiftInstrumentViewState extends State<ShiftInstrumentView>
                         ? 'اختر سبب الفرق'
                         : 'إغلاق الوردية وطباعة التقرير'),
               style: T.label.copyWith(
-                color: canClose ? const Color(0xFF0A0A0B) : p.t4,
+                color: canClose ? Palette.onAccent : p.t4,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -1074,7 +1095,7 @@ class _ShiftInstrumentViewState extends State<ShiftInstrumentView>
             child: Text(
               'إغلاق الوردية',
               style: T.small.copyWith(
-                color: const Color(0xFF0A0A0B),
+                color: Palette.onAccent,
                 fontWeight: FontWeight.w700,
               ),
             ),

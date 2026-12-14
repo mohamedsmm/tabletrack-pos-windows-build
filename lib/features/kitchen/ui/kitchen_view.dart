@@ -77,8 +77,6 @@ class KitchenView extends StatelessWidget {
                 _lateChip(context, p, late),
                 const SizedBox(width: 6),
               ],
-              SoftButton(
-                  label: 'استرجاع آخر تذكرة', height: 32, onTap: () {}),
               const Spacer(),
               Num(ArabicDate.clock(date),
                   style: T.moneyBig.copyWith(fontSize: 26, color: p.t1)),
@@ -438,7 +436,7 @@ class _TicketCardState extends State<_TicketCard> {
         : widget.stage == 1
             ? const Color(0xFF2FA36B)
             : p.t1;
-    return GestureDetector(
+    return Tappable(
       onTap: widget.onAdvance,
       child: Container(
         height: 38,

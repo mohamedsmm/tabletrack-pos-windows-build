@@ -128,10 +128,10 @@ class PackagesHeroView extends StatelessWidget {
               color: Palette.accent,
               borderRadius: BorderRadius.circular(13),
             ),
-            child: const Icon(
+            child: Icon(
               Icons.diamond_outlined,
               size: 20,
-              color: Color(0xFF0A0A0B),
+              color: Palette.onAccent,
             ),
           ),
           const SizedBox(width: 12),
@@ -317,7 +317,7 @@ class PackagesHeroView extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const Icon(Icons.check_circle, size: 17, color: Palette.accent),
+          Icon(Icons.check_circle, size: 17, color: Palette.accent),
           const SizedBox(width: 7),
           Text(
             'الباقة الحالية',
@@ -337,7 +337,7 @@ class PackagesHeroView extends StatelessWidget {
       height: 44,
       fontSize: 14,
       color: Palette.accent,
-      foreground: const Color(0xFF0A0A0B),
+      foreground: Palette.onAccent,
       onTap: onUpgrade == null ? null : () => onUpgrade!(package),
     );
   }

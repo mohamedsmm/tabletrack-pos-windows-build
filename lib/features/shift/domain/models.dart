@@ -29,6 +29,8 @@ class Denomination {
   );
 }
 
+typedef CashDrawer = ({int id, String name});
+
 class CashSession {
   const CashSession({
     required this.id,
@@ -51,7 +53,44 @@ class CashSession {
     this.totalSales = Money.zero,
     this.serverExpectedCash,
     this.serverDiscrepancy,
+    this.localUuid,
+    this.openOrders = const [],
+    this.canceledOrders = 0,
+    this.safeDrops = Money.zero,
+    this.paymentMethods = const [],
+    this.cashRegisterId,
   });
+
+  /// A shift opened on this till while offline: no server id yet, only the
+  /// uuid its open was queued under.
+  CashSession.local({
+    required String uuid,
+    required this.openingBalance,
+    this.openedAt,
+  }) : id = 0,
+       localUuid = uuid,
+       cashSales = Money.zero,
+       cardSales = Money.zero,
+       walletSales = Money.zero,
+       deliveryAppSales = Money.zero,
+       creditSales = Money.zero,
+       refunds = Money.zero,
+       cashIn = Money.zero,
+       cashOut = Money.zero,
+       ordersCount = 0,
+       openedByName = null,
+       deviceName = null,
+       countedCash = null,
+       status = 'open',
+       runningTotal = openingBalance,
+       totalSales = Money.zero,
+       serverExpectedCash = null,
+       serverDiscrepancy = null,
+       openOrders = const [],
+       canceledOrders = 0,
+       safeDrops = Money.zero,
+       paymentMethods = const [],
+       cashRegisterId = null;
 
   final int id;
   final Money openingBalance;
@@ -83,8 +122,18 @@ class CashSession {
   /// cashier must see.
   final Money? serverExpectedCash;
   final Money? serverDiscrepancy;
+  final String? localUuid;
+
+  // Orders of this shift still owed money; the server refuses the close until they are settled.
+  final List<({int id, String number})> openOrders;
+  final int canceledOrders;
+  final Money safeDrops;
+  final List<({String method, Money amount, int count})> paymentMethods;
+  final int? cashRegisterId;
 
   bool get isOpen => status.toLowerCase() == 'open';
+
+  bool get awaitsApproval => status.toLowerCase() == 'pending_approval';
 
   /// What should be in the drawer: the server's own figure when it sent one,
   /// otherwise opening + cash sales − cash refunds + in − out.
@@ -126,9 +175,21 @@ class CashSession {
     int number(List<Object?> values) => asInt(first(values)) ?? 0;
 
     return CashSession(
+      cashRegisterId: asInt(first([register['id'], json['cash_register_id'], session['cash_register_id']])),
+      canceledOrders: number([sales['canceled_orders'], json['canceled_orders']]),
+      safeDrops: money([totals['safe_drops'], json['safe_drops']]),
+      paymentMethods: [
+        for (final row in asMapList(sales['payment_methods']))
+          (method: asString(row['method']) ?? '', amount: asMoney(row['amount']), count: asInt(row['payments']) ?? 0),
+      ],
+      openOrders: [
+        for (final order in asMapList(json['open_orders']))
+          if (asInt(order['id']) case final id?) (id: id, number: '${order['number'] ?? id}'),
+      ],
       id: number([session['id'], json['id'], json['session_id']]),
       openingBalance: money([
         session['opening_float'],
+        json['opening_float'],
         totals['opening_float'],
         json['opening_balance'],
         json['opening_cash'],
@@ -136,6 +197,8 @@ class CashSession {
       ]),
       cashSales: money([
         session['cash_sales_total'],
+        // `/sessions/active` sends the drawer figures flat, not nested.
+        json['cash_sales_total'],
         // The summary renamed this column; the old key stays as a fallback.
         totals['drawer_cash_sales'],
         totals['cash_sales'],
@@ -172,6 +235,7 @@ class CashSession {
         sales['orders_count'],
         session['orders_count'],
         json['orders_count'],
+        json['transactions_count'],
       ]),
       openedAt: asDate(
         first([session['opened_at'], json['opened_at'], json['started_at']]),
@@ -202,10 +266,10 @@ class CashSession {
       ]),
       serverExpectedCash:
           first([
-            json['expected_cash'],
-            session['expected_cash'],
-            totals['expected_cash'],
-          ]) ==
+                json['expected_cash'],
+                session['expected_cash'],
+                totals['expected_cash'],
+              ]) ==
               null
           ? null
           : money([
@@ -215,10 +279,10 @@ class CashSession {
             ]),
       serverDiscrepancy:
           first([
-            json['discrepancy'],
-            session['discrepancy'],
-            totals['discrepancy'],
-          ]) ==
+                json['discrepancy'],
+                session['discrepancy'],
+                totals['discrepancy'],
+              ]) ==
               null
           ? null
           : money([
@@ -280,3 +344,19 @@ class CashMovement {
     at: asDate(pick(json, ['happened_at', 'created_at', 'at', 'time'])),
   );
 }
+
+class RegisterRules {
+  const RegisterRules({this.forceOpen = false, this.canApprove = false});
+
+  factory RegisterRules.fromJson(Map<String, dynamic> json) => RegisterRules(
+    forceOpen: asBool(json['force_open']),
+    canApprove: asBool(json['can_approve']),
+  );
+
+  final bool forceOpen;
+  final bool canApprove;
+}
+
+// SUMMARY
+// Cash drawer data: a drawer, banknote denominations, a shift with its drawer, sales, payment methods, cancellations,
+// drawer figures and unpaid orders as the server reports them, a cash movement, and the register rules.

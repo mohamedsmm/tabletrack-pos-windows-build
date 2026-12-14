@@ -19,6 +19,11 @@ class FloorView extends StatelessWidget {
     this.onSelect,
     this.onAddItems,
     this.onPay,
+    this.onBill,
+    this.onSplit,
+    this.onMove,
+    this.onMerge,
+    this.onAcknowledge,
     this.onRefresh,
   });
 
@@ -32,6 +37,11 @@ class FloorView extends StatelessWidget {
   final ValueChanged<PosTable>? onSelect;
   final ValueChanged<PosTable>? onAddItems;
   final ValueChanged<PosTable>? onPay;
+  final ValueChanged<PosTable>? onBill;
+  final ValueChanged<PosTable>? onSplit;
+  final ValueChanged<PosTable>? onMove;
+  final ValueChanged<PosTable>? onMerge;
+  final ValueChanged<PosOrder>? onAcknowledge;
   final VoidCallback? onRefresh;
 
   @override
@@ -50,6 +60,7 @@ class FloorView extends StatelessWidget {
           error: error,
           onRefresh: onRefresh,
           onSelect: onSelect,
+          onAcknowledge: onAcknowledge,
         )),
         const SizedBox(width: 12),
         SizedBox(width: 392, child: _detail(context, p, current)),
@@ -75,7 +86,7 @@ class FloorView extends StatelessWidget {
                           ? 'مشغولة'
                           : table.isLocked
                               ? 'ويتر آخر'
-                              : 'فاضية',
+                              : 'فارغة',
                       tone: table.isRunning
                           ? PillTone.accent
                           : table.isLocked
@@ -161,7 +172,7 @@ class FloorView extends StatelessWidget {
                           const SizedBox(height: 6),
                           Row(
                             children: [
-                              Text('خدمة 12% + ضريبة 14%',
+                              Text('الخدمة والضرائب',
                                   style: T.tiny.copyWith(color: p.t4, fontSize: 10.5)),
                               const Spacer(),
                               MoneyText(_extras(order!),
@@ -191,32 +202,42 @@ class FloorView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(R.card),
                       border: Border.all(color: p.w06),
                     ),
-                    child: Text('الطاولة فاضية وجاهزة للاستخدام.',
+                    child: Text('الطاولة فارغة وجاهزة للاستخدام.',
                         style: T.small.copyWith(color: p.t5)),
                   ),
-                const SizedBox(height: 10),
-                PrimaryButton(
-                  label: 'إضافة أصناف للطلب',
-                  height: 44,
-                  onTap: () => onAddItems?.call(table),
-                ),
+                if (onAddItems != null) ...[
+                  const SizedBox(height: 10),
+                  PrimaryButton(
+                    label: 'إضافة أصناف للطلب',
+                    height: 44,
+                    onTap: () => onAddItems!(table),
+                  ),
+                ],
                 const SizedBox(height: 8),
                 Row(
                   children: [
-                    Expanded(child: SoftButton(label: 'الحساب', height: 38, onTap: () {})),
-                    const SizedBox(width: 6),
-                    Expanded(child: SoftButton(label: 'تقسيم', height: 38, onTap: () {})),
-                    const SizedBox(width: 6),
-                    Expanded(child: SoftButton(label: 'نقل', height: 38, onTap: () {})),
-                    const SizedBox(width: 6),
-                    Expanded(child: SoftButton(label: 'دمج', height: 38, onTap: () {})),
+                    for (final (label, action) in [
+                      ('الحساب', onBill),
+                      ('تقسيم', onSplit),
+                      ('نقل', onMove),
+                      ('دمج', onMerge),
+                    ])
+                      if (action != null)
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsetsDirectional.only(end: 6),
+                            child: SoftButton(label: label, height: 38, onTap: () => action(table)),
+                          ),
+                        ),
                   ],
                 ),
-                const SizedBox(height: 8),
-                _DarkButton(
-                  label: 'تحصيل الحساب وتحرير الطاولة',
-                  onTap: () => onPay?.call(table),
-                ),
+                if (onPay != null) ...[
+                  const SizedBox(height: 8),
+                  _DarkButton(
+                    label: 'تحصيل الحساب وتحرير الطاولة',
+                    onTap: () => onPay!(table),
+                  ),
+                ],
                 const SizedBox(height: 14),
                 SectionLabel('حجوزات اليوم'),
                 const SizedBox(height: 6),
@@ -264,7 +285,7 @@ class FloorView extends StatelessWidget {
   }
 
   Widget _reservationRow(Palette p, Reservation r) {
-    final confirmed = r.status.contains('مؤكد') || r.status.contains('وصل');
+    final confirmed = r.statusLabel == 'مؤكد' || r.statusLabel == 'وصل';
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Container(
@@ -291,7 +312,7 @@ class FloorView extends StatelessWidget {
             ),
             const SizedBox(width: 8),
             StatusPill(
-              label: r.status,
+              label: r.statusLabel,
               tone: confirmed ? PillTone.good : PillTone.neutral,
               fontSize: 10,
             ),
@@ -317,6 +338,7 @@ class _Canvas extends StatefulWidget {
     required this.error,
     required this.onRefresh,
     required this.onSelect,
+    required this.onAcknowledge,
   });
 
   final List<PosTable> tables;
@@ -327,6 +349,7 @@ class _Canvas extends StatefulWidget {
   final String? error;
   final VoidCallback? onRefresh;
   final ValueChanged<PosTable>? onSelect;
+  final ValueChanged<PosOrder>? onAcknowledge;
 
   @override
   State<_Canvas> createState() => _CanvasState();
@@ -369,7 +392,7 @@ class _CanvasState extends State<_Canvas> {
                 const SizedBox(width: 6),
               ],
               const Spacer(),
-              _countChip(p, 'فاضية', free, p.w25),
+              _countChip(p, 'فارغة', free, p.w25),
               const SizedBox(width: 6),
               _countChip(p, 'مشغولة', running, const Color(0xFFF4B183)),
               const SizedBox(width: 6),
@@ -451,7 +474,7 @@ class _CanvasState extends State<_Canvas> {
 
   Widget _areaPill(
       Palette p, String label, String count, bool active, VoidCallback onTap) {
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: MouseRegion(
         cursor: SystemMouseCursors.click,
@@ -540,9 +563,18 @@ class _CanvasState extends State<_Canvas> {
               style: T.label.copyWith(color: p.t1, fontSize: 12.5),
             ),
           ),
-          SoftButton(label: 'عرض الطاولة', height: 32, onTap: () {}),
-          const SizedBox(width: 6),
-          SoftButton(label: 'تمت الاستجابة', height: 32, onTap: () {}),
+          SoftButton(label: 'عرض الطاولة', height: 32, onTap: () {
+            for (final table in widget.tables) {
+              if (table.id == online.tableId) widget.onSelect?.call(table);
+            }
+          }),
+          if (widget.onAcknowledge != null) ...[
+            const SizedBox(width: 6),
+            SoftButton(
+                label: 'تمت الاستجابة',
+                height: 32,
+                onTap: () => widget.onAcknowledge!(online)),
+          ],
         ],
       ),
     );
@@ -602,7 +634,7 @@ class _TableCircleState extends State<_TableCircle> {
       onEnter: (_) => setState(() => _hover = true),
       onExit: (_) => setState(() => _hover = false),
       cursor: SystemMouseCursors.click,
-      child: GestureDetector(
+      child: Tappable(
         onTap: widget.onTap,
         child: SizedBox(
           width: _size + 24,
@@ -794,7 +826,7 @@ class _DarkButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = Palette.of(context);
-    return GestureDetector(
+    return Tappable(
       onTap: onTap,
       child: Container(
         height: 44,

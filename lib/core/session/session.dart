@@ -28,6 +28,9 @@ class Session {
     this.language = 'ar',
     this.autoLockMinutes = 10,
     this.offlineTestMode = false,
+    this.accentColor,
+    this.calmMotion = false,
+    this.largeText = false,
   });
 
   final String? baseUrl;
@@ -51,13 +54,23 @@ class Session {
   final bool themeDark;
   final String language;
   final int autoLockMinutes;
+  // Cuts the till off the internet on purpose: writes queue on the device and the main till, if any, still answers.
   final bool offlineTestMode;
+  final int? accentColor;
+  final bool calmMotion;
+  final bool largeText;
 
   bool get isActivated => machineToken != null && machineToken!.isNotEmpty;
   bool get isSignedIn => userToken != null && userToken!.isNotEmpty;
 
+  // The dashboard's own rule for who may work across the restaurant's branches.
+  bool get isRestaurantAdmin => roles.contains('Admin_$restaurantId');
+
+  /// An empty list used to mean "everything": `/platform/permissions` failing
+  /// (it swallows its own error) handed a brand-new cashier the staff and the
+  /// settings screens. Nothing is granted until the server's list is known.
   bool can(String permission) {
-    if (permissions.isEmpty) return true;
+    if (permissions.isEmpty) return false;
     return permissions.any((p) => p.toLowerCase() == permission.toLowerCase());
   }
 
@@ -84,6 +97,9 @@ class Session {
     String? language,
     int? autoLockMinutes,
     bool? offlineTestMode,
+    int? accentColor,
+    bool? calmMotion,
+    bool? largeText,
     bool clearUser = false,
   }) {
     return Session(
@@ -109,6 +125,9 @@ class Session {
       language: language ?? this.language,
       autoLockMinutes: autoLockMinutes ?? this.autoLockMinutes,
       offlineTestMode: offlineTestMode ?? this.offlineTestMode,
+      accentColor: accentColor ?? this.accentColor,
+      calmMotion: calmMotion ?? this.calmMotion,
+      largeText: largeText ?? this.largeText,
     );
   }
 
@@ -135,6 +154,9 @@ class Session {
         'language': language,
         'autoLockMinutes': autoLockMinutes,
         'offlineTestMode': offlineTestMode,
+        'accentColor': accentColor,
+        'calmMotion': calmMotion,
+        'largeText': largeText,
       };
 
   factory Session.fromJson(Map<String, dynamic> json) => Session(
@@ -161,6 +183,9 @@ class Session {
         language: json['language'] as String? ?? 'ar',
         autoLockMinutes: (json['autoLockMinutes'] as num?)?.toInt() ?? 10,
         offlineTestMode: json['offlineTestMode'] as bool? ?? false,
+        accentColor: (json['accentColor'] as num?)?.toInt(),
+        calmMotion: json['calmMotion'] as bool? ?? false,
+        largeText: json['largeText'] as bool? ?? false,
       );
 }
 

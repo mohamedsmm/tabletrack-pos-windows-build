@@ -72,44 +72,69 @@ class Palette extends ThemeExtension<Palette> {
   final Color scrim;
   final Color shadow;
 
-  /// The design's single accent, `accent ?? '#FF6B3D'`.
-  static const Color accent = Color(0xFFFF6B3D);
-  static const Color accentSoft = Color(0xFFFF8A65);
-  static const Color accentLight = Color(0xFFFFB199);
+  // iCodet brand: teal from icodet.net, neutrals tinted toward its ink #163D46.
+  static const Color brand = Color(0xFF087E8B);
+
+  // The colours a restaurant can pick for its till; the first is iCodet's own.
+  static const brandChoices = <Color>[
+    brand,
+    Color(0xFF2563EB),
+    Color(0xFF7C3AED),
+    Color(0xFFDB2777),
+    Color(0xFFDC2626),
+    Color(0xFFEA580C),
+    Color(0xFFCA8A04),
+    Color(0xFF16A34A),
+    Color(0xFF0F172A),
+  ];
+
+  // Set from the device's choice before the app builds; every screen reads it from here.
+  static Color accent = brand;
+  static Color onAccent = Colors.white;
+
+  static void useAccent(Color color) {
+    accent = color;
+    // Whichever of white or ink reads better on the pick; yellow and green get ink.
+    const ink = Color(0xFF111827);
+    final light = color.computeLuminance();
+    final onWhite = 1.05 / (light + 0.05);
+    final onInk = (light + 0.05) / (ink.computeLuminance() + 0.05);
+    onAccent = onInk > onWhite ? ink : Colors.white;
+  }
 
   static const Palette light = Palette(
     isDark: false,
-    bg: Color(0xFFECEDF1),
+    bg: Color(0xFFE6EFEE),
     panel: Color(0xFFFFFFFF),
-    card: Color(0xFFF7F7F9),
+    card: Color(0xFFF3F8F7),
     raised: Color(0xFFFFFFFF),
-    sunken: Color(0xFFF4F4F6),
-    off: Color(0xFFE4E4E7),
-    t1: Color(0xFF18181B),
-    t2: Color(0xFF27272A),
-    t3: Color(0xFF3F3F46),
-    t4: Color(0xFF63636D),
-    t5: Color(0xFF8A8A94),
-    inv: Color(0xFF18181B),
+    sunken: Color(0xFFEFF5F4),
+    off: Color(0xFFDCE7E8),
+    t1: Color(0xFF163D46),
+    t2: Color(0xFF1E4750),
+    t3: Color(0xFF34575E),
+    t4: Color(0xFF51696F),
+    t5: Color(0xFF7A8E93),
+    inv: Color(0xFF174B50),
     invText: Color(0xFFFFFFFF),
     invBox: Color(0x24FFFFFF),
-    invSoft: Color(0xFFA1A1AA),
+    invSoft: Color(0xFFC0D9D7),
     good: Color(0xFF15803D),
     bad: Color(0xFFB91C1C),
-    av1: Color(0xFFE4E4E7),
-    av2: Color(0xFFD4D4D8),
-    w03: Color(0x06181B1B),
-    w04: Color(0x09181B1B),
-    w05: Color(0x0B181B1B),
-    w06: Color(0x12181B1B),
-    w07: Color(0x12181B1B),
-    w08: Color(0x17181B1B),
-    w10: Color(0x1A181B1B),
-    w12: Color(0x24181B1B),
-    w14: Color(0x29181B1B),
-    w25: Color(0x47181B1B),
-    scrim: Color(0x52181B1B),
-    shadow: Color(0x2E181B1B),
+    av1: Color(0xFFDCE7E8),
+    av2: Color(0xFFC0D9D7),
+    w03: Color(0x06163D46),
+    w04: Color(0x09163D46),
+    w05: Color(0x0B163D46),
+    w06: Color(0x12163D46),
+    w07: Color(0x12163D46),
+    w08: Color(0x17163D46),
+    w10: Color(0x1A163D46),
+    w12: Color(0x24163D46),
+    w14: Color(0x29163D46),
+    w25: Color(0x47163D46),
+    scrim: Color(0x52163D46),
+    shadow: Color(0x2E163D46),
   );
 
   static const Palette dark = Palette(
@@ -158,6 +183,13 @@ class Palette extends ThemeExtension<Palette> {
 }
 
 /// Radii and spacing used across the design (panels 28, cards 20-24, controls 16-20).
+class Motion {
+  // The device's "calm motion" choice: no press bounce and near-instant page changes.
+  static bool calm = false;
+
+  static Duration of(int milliseconds) => Duration(milliseconds: calm ? 0 : milliseconds);
+}
+
 class R {
   static const double panel = 28;
   static const double card = 24;

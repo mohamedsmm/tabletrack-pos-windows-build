@@ -2,9 +2,16 @@ import 'dart:convert';
 
 // Capture harness: renders one screen inside the shell frame with sample data
 // so it can be screenshotted and compared against the design.
-//   ?screen=sale|orders|floor|kitchen|delivery|customers|reports|refund|shift
+//   ?screen=sale|pay|orders|floor|kitchen|delivery|customers|reports|refund|shift
 //   ?theme=light|dark
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'app/providers.dart';
+import 'core/session/session.dart';
+import 'features/platforms/controllers/providers.dart';
+import 'features/platforms/domain/models.dart';
+import 'features/platforms/ui/platform_links_screen.dart';
+import 'features/platforms/ui/platform_orders_screen.dart';
 
 import 'core/money.dart';
 import 'core/theme/app_theme.dart';
@@ -17,7 +24,6 @@ import 'features/auth/domain/lock_state.dart';
 import 'features/auth/domain/models.dart';
 import 'features/auth/ui/lock_view.dart';
 import 'features/customers/domain/models.dart';
-import 'features/einvoice/ui/einvoice_screen.dart';
 import 'features/customers/ui/customers_view.dart';
 import 'features/delivery/ui/delivery_view.dart';
 import 'features/delivery/domain/models.dart';
@@ -32,12 +38,28 @@ import 'features/orders/domain/models.dart';
 import 'features/refund/domain/models.dart';
 import 'features/orders/ui/orders_view.dart';
 import 'features/refund/ui/refund_view.dart';
+import 'features/receipt/domain/receipt_options.dart';
 import 'features/receipt/ui/receipt_screen.dart';
+import 'features/receipt/ui/receipt_settings_view.dart';
+import 'features/sale/ui/pay_screen.dart';
 import 'features/reports/domain/models.dart';
 import 'features/reports/ui/reports_view.dart';
 import 'features/sale/domain/cart.dart';
 import 'features/sale/domain/sale_state.dart';
 import 'features/sale/ui/main_view.dart';
+import 'features/settings/manager/manager_overview.dart';
+import 'features/staff/domain/models.dart';
+import 'features/settings/manager/sections/dashboard_managed_section.dart';
+import 'features/settings/manager/sections/floor_section.dart';
+import 'features/settings/manager/sections/roles_section.dart';
+import 'features/settings/manager/sections/simple_sections.dart';
+import 'features/menu/ui/menu_proof.dart';
+import 'features/settings/manager/sections/taxes_proof.dart';
+import 'features/settings/manager/manager_shell.dart';
+import 'features/settings/manager/sections/operations_sections.dart';
+import 'features/settings/manager/sections/taxes_section.dart';
+import 'features/printers/domain/models.dart';
+import 'features/taxes/domain/models.dart';
 import 'features/shift/domain/models.dart';
 import 'features/shift/ui/shift_view.dart';
 
@@ -97,6 +119,9 @@ class _PreviewApp extends StatelessWidget {
   }
 
   int _index(String name) => switch (name) {
+        'settings' || 'settings-taxes' || 'settings-orders' || 'settings-kitchens' || 'settings-delivery' || 'settings-receipt' || 'settings-profile' || 'settings-roles' || 'settings-areas' || 'settings-backup' || 'settings-exports' => 8,
+        'settings-taxes-proof' || 'settings-taxes-proof-edit' => 8,
+        'settings-menu-proof' || 'settings-menu-proof-edit' => 9,
         'floor' => 1,
         'orders' => 2,
         'kitchen' => 3,
@@ -108,7 +133,206 @@ class _PreviewApp extends StatelessWidget {
       };
 
   Widget _screen(String name) => switch (name) {
-        'einvoice' => const EInvoiceScreen(),
+        'platform-links' || 'platform-links-new' => ProviderScope(
+            overrides: [
+              platformLinksProvider.overrideWith((ref) async => [
+                    if (name == 'platform-links')
+                      PlatformLink.fromJson(const {'id': 1, 'provider': 'twista', 'store_name': 'مطعم الشيف', 'is_active': true}),
+                  ]),
+            ],
+            child: const PlatformLinksScreen(),
+          ),
+        'platform-orders' => ProviderScope(
+            overrides: [
+              platformLinksProvider.overrideWith((ref) async => [
+                    PlatformLink.fromJson(const {'id': 1, 'provider': 'twista', 'store_name': 'مطعم الشيف', 'is_active': true}),
+                  ]),
+              platformOrdersProvider.overrideWith((ref) async => _platformOrders),
+              platformSelectedOrderProvider.overrideWith(_PreviewSelectedOrder.new),
+              sessionProvider.overrideWith(_PreviewSession.new),
+            ],
+            child: const PlatformOrdersScreen(),
+          ),
+        'pay' => const PayScreen(
+            total: Money(35000),
+            due: Money(35000),
+            orderNumber: '151',
+            typeLabel: 'صالة',
+            methods: ['cash', 'card', 'upi', 'bank_transfer', 'due'],
+          ),
+        'settings' => ManagerSettingsView(
+            selected: 'overview',
+            onSelect: (_) {},
+            title: 'الرئيسية',
+            subtitle: 'حالة المطعم والأجهزة',
+            badges: const {
+              'taxes': (label: '2', tone: PillTone.neutral),
+              'payments': (label: '4', tone: PillTone.neutral),
+              'printers': (label: '1 غير متصل', tone: PillTone.warn),
+              'staff': (label: '12', tone: PillTone.neutral),
+              'devices': (label: '2/3', tone: PillTone.neutral),
+              'license': (label: 'تجربة', tone: PillTone.warn),
+            },
+            body: ManagerOverviewView(data: _overview, onOpen: (_) {}),
+          ),
+        'settings-taxes' => ManagerSettingsView(
+            selected: 'taxes',
+            onSelect: (_) {},
+            title: 'الضرائب والرسوم',
+            subtitle: 'طريقة الحساب والنسب',
+            body: TaxesSectionView(
+              settings: _taxSettings,
+              onMode: (_) {},
+              onInclusive: (_) {},
+              onChargesInBase: (_) {},
+              onAddTax: () {},
+              onEditTax: (_) {},
+              onDeleteTax: (_) {},
+            ),
+          ),
+        'settings-menu-proof' || 'settings-menu-proof-edit' => ManagerSettingsView(
+            selected: 'menu',
+            onSelect: (_) {},
+            title: 'المنيو',
+            subtitle: 'محفوظ على الجهاز',
+            body: MenuProofScreen(
+              mode: name == 'settings-menu-proof-edit' ? 'edit' : 'read',
+            ),
+          ),
+        'settings-taxes-proof' || 'settings-taxes-proof-edit' => ManagerSettingsView(
+            selected: 'taxes',
+            onSelect: (_) {},
+            title: 'الضرائب والرسوم',
+            subtitle: 'محفوظة على الجهاز',
+            body: TaxesProofScreen(
+              mode: name == 'settings-taxes-proof-edit' ? 'edit' : 'read',
+            ),
+          ),
+        'settings-orders' => ManagerSettingsView(
+            selected: 'orderTypes',
+            onSelect: (_) {},
+            title: 'أنواع الطلبات',
+            subtitle: 'الأنواع المتاحة على شاشة البيع',
+            body: const OrderTypesView(types: _orderTypes, settings: _taxSettings),
+          ),
+        'settings-kitchens' => ManagerSettingsView(
+            selected: 'kitchens',
+            onSelect: (_) {},
+            title: 'محطات المطبخ',
+            subtitle: 'المحطات وطابعاتها',
+            body: const KitchensView(kitchens: _kitchens, printers: _kitchenPrinters),
+          ),
+        'settings-delivery' => ManagerSettingsView(
+            selected: 'delivery',
+            onSelect: (_) {},
+            title: 'التوصيل',
+            subtitle: 'الرسوم وشرائح المسافة',
+            body: const DeliveryFeesView(settings: _delivery),
+          ),
+        'settings-exports' => ManagerSettingsView(
+            selected: 'exports',
+            onSelect: (_) {},
+            title: 'التصدير والاستيراد',
+            subtitle: 'ملفات CSV للبيانات',
+            body: const DashboardManagedSection(
+              title: 'التصدير والاستيراد',
+              summary: 'تصدير أقسام البيانات إلى ملف CSV، واستيرادها مرة أخرى بعد مراجعتها.',
+              items: [
+                'التصدير يشمل الأصناف، الموظفين، العملاء والطلبات حسب القسم المختار.',
+                'الاستيراد يمر بمراجعة قبل التطبيق، فلا يدخل شيء بالخطأ.',
+                'الملفات تُنزّل وتُرفع من لوحة التحكم.',
+              ],
+            ),
+          ),
+        'settings-backup' => ManagerSettingsView(
+            selected: 'backup',
+            onSelect: (_) {},
+            title: 'النسخ الاحتياطي',
+            subtitle: 'نسخة من قاعدة بيانات الجهاز',
+            body: BackupView(
+              last: (path: r'D:\backups\tabletrack-pos-20261211-0210.sqlite', at: DateTime(2026, 12, 11, 2, 10)),
+              card: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: const Color(0x0F000000),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  children: [
+                    Expanded(child: Text('قاعدة بيانات الجهاز', style: T.small)),
+                    SoftButton(label: 'نسخة الآن', icon: Icons.save_outlined, onTap: () {}),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        'settings-areas' => ManagerSettingsView(
+            selected: 'areas',
+            onSelect: (_) {},
+            title: 'الصالات والطاولات',
+            subtitle: 'تقسيم الصالة وعدد الكراسي',
+            body: AreasView(
+              areas: const [
+                Area(id: 1, name: 'الصالة الرئيسية'),
+                Area(id: 2, name: 'التراس'),
+                Area(id: 3, name: 'الدور الثاني'),
+              ],
+              tables: const [
+                PosTable(id: 1, code: 'T1', areaName: 'الصالة الرئيسية', areaId: 1, seats: 4),
+                PosTable(id: 2, code: 'T2', areaName: 'الصالة الرئيسية', areaId: 1, seats: 2),
+                PosTable(id: 3, code: 'T3', areaName: 'التراس', areaId: 2, seats: 6),
+                PosTable(id: 4, code: 'T4', areaName: 'الدور الثاني', areaId: 3, seats: 4),
+              ],
+              onAddArea: () {},
+              onEditArea: (_) {},
+              onDeleteArea: (_) {},
+              onAddTable: () {},
+              onEditTable: (_) {},
+              onDeleteTable: (_) {},
+            ),
+          ),
+        'settings-roles' => ManagerSettingsView(
+            selected: 'roles',
+            onSelect: (_) {},
+            title: 'الأدوار',
+            subtitle: 'أسماء الأدوار وعدد الموظفين',
+            body: RolesView(
+              roles: [
+                StaffRole(id: 1, name: 'مدير', usersCount: 2, permissions: ['a', 'b', 'c', 'd', 'e', 'f']),
+                StaffRole(id: 2, name: 'كاشير', usersCount: 7, permissions: ['a', 'b', 'c']),
+                StaffRole(id: 3, name: 'ويتر', usersCount: 3),
+              ],
+              onAdd: () {},
+              onEdit: (_) {},
+              onDelete: (_) {},
+            ),
+          ),
+        'settings-profile' => ManagerSettingsView(
+            selected: 'profile',
+            onSelect: (_) {},
+            title: 'ملف المطعم',
+            subtitle: 'بيانات هذا الفرع',
+            body: RestaurantProfileView(
+              name: 'مطعم الكشري',
+              branchName: 'فرع السويس',
+              restaurantId: '12',
+              branchId: '3',
+              currency: 'ج.م',
+              timezone: 'Africa/Cairo',
+              language: 'العربية',
+              planName: 'الخطة السنوية',
+              planState: 'نشطة حتى 1 مارس 2027',
+              roles: const ['مدير', 'كاشير'],
+              onEditName: () {},
+            ),
+          ),
+        'settings-receipt' => ManagerSettingsView(
+            selected: 'receipt',
+            onSelect: (_) {},
+            title: 'الإيصال',
+            subtitle: 'ما يظهر على الفاتورة',
+            body: const ReceiptOptionsView(options: ReceiptOptions()),
+          ),
         'receipt' => const ReceiptScreen(),
         'lock' => LockView(
             state: const LockScreenState(
@@ -132,6 +356,7 @@ class _PreviewApp extends StatelessWidget {
             onOpenShift: () async => true,
             onPasswordLogin: ({required String email, required String password}) async => true,
             onRefreshUsers: () {},
+                onActivate: () {},
           ),
         'activate' => ActivateView(
             state: const ActivationState(
@@ -195,19 +420,28 @@ class _PreviewApp extends StatelessWidget {
             onPeriod: (_) {},
             onRefresh: () {},
           ),
-        'refund' => Row(
-            children: [
-              Expanded(
-                  child: RefundListView(orders: _orders, onRefresh: () {})),
-              const SizedBox(width: 12),
-              SizedBox(
-                width: 380,
-                child: RefundPanel(
-                  order: _orders.isEmpty ? null : _orders.first,
-                  reasons: _refundReasons,
-                ),
+        'refund' => Center(
+            child: SizedBox(
+              width: 440,
+              height: 640,
+              child: RefundPanel(
+                order: _orders.first,
+                items: [
+                  for (final line in _orders.first.items)
+                    ReturnableItem(
+                      orderItemId: line.id,
+                      name: line.name,
+                      quantity: line.quantity,
+                      returned: 0,
+                      returnable: line.quantity,
+                      unitRefund: line.price,
+                    ),
+                ],
+                reasons: _refundReasons,
+                onSubmit: (_) {},
+                onClose: () {},
               ),
-            ],
+            ),
           ),
         'shift' => ShiftView(movements: _movements, session: _session, onRefresh: () {}),
         _ => MainView(
@@ -219,7 +453,9 @@ class _PreviewApp extends StatelessWidget {
             onAddItem: (_) {},
             onIncrement: (_) {},
             onDecrement: (_) {},
-            onRemove: (_) {},
+            onClear: () {},
+            onChangeOrderLine: (_, _) {},
+            onBill: () {},
             onOrderType: (_) {},
             onPax: (_) {},
             onDiscount: () {},
@@ -227,6 +463,10 @@ class _PreviewApp extends StatelessWidget {
             onHold: () {},
             onPay: () {},
             onPickTable: () {},
+            onPickDelivery: () {},
+            onPickCustomer: () {},
+            onPickWaiter: () {},
+            onEditNote: () {},
             onRefresh: () {},
           ),
       };
@@ -1061,4 +1301,133 @@ final _movements = [
     userName: 'منى',
     at: DateTime(2026, 12, 8, 12, 40),
   ),
+];
+
+
+const _overview = ManagerOverviewData(
+  restaurantName: 'مطعم الكشري',
+  branchName: 'فرع السويس',
+  packageName: 'Growth',
+  trialDays: 6,
+  trialEndsLabel: 'تنتهي 17 ديسمبر',
+  openNow: true,
+  openLabel: 'من 08:00 حتى 01:00',
+  devicesUsed: 2,
+  devicesLimit: 3,
+  staffCount: 12,
+  taxCount: 2,
+  paymentCount: 4,
+  printerCount: 4,
+  printersOffline: 1,
+  online: true,
+  lastSyncLabel: 'منذ 12 ثانية',
+  pendingUploads: 0,
+  roles: ['المالك'],
+  capabilities: ['إعدادات المطعم والضرائب والطباعة', 'المنيو والأسعار', 'الموظفون والأكواد'],
+  alerts: [
+    ManagerAlert(
+      text: 'طابعة بار غير متصلة، وتذاكر المطبخ لن تُطبع عليها.',
+      tone: PillTone.warn,
+      sectionId: 'printers',
+    ),
+  ],
+);
+
+const _taxSettings = TaxSettings(
+  mode: 'order',
+  inclusive: false,
+  chargesInBase: true,
+  taxes: [
+    Tax(id: 1, name: 'ضريبة القيمة المضافة', percent: 14),
+    Tax(id: 2, name: 'ضريبة الخدمة', percent: 12),
+  ],
+  charges: [
+    ServiceCharge(
+      name: 'خدمة',
+      type: 'percent',
+      value: 10,
+      orderTypes: ['takeaway', 'dine_in'],
+      isTaxable: true,
+    ),
+  ],
+);
+
+
+const _orderTypes = [
+  OrderType(id: 1, slug: 'dine_in', name: 'صالة'),
+  OrderType(id: 2, slug: 'takeaway', name: 'تيك أواي'),
+  OrderType(id: 3, slug: 'delivery', name: 'توصيل'),
+  OrderType(id: 4, slug: 'pickup', name: 'استلام من الفرع'),
+];
+
+const _kitchenPrinters = [
+  BranchPrinter(id: 1, name: 'طابعة الكاشير', isDefault: true),
+  BranchPrinter(id: 2, name: 'طابعة المطبخ'),
+  BranchPrinter(id: 3, name: 'طابعة المشويات'),
+];
+
+const _kitchens = [
+  Kitchen(id: 1, name: 'المطبخ الرئيسي', isDefault: true, printerId: 2),
+  Kitchen(id: 2, name: 'المشويات', printerId: 3),
+  Kitchen(id: 3, name: 'المشروبات', printerId: null),
+];
+
+const _delivery = DeliverySettings(
+  feeType: 'fixed',
+  fixedFee: Money(1500),
+  perDistanceRate: Money(400),
+  unit: 'كم',
+  freeOver: Money(25000),
+  tiers: [
+    (from: 0, to: 3, fee: Money(1500)),
+    (from: 3, to: 6, fee: Money(2500)),
+    (from: 6, to: 10, fee: Money(4000)),
+  ],
+);
+
+class _PreviewSession extends SessionController {
+  @override
+  Session build() => Session(permissions: const ['Manage Settings', 'Show Order']);
+}
+
+class _PreviewSelectedOrder extends PlatformSelectedOrderController {
+  @override
+  int? build() => 2;
+}
+
+final _platformOrders = [
+  for (final (id, status, type, pay, by, unmapped) in const [
+    (1, 'pending', 'delivery', 'cash_on_delivery', 'platform', false),
+    (2, 'confirmed', 'delivery', 'digital_payment', 'store', true),
+    (3, 'processing', 'take_away', 'cash_on_delivery', null, false),
+    (4, 'handover', 'delivery', 'digital_payment', 'platform', false),
+    (5, 'picked_up', 'delivery', 'digital_payment', 'platform', false),
+  ])
+    PlatformOrder.fromJson({
+      'id': id,
+      'provider': 'twista',
+      'external_id': '${100450 + id}',
+      'status': status,
+      'order_type': type,
+      'payment_method': pay,
+      'payment_status': pay == 'digital_payment' ? 'paid' : 'unpaid',
+      'delivered_by': by,
+      'total': 180 + id * 45,
+      'received_at': DateTime.now().subtract(Duration(minutes: 4 + id * 6)).toIso8601String(),
+      'unmapped_item_ids': unmapped ? ['77'] : <String>[],
+      'details': {
+        'processing_time': status == 'processing' ? 20 : null,
+        'note': id == 2 ? 'بدون بصل من فضلك' : null,
+        'customer': {
+          'name': ['منى', 'كريم', 'سارة', 'هشام', 'نهى'][id - 1],
+          'phone': by == 'store' ? '01012345678' : null,
+          'address': by == 'store' ? {'text': 'مدينة نصر، شارع عباس العقاد'} : null,
+        },
+        'items': [
+          {'item_id': 10, 'name': 'شاورما لحمة كبير', 'quantity': 2, 'price': 85},
+          {'item_id': 77, 'name': 'بطاطس محمرة', 'quantity': 1, 'price': 35},
+          {'item_id': 12, 'name': 'بيبسي', 'quantity': 2, 'price': 20},
+        ],
+      },
+    }),
 ];

@@ -40,8 +40,9 @@ class OrderActions {
     required Money amount,
     required String method,
     DateTime? at,
-  }) {
-    final uuid = _uuid.v4();
+  }) async {
+    // Paying again after a refusal retries that payment; a second uuid would record the money twice.
+    final uuid = await _sync.refusedPaymentUuid(orderId) ?? _uuid.v4();
     return _enqueue(
       'payment',
       uuid,
@@ -83,8 +84,7 @@ class OrderActions {
     await _sync.queueOutbox(kind: kind, uuid: uuid, payload: payload);
     // Push straight away when the network is there; if it is not, the row stays
     // queued and the cashier keeps selling.
-    await _sync.flush();
-    final row = await _sync.outboxRow(uuid);
+    final row = await _sync.settle(uuid);
     if (row == null) {
       return WriteResult(WriteState.failed, uuid: uuid);
     }

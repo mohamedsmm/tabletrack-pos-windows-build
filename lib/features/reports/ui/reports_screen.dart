@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import '../../../core/api/api_exception.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../core/db/kv_cache.dart';
 import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../data/reports_repository.dart';
 import '../domain/models.dart';
+import '../../orders/ui/operational_shift_chips.dart';
 import 'reports_view.dart';
 
 
@@ -20,10 +23,23 @@ class ReportsController extends Notifier<ReportPeriod> {
 final reportPeriodProvider =
     NotifierProvider<ReportsController, ReportPeriod>(ReportsController.new);
 
-final salesReportProvider = FutureProvider.autoDispose<SalesReport>((ref) async {
+class ReportShiftController extends Notifier<int?> {
+  @override
+  int? build() => null;
+
+  void set(int? shiftId) => state = shiftId;
+}
+
+final reportShiftProvider = NotifierProvider<ReportShiftController, int?>(ReportShiftController.new);
+
+final salesReportProvider = FutureProvider<SalesReport>((ref) async {
   final period = ref.watch(reportPeriodProvider);
   final services = ref.read(servicesProvider);
-  final report = await ReportsRepository(services.api).sales(period: period.value);
+  final report = await ReportsRepository(services.api, KvCache(services.db)).sales(
+    period: period.value,
+    operationalShiftId: ref.watch(reportShiftProvider),
+    allBranches: ref.read(sessionProvider).isRestaurantAdmin,
+  );
   return SalesReport(
     kpis: report.kpis,
     previous: report.previous,
@@ -31,6 +47,8 @@ final salesReportProvider = FutureProvider.autoDispose<SalesReport>((ref) async 
     paymentMethods: report.paymentMethods,
     orderTypes: report.orderTypes,
     topItems: report.topItems,
+    branches: report.branches,
+    branchesNet: report.branchesNet,
     groupBy: report.groupBy,
     periodLabel: period.label,
     branchLabel: services.api.displayHost,
@@ -47,8 +65,8 @@ class ReportsScreen extends ConsumerWidget {
     return ReportsView(
       report: report.value ?? SalesReport.empty,
       period: period,
-      loading: report.isLoading,
-      error: report.hasError ? '${report.error}' : null,
+      loading: report.isLoading && !report.hasValue,
+      error: report.hasError ? cashierMessage(report.error) : null,
       onPeriod: (value) => ref
           .read(reportPeriodProvider.notifier)
           .set(ReportPeriod(value, switch (value) {
@@ -58,6 +76,10 @@ class ReportsScreen extends ConsumerWidget {
             _ => 'اليوم',
           })),
       onRefresh: () => ref.invalidate(salesReportProvider),
+      shifts: OperationalShiftChips(
+        selected: ref.watch(reportShiftProvider),
+        onPick: ref.read(reportShiftProvider.notifier).set,
+      ),
     );
   }
 }

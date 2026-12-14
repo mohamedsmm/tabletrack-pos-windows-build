@@ -1,0 +1,341 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../../../../app/providers.dart';
+import '../../../../core/api/api_exception.dart';
+import '../../../../core/arabic_date.dart';
+import '../../../../core/feedback/app_sound.dart';
+import '../../../../core/sync/device_profile.dart';
+import '../../../../core/sync/ui/refusals_sheet.dart';
+import '../../../../core/theme/tokens.dart';
+import '../../../../core/ui/widgets.dart';
+
+class SyncCounts {
+  const SyncCounts({
+    this.orders = 0,
+    this.audit = 0,
+    this.outbox = 0,
+    this.refusals = const [],
+    this.lastSync,
+  });
+
+  final int orders;
+  final int audit;
+  final int outbox;
+  final List<String> refusals;
+  final DateTime? lastSync;
+
+  int get total => orders + audit + outbox;
+}
+
+final syncCountsProvider = FutureProvider.autoDispose<SyncCounts>((ref) async {
+  final sync = ref.read(servicesProvider).sync;
+  return SyncCounts(
+    orders: await sync.pendingOrders(),
+    audit: await sync.pendingAudit(),
+    outbox: await sync.pendingOutbox(),
+    refusals: await sync.refusals(),
+    lastSync: sync.lastSyncedAt,
+  );
+});
+
+final deviceProfileProvider = FutureProvider.autoDispose<DeviceProfile>(
+  (ref) => ref.read(servicesProvider).sync.deviceProfile(),
+);
+
+/// الجهاز والمزامنة: what this till is, whether it can reach the server, and
+/// what is still waiting to be uploaded. The device works offline, so this is
+/// the page a manager opens when a number looks stale.
+class DeviceSyncSection extends ConsumerWidget {
+  const DeviceSyncSection({super.key});
+
+  Future<void> _syncNow(WidgetRef ref) async {
+    final services = ref.read(servicesProvider);
+    final outcome = await services.sync.flush();
+    final left = await services.sync.pendingOrders() + await services.sync.pendingOutbox();
+    ref.invalidate(syncCountsProvider);
+    final notice = ref.read(noticeProvider.notifier);
+    if (!outcome.online) {
+      notice.show('لا يوجد اتصال بالسيرفر. ستتم المزامنة تلقائيًا عند عودته.', isError: true);
+    } else if (outcome.error != null) {
+      notice.show('توقفت المزامنة: ${outcome.error}', isError: true);
+    } else if (left > 0) {
+      notice.show('تمت المزامنة جزئيًا. ما زال $left بانتظار الرفع.', isError: true);
+    } else {
+      notice.show('تمت المزامنة. كل شيء مرفوع إلى السيرفر.', isSuccess: true);
+    }
+  }
+
+  Future<void> _setOfflineFirst(WidgetRef ref, bool value) async {
+    final notice = ref.read(noticeProvider.notifier);
+    try {
+      final profile = await ref.read(servicesProvider).sync.setOfflineFirst(value);
+      if (!value) {
+        notice.show('أُوقف الحفظ على الجهاز أولًا لكل أجهزة الفرع.', isSuccess: true);
+      } else if (profile.code == null) {
+        notice.show('فُعّل للفرع، لكن هذا الجهاز لم يأخذ رمزه بعد. تأكد أن الجهاز مفعّل من لوحة التحكم.', isError: true);
+      } else {
+        notice.show('فُعّل الحفظ على الجهاز أولًا. أرقام طلبات هذا الجهاز تبدأ بـ ${profile.code}.', isSuccess: true);
+      }
+    } on ApiException catch (error) {
+      notice.show(error.displayMessage, isError: true);
+    }
+    ref.invalidate(deviceProfileProvider);
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final p = Palette.of(context);
+    final session = ref.watch(sessionProvider);
+    final counts = ref.watch(syncCountsProvider).value;
+    final profile = ref.watch(deviceProfileProvider).value ?? const DeviceProfile();
+    final online = ref.watch(connectivityProvider);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CardBox(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                  child: Column(
+                    children: [
+                      _Row(label: 'اسم الجهاز', value: session.machineAlias ?? 'جهاز الكاشير'),
+                      _Row(
+                        label: 'الفرع',
+                        value: '${session.restaurantName ?? ''} · ${session.branchName ?? ''}',
+                      ),
+                      _Row(label: 'رقم الجهاز', value: session.machinePublicId ?? '—'),
+                      _Row(
+                        label: 'تاريخ التفعيل',
+                        value: session.activatedAt == null ? '—' : ArabicDate.fullDate(session.activatedAt!),
+                        last: true,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                CardBox(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          ConnectionDot(online: online),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              online ? 'متصل · ${session.baseUrl ?? ''}' : 'بدون اتصال بالسيرفر',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: T.small.copyWith(color: p.t2),
+                            ),
+                          ),
+                          PrimaryButton(
+                            label: 'مزامنة الآن',
+                            height: 36,
+                            fontSize: 13,
+                            onTap: () => _syncNow(ref),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      _Row(
+                        label: 'آخر مزامنة',
+                        value: counts?.lastSync == null ? 'لم تتم بعد' : ArabicDate.since(counts!.lastSync!),
+                      ),
+                      _Row(label: 'طلبات بانتظار الرفع', value: '${counts?.orders ?? 0}'),
+                      _Row(label: 'أحداث بانتظار الرفع', value: '${counts?.audit ?? 0}'),
+                      _Row(
+                        label: 'مدفوعات وحركات درج بانتظار الرفع',
+                        value: '${counts?.outbox ?? 0}',
+                        last: true,
+                      ),
+                      for (final refusal in counts?.refusals.take(3) ?? const <String>[])
+                        Padding(
+                          padding: const EdgeInsets.only(top: 6),
+                          child: Text('رفض السيرفر · $refusal',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: T.tiny.copyWith(color: p.bad, fontSize: 11)),
+                        ),
+                      if (counts?.refusals.isNotEmpty ?? false) ...[
+                        const SizedBox(height: 8),
+                        Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: GhostButton(
+                            label: 'مراجعة المرفوض',
+                            height: 36,
+                            onTap: () async {
+                              await showRefusals(context);
+                              ref.invalidate(syncCountsProvider);
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        SizedBox(
+          width: 320,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                CardBox(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text('التنبيهات', style: T.label.copyWith(color: p.t1)),
+                      const SizedBox(height: 4),
+                      SettingSwitchRow(
+                        label: 'صوت عند وصول طلب أونلاين',
+                        value: ref.watch(soundOnlineProvider),
+                        onChanged: (value) => ref.read(soundOnlineProvider.notifier).set(value),
+                      ),
+                      SettingSwitchRow(
+                        label: 'صوت عند جاهزية طلب في المطبخ',
+                        value: ref.watch(soundReadyProvider),
+                        onChanged: (value) => ref.read(soundReadyProvider.notifier).set(value),
+                      ),
+                      SettingSwitchRow(
+                        label: 'صوت الـPOS',
+                        hint: 'بيب عند إضافة صنف، ونغمة عند البيع، وصوت تحذير عند الرفض.',
+                        value: ref.watch(posSoundsProvider),
+                        onChanged: (value) => ref.read(posSoundsProvider.notifier).set(value),
+                        last: true,
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                CardBox(
+                  padding: const EdgeInsets.fromLTRB(14, 12, 14, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          PosSwitch(
+                            value: profile.offlineFirst,
+                            onChanged: session.can('Manage Settings')
+                                ? (value) => _setOfflineFirst(ref, value)
+                                : null,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text('حفظ الطلبات على الجهاز أولًا',
+                                style: T.small.copyWith(color: p.t1)),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'يُحفظ الطلب فورًا برقم الجهاز ويُرفع إلى السيرفر في الخلفية، فلا ينتظر الكاشير الإنترنت. '
+                        'الإعداد واحد لكل أجهزة الفرع.',
+                        style: T.tiny.copyWith(color: p.t4, fontSize: 11),
+                      ),
+                      const SizedBox(height: 4),
+                      _Row(
+                        label: 'رمز أرقام الطلبات',
+                        value: profile.code ?? 'لم يُحدَّد بعد',
+                        last: true,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class SettingSwitchRow extends StatelessWidget {
+  const SettingSwitchRow({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.onChanged,
+    this.hint,
+    this.last = false,
+  });
+
+  final String label;
+  final String? hint;
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: p.w06)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label, style: T.small.copyWith(color: p.t2)),
+                if (hint != null)
+                  Text(hint!, style: T.tiny.copyWith(color: p.t4, fontSize: 10.5)),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          PosSwitch(value: value, onChanged: onChanged),
+        ],
+      ),
+    );
+  }
+}
+
+class _Row extends StatelessWidget {
+  const _Row({required this.label, required this.value, this.last = false});
+
+  final String label;
+  final String value;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = Palette.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 9),
+      decoration: BoxDecoration(
+        border: last ? null : Border(bottom: BorderSide(color: p.w06)),
+      ),
+      child: Row(
+        children: [
+          Text(label, style: T.small.copyWith(color: p.t4, fontSize: 12.5)),
+          const Spacer(),
+          Flexible(
+            child: Text(
+              value,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.end,
+              style: T.small.copyWith(color: p.t1, fontWeight: FontWeight.w500, fontSize: 12.5),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

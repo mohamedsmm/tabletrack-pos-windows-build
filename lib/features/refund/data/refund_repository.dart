@@ -20,7 +20,8 @@ class RefundRepository {
 
   Future<List<ReturnableItem>> returnableItems(int orderId) async {
     final data = await _api.get('/pos/orders/$orderId/returnable-items');
-    return asMapList(data).map(ReturnableItem.fromJson).toList();
+    // The list sits under items, next to the order number and can_return_items.
+    return asMapList(asMap(data)['items']).map(ReturnableItem.fromJson).toList();
   }
 
   Future<void> refundPayment({
@@ -52,6 +53,7 @@ class RefundRepository {
     required String method,
     int? paymentId,
     String? notes,
+    String? approvalToken,
   }) =>
       _api.post(
         '/pos/orders/$orderId/return-items',
@@ -64,6 +66,7 @@ class RefundRepository {
           'method': method,
           if (paymentId != null) 'payment_id': paymentId,
           if (notes != null) 'notes': notes,
+          if (approvalToken != null) 'approval_token': approvalToken,
         },
         withMachine: true,
       );

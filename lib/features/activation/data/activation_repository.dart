@@ -100,4 +100,41 @@ class ActivationRepository {
 
     return PairStatus.fromJson(asMap(data));
   }
+
+  /// `POST /multi-pos/join-requests` is public: the branch code is the only thing the cashier
+  /// needs to type, and the owner approves the device from the app.
+  Future<PairRequest> createJoinRequest({
+    required String serverUrl,
+    required String branchCode,
+    required String fingerprint,
+    String? hostname,
+    String? os,
+  }) async {
+    _api.baseUrl = serverUrl;
+    final data = await _api.post(
+      '/multi-pos/join-requests',
+      body: {
+        'branch_code': branchCode,
+        'device_fingerprint': fingerprint,
+        if (hostname != null) 'hostname': hostname,
+        if (os != null) 'os': os,
+      },
+      withUser: false,
+    );
+
+    return PairRequest.fromJson(asMap(data));
+  }
+
+  Future<PairStatus> joinStatus({
+    required String uuid,
+    required String secret,
+  }) async {
+    final data = await _api.get(
+      '/multi-pos/join-requests/$uuid',
+      withUser: false,
+      headers: {'X-Join-Secret': secret},
+    );
+
+    return PairStatus.fromJson(asMap(data));
+  }
 }

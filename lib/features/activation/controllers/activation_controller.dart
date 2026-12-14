@@ -62,6 +62,27 @@ class ActivationController extends Notifier<ActivationState> {
     }
   }
 
+  /// The owner approved a QR pairing or a join request: the till already holds its machine
+  /// token, so this only writes the session and finishes the way the activation code does.
+  Future<void> completeFromPairing({
+    required String machineToken,
+    required String publicId,
+    required int branchId,
+    String? branchName,
+  }) async {
+    final session = ref.read(sessionProvider).copyWith(
+          baseUrl: state.serverUrl,
+          machineToken: machineToken,
+          machinePublicId: publicId,
+          machineAlias: state.machineAlias,
+          branchName: branchName,
+          activatedAt: DateTime.now(),
+        );
+    await ref.read(sessionProvider.notifier).update(session);
+    state = state.copyWith(loading: false, step: 2, clearError: true);
+    ref.read(connectivityProvider.notifier).markOnline();
+  }
+
   Future<void> reset() async {
     final session = ref.read(sessionProvider);
     await ref.read(sessionProvider.notifier).update(Session(

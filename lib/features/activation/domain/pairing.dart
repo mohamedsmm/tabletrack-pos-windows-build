@@ -20,7 +20,7 @@ class PairRequest {
 
   factory PairRequest.fromJson(Map<String, dynamic> json) => PairRequest(
     uuid: asString(pick(json, ['request_uuid', 'uuid'])) ?? '',
-    secret: asString(json['pair_secret']) ?? '',
+    secret: asString(pick(json, ['pair_secret', 'join_secret'])) ?? '',
     challenge: asString(json['challenge']) ?? '',
     qrPayload: asString(json['qr_payload']) ?? '',
     expiresAt: DateTime.tryParse(asString(json['expires_at']) ?? ''),
@@ -35,6 +35,7 @@ class PairStatus {
     this.branchId,
     this.branchName,
     this.deviceName,
+    this.devicePublicId,
   });
 
   final String status;
@@ -42,6 +43,9 @@ class PairStatus {
   final int? branchId;
   final String? branchName;
   final String? deviceName;
+
+  /// The till names its offline orders after this.
+  final String? devicePublicId;
 
   bool get isApproved => status == 'approved';
   bool get isPending => status == 'pending';
@@ -56,6 +60,7 @@ class PairStatus {
       branchId: asInt(branch['id']),
       branchName: asString(branch['name']),
       deviceName: asString(device['name']),
+      devicePublicId: asString(device['public_id']),
     );
   }
 }

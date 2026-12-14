@@ -24,16 +24,11 @@ class CallsController extends Notifier<List<IncomingCall>> {
 
   Future<void> _poll() async {
     final lan = ref.read(lanProvider);
-    final config = lan.config;
-    final address = switch (config.role) {
-      LanRole.hub => 'http://127.0.0.1:$hubHttpPort',
-      LanRole.client when lan.hubStatus == 'approved' => config.hubAddress,
-      _ => null,
-    };
+    final address = lan.hubAddress;
     if (address == null || _polling) return;
     _polling = true;
     try {
-      final reply = await _client.calls(address, config.role == LanRole.client ? config.token : null, _after ?? 0);
+      final reply = await _client.calls(address, lan.hubToken, _after ?? 0);
       final first = _after == null;
       // A restarted main till counts from zero again.
       final restarted = !first && reply.last < _after!;

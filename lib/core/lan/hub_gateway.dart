@@ -27,6 +27,9 @@ class HubGateway {
   ));
   bool _flushing = false;
 
+  // Bumped on every write any till makes, so each till knows at once that tables or orders moved.
+  int revision = 0;
+
   static const _passHeaders = ['authorization', 'content-type', 'accept', 'accept-language'];
   static final _localOrder = RegExp(r'/pos/orders/(-\d+)');
   static final _localKot = RegExp(r'/pos/kots/(-\d+)');
@@ -45,6 +48,7 @@ class HubGateway {
       final reply = await _send(request.method, _mapPath(path), query, bytes, headers);
       if (reply != null) {
         await _write(request.response, reply.status, reply.body, reply.contentType);
+        if (request.method != 'GET' && reply.status < 300) revision++;
         if (reply.status == 200) await _remember(request.method, path, query, reply.body);
         if (_store.hasPending) flush();
         return;
@@ -68,6 +72,7 @@ class HubGateway {
     }
     final local = await _store.handle(request.method, path, query, body, auth);
     if (local != null) {
+      if (request.method != 'GET' && local.status < 300) revision++;
       return _write(request.response, local.status, utf8.encode(jsonEncode(local.body)), 'application/json');
     }
     if (request.method == 'GET') {
@@ -267,3 +272,4 @@ class HubGateway {
 // unchanged and remembers the answers, answers order, table and kitchen routes from the local order
 // book when offline or while uploads are waiting, reports other routes as offline, and
 // uploads the queued writes in order, mapping local order, line and kitchen ticket ids to the server's.
+// Counts every successful write so the tills can refresh tables and orders straight away.

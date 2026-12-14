@@ -66,6 +66,12 @@ class HubClient {
     return (last: asInt(body['last']) ?? after, calls: asMapList(body['data']).map(IncomingCall.fromJson).toList());
   }
 
+  // How many writes the main till has passed on; a new number means tables or orders changed somewhere.
+  Future<int> revision(String address, String? token) async {
+    final reply = await _dio.get<dynamic>('$address/hub/changes', options: Options(headers: {'x-hub-token': ?token}));
+    return asInt(asMap(reply.data)['revision']) ?? 0;
+  }
+
   /// The main till's verdict on this till; 'unreachable' when it does not answer.
   Future<String> status(String address, String token) async {
     try {
@@ -83,4 +89,4 @@ class HubClient {
 // SUMMARY
 // Branch till network client: broadcasts to find main tills on the local network, joins one
 // with this device's id and name, checks whether the main till approved, removed or lost it,
-// and reads the calls the restaurant phone reported.
+// reads the calls the restaurant phone reported and the main till's count of writes.

@@ -90,6 +90,11 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
       lastSeen: DateTime.now(),
     );
     final known = {for (final device in lan.devices) device.deviceId};
+    // The name the till was activated with on the server, which the dashboard shows too.
+    final serverNames = {
+      for (final machine in lan.machines)
+        if (machine.alias.trim().isNotEmpty) machine.deviceId: machine.alias.trim(),
+    };
     final activated = [
       for (final machine in lan.machines)
         if (machine.deviceId != services.deviceId && !known.contains(machine.deviceId))
@@ -121,8 +126,10 @@ class _DevicesScreenState extends ConsumerState<DevicesScreen> {
             for (final device in lan.devices.where((device) => device.status != 'removed'))
               _Node(
                 id: 'lan:${device.deviceId}',
-                name: device.alias,
-                kind: device.isPhone ? 'موبايل المكالمات · يعرض رقم المتصل' : 'كاشير على شبكة المطعم',
+                name: serverNames[device.deviceId] ?? device.alias,
+                kind: device.isPhone
+                    ? 'موبايل المكالمات · يعرض رقم المتصل'
+                    : 'كاشير على شبكة المطعم${device.address == null ? '' : ' · ${device.address}'}',
                 status: !device.isApproved
                     ? 'بانتظار الموافقة'
                     : device.isOnline

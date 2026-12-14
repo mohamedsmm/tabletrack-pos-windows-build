@@ -18,6 +18,7 @@ import '../features/customers/ui/customers_screen.dart';
 import '../features/delivery/ui/delivery_screen.dart';
 import '../features/floor/ui/floor_screen.dart';
 import '../features/kitchen/ui/kitchen_screen.dart';
+import '../features/lan/controllers/lan_changes_controller.dart';
 import '../features/settings/manager/sections/appearance_section.dart';
 import '../features/orders/controllers/providers.dart';
 import '../features/orders/ui/orders_screen.dart';
@@ -282,6 +283,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    // Another till on the network changed a table or an order: show it now, not at the next 30-second tick.
+    ref.listen<int>(lanChangesProvider, (_, _) {
+      _refresh(_page);
+      if (ref.read(sessionProvider).can('Show Order')) ref.invalidate(ordersProvider);
+      if (ref.read(sessionProvider).can('Show Table')) ref.invalidate(openTableOrdersProvider);
+    });
     watchOnlineOrders(ref);
     watchPlatformOrders(ref);
     final p = Palette.of(context);

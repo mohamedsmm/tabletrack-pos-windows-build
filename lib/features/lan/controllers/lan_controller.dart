@@ -48,6 +48,15 @@ class LanState {
   final bool issuingCode;
   final String? codeError;
 
+  // Where this till reaches the main till's local endpoints, while it is the main till or approved by it.
+  String? get hubAddress => switch (config.role) {
+        LanRole.hub => 'http://127.0.0.1:$hubHttpPort',
+        LanRole.client when hubStatus == 'approved' => config.hubAddress,
+        _ => null,
+      };
+
+  String? get hubToken => config.role == LanRole.client ? config.token : null;
+
   LanState copyWith({
     LanConfig? config,
     List<LanDevice>? devices,

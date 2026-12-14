@@ -114,6 +114,10 @@ class HubServer {
       final body = asMap(jsonDecode(await utf8.decoder.bind(request).join()));
       return _call(request.headers.value('x-hub-token'), asString(body['number']));
     }
+    if (request.method == 'GET' && path == '/hub/changes') {
+      if (!await _isTill(request)) return (status: 403, body: {'success': false, 'message': 'Not approved'});
+      return (status: 200, body: {'success': true, 'revision': _gateway.revision});
+    }
     if (request.method == 'GET' && path == '/hub/calls') {
       if (!await _isTill(request)) return (status: 403, body: {'success': false, 'message': 'Not approved'});
       final after = int.tryParse(request.uri.queryParameters['after'] ?? '') ?? 0;
@@ -212,5 +216,5 @@ class HubServer {
 // Local network server run by the main till: answers discovery broadcasts with its name,
 // registers tills that join (pending until approved), reports each till's status on its
 // heartbeat, keeps the device list, serves the API gateway to itself and approved tills,
-// uploading the writes taken offline every 20 seconds, and passes the calls the approved
-// restaurant phone reports on to every till.
+// uploading the writes taken offline every 20 seconds, tells every till how many writes it has passed
+// so they refresh tables and orders, and passes the calls the approved restaurant phone reports on to every till.

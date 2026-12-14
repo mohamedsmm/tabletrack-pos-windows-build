@@ -1,3 +1,6 @@
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
@@ -13,7 +16,11 @@ class ActivationController extends Notifier<ActivationState> {
   @override
   ActivationState build() {
     final session = ref.read(sessionProvider);
-    return ActivationState(serverUrl: session.baseUrl ?? AppConfig.defaultBaseUrl);
+    return ActivationState(
+      serverUrl: session.baseUrl ?? AppConfig.defaultBaseUrl,
+      // Each till starts with its computer's name, so two tills never show up under one name.
+      machineAlias: kIsWeb ? 'جهاز الكاشير' : 'كاشير ${Platform.localHostname}',
+    );
   }
 
   void setServer(String value) => state = state.copyWith(serverUrl: value, clearError: true);

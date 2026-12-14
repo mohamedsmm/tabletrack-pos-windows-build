@@ -86,6 +86,8 @@ class _CallTile extends ConsumerWidget {
             : customer.ordersCount > 0
                 ? '${customer.name} · ${customer.ordersCount} طلبات سابقة'
                 : customer.name;
+    final addresses = customer?.addresses ?? const <CustomerAddress>[];
+    final address = addresses.where((a) => a.isDefault).firstOrNull ?? addresses.firstOrNull;
     return Material(
       color: Colors.transparent,
       elevation: 8,
@@ -113,6 +115,8 @@ class _CallTile extends ConsumerWidget {
                     children: [
                       Text(call.number, textDirection: TextDirection.ltr, style: T.h3.copyWith(color: p.t1)),
                       Text(who, style: T.small.copyWith(color: customer == null ? p.t3 : p.t1), overflow: TextOverflow.ellipsis),
+                      if (address != null)
+                        Text(address.address, style: T.tiny.copyWith(color: p.t2, fontSize: 12), maxLines: 2, overflow: TextOverflow.ellipsis),
                       Text('مكالمة واردة · ${ArabicDate.clock(call.at)}', style: T.tiny.copyWith(color: p.t4, fontSize: 11)),
                       if (call.handledBy != null)
                         Text('يتابعها ${call.handledBy}', style: T.tiny.copyWith(color: Palette.accent, fontSize: 11)),
@@ -148,5 +152,5 @@ class _CallTile extends ConsumerWidget {
 
 // SUMMARY
 // Card shown over any page while the restaurant phone rings: the caller's number, their saved
-// name and past orders when the number is known, the cashier already following it up, and a button
+// name, past orders and address when the number is known, the cashier already following it up, and a button
 // that claims the call and starts a delivery order with the delivery details asked for straight away.

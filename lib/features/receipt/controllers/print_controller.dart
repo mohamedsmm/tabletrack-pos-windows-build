@@ -132,7 +132,7 @@ class PrintController {
   Future<void> _recordPrinted(PosOrder order) async {
     if (order.id == 0) return;
     try {
-      await _ref.read(servicesProvider).api.post('/pos/orders/${order.id}/printed');
+      await _ref.read(servicesProvider).api.post('/pos/orders/${order.id}/printed', body: const <String, dynamic>{});
     } catch (error) {
       trace('printed record failed for order ${order.id}: $error');
     }

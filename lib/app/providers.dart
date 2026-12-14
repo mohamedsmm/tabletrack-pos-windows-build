@@ -42,6 +42,8 @@ class SessionController extends Notifier<Session> {
   }
 
   Future<void> signOut() async {
+    // Frees this person for another till; the device keeps its token for an offline unlock.
+    if (state.isSignedIn) unawaited(ref.read(servicesProvider).api.post('/auth/logout').catchError((_) => null));
     await update(state.copyWith(clearUser: true));
   }
 
@@ -113,3 +115,7 @@ String readableError(Object error) {
 }
 
 Palette paletteFor(bool dark) => dark ? Palette.dark : Palette.light;
+
+// SUMMARY
+// The app-wide providers: the device's services, the session with its tokens (signing a person
+// out also tells the server they left this till), and whether the server was last reachable.

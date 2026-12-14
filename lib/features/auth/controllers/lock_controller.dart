@@ -28,6 +28,7 @@ class LockController extends Notifier<LockScreenState> {
       state = state.copyWith(now: DateTime.now());
     });
     ref.onDispose(() => _clock?.cancel());
+    ref.read(servicesProvider).api.onUnauthorized = _signedOutByServer;
     final initial = LockScreenState(
       now: DateTime.now(),
       branchName: session.branchName,
@@ -36,6 +37,16 @@ class LockController extends Notifier<LockScreenState> {
     );
     Future.microtask(load);
     return initial;
+  }
+
+  // The server drops this till's token when the same person signs in on another one after this one went quiet.
+  void _signedOutByServer() {
+    if (!ref.read(sessionProvider).isSignedIn) return;
+    unawaited(ref.read(sessionProvider.notifier).signOut());
+    state = state.copyWith(
+      awaitingShift: false,
+      error: 'انتهت جلستك على هذا الجهاز، وقد يكون حسابك فُتح على جهاز آخر. سجّل الدخول من جديد.',
+    );
   }
 
   AuthRepository get _auth => AuthRepository(ref.read(servicesProvider).api);
@@ -388,3 +399,7 @@ class ShiftGateController extends Notifier<bool> {
 }
 
 final shiftGateProvider = NotifierProvider<ShiftGateController, bool>(ShiftGateController.new);
+
+// SUMMARY
+// The lock screen's logic: the staff list, the PIN pad with its online and offline doors, the
+// shift that must open before the till appears, and the return here when the server ends a sign-in.

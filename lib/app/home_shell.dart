@@ -90,6 +90,8 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void initState() {
     super.initState();
     _syncTimer = Timer.periodic(AppConfig.liveRefresh, (_) {
+      // The server refuses this person on another till only while this one keeps calling in.
+      unawaited(ref.read(servicesProvider).api.get('/auth/me').catchError((_) => null));
       _sync();
       _refresh(_page);
       // Kept fresh off its page too: it is what rings for a new online order.
@@ -469,3 +471,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
   }
 }
+
+// SUMMARY
+// The signed-in till: its pages and side bar, the regular refresh that keeps data and the
+// person's sign-in fresh on the server, the idle auto-lock, and the bars for printing and updates.

@@ -72,7 +72,8 @@ class Palette extends ThemeExtension<Palette> {
   // Ink and warm paper neutrals taken from hyv.me's stylesheet (--ink, --canvas, --muted).
   static const Color brand = Color(0xFF11110F);
   static const Color paper = Color(0xFFF4EFE5);
-  static const Color amber = Color(0xFFE3A42A);
+  // The site's honey (--timing): the accent that reads as iCodet's own.
+  static const Color amber = Color(0xFFC69218);
 
   // The colours a restaurant can pick for its till; the first is iCodet's own.
   static const brandChoices = <Color>[
@@ -106,7 +107,7 @@ class Palette extends ThemeExtension<Palette> {
   static const Palette light = Palette(
     isDark: false,
     bg: Color(0xFFF4EFE5),
-    panel: Color(0xFFFFFCF6),
+    panel: Color(0xFFFFFAF0),
     card: Color(0xFFFAF6EE),
     raised: Color(0xFFFFFFFF),
     sunken: Color(0xFFF1ECE2),
@@ -214,9 +215,17 @@ class G {
   static const double xxxl = 36;
 }
 
-/// Typography from the design: Readex Pro, tabular numerals for money and clocks.
+/// Typography from the site: Satoshi for Latin, Noto Sans Arabic for Arabic,
+/// tabular numerals for money and clocks.
 class T {
-  static const String family = 'Readex Pro';
+  static const String family = 'Satoshi';
+
+  /// Everything Arabic falls through to this one: Satoshi has no Arabic glyphs,
+  /// so a mixed string still reads as one product instead of two.
+  static const String arabicFamily = 'Noto Sans Arabic';
+
+  /// The fallback chain, in the order text resolves.
+  static const List<String> fallback = [arabicFamily];
 
   static const TextStyle clock = TextStyle(
     fontFamily: family,

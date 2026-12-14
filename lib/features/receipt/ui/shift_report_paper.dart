@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/money.dart';
+import '../../../core/theme/tokens.dart';
 import '../../orders/domain/models.dart';
 import '../../shift/domain/models.dart';
 import '../domain/receipt_texts.dart';
@@ -39,7 +40,7 @@ class ShiftReportPaper extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTextStyle(
-        style: TextStyle(fontFamily: 'Readex Pro', color: _ink, fontSize: 15 * s, height: 1.4),
+        style: TextStyle(fontFamily: T.family, fontFamilyFallback: T.fallback, color: _ink, fontSize: 15 * s, height: 1.4),
         child: Container(
           width: width,
           color: _paper,

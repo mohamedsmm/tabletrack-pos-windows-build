@@ -189,6 +189,12 @@ class LockView extends StatelessWidget {
                   style: T.small.copyWith(color: p.t4, fontSize: 13),
                 ),
                 const Spacer(),
+                Image.asset('assets/icon/app.png', width: 18, height: 18),
+                const SizedBox(width: 8),
+                Text('iCodet POS',
+                    style: T.small.copyWith(
+                        color: p.t3, fontSize: 13, fontWeight: FontWeight.w600)),
+                const SizedBox(width: 10),
                 Text('الإصدار ${AppConfig.appVersion}',
                     style: T.small.copyWith(color: p.t4, fontSize: 13)),
               ],

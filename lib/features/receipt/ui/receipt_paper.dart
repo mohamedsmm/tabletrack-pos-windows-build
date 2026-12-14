@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 
 import '../../../core/money.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../core/ui/qr_painter.dart';
 import '../../orders/domain/models.dart';
 import '../domain/receipt_options.dart';
@@ -52,7 +53,7 @@ class ReceiptPaper extends StatelessWidget {
     return Directionality(
       textDirection: options.english ? TextDirection.ltr : TextDirection.rtl,
       child: DefaultTextStyle(
-        style: TextStyle(fontFamily: 'Readex Pro', color: _ink, fontSize: 16 * s, height: 1.45),
+        style: TextStyle(fontFamily: T.family, fontFamilyFallback: T.fallback, color: _ink, fontSize: 16 * s, height: 1.45),
         child: Container(
           width: width,
           color: _paper,

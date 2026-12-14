@@ -13,11 +13,15 @@ import 'receipt.dart';
 /// dots: no code page, no firmware Arabic support, no font on the device.
 class ReceiptRasterizer {
   const ReceiptRasterizer({
-    this.fontFamily = 'Readex Pro',
+    this.fontFamily = 'Satoshi',
+    this.fontFamilyFallback = const ['Noto Sans Arabic'],
     this.threshold = 175,
   });
 
   final String fontFamily;
+
+  /// Arabic comes from the second family: the first has no Arabic glyphs.
+  final List<String> fontFamilyFallback;
   final int threshold;
 
   /// Space around the content, in dots.
@@ -146,6 +150,7 @@ class ReceiptRasterizer {
           text: isolateLtrRuns(text),
           style: TextStyle(
             fontFamily: fontFamily,
+            fontFamilyFallback: fontFamilyFallback,
             fontSize: fontSize,
             fontWeight: weight,
             color: const Color(0xFF000000),
@@ -198,6 +203,7 @@ class ReceiptRasterizer {
               text: isolateLtrRuns(column.trim()),
               style: TextStyle(
                 fontFamily: fontFamily,
+            fontFamilyFallback: fontFamilyFallback,
                 fontSize: fontSize * scale,
                 fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
                 color: const Color(0xFF000000),
@@ -218,6 +224,7 @@ class ReceiptRasterizer {
           text: isolateLtrRuns(text),
           style: TextStyle(
             fontFamily: fontFamily,
+            fontFamilyFallback: fontFamilyFallback,
             fontSize: fontSize * scale,
             fontWeight: bold ? FontWeight.w700 : FontWeight.w400,
             color: const Color(0xFF000000),
@@ -259,6 +266,7 @@ class ReceiptRasterizer {
       text: ' ',
       style: TextStyle(
         fontFamily: fontFamily,
+            fontFamilyFallback: fontFamilyFallback,
         fontSize: fontSize * 0.6,
         height: 1,
       ),

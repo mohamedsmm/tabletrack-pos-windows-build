@@ -6,6 +6,7 @@ import '../../../core/db/database_platform_io.dart'
     if (dart.library.js_interop) '../../../core/db/database_platform_web.dart'
     as platform;
 import '../../../core/money.dart';
+import '../../../core/theme/tokens.dart';
 import '../../../core/ui/widgets.dart';
 import '../../catalog/data/local_menu.dart';
 import '../../catalog/domain/models.dart';
@@ -108,7 +109,7 @@ class _MenuProofScreenState extends State<MenuProofScreen> {
                     Text(
                       'المنيو',
                       style: TextStyle(
-                        fontFamily: 'Readex Pro',
+                        fontFamily: T.family, fontFamilyFallback: T.fallback,
                         fontSize: 18,
                         fontWeight: FontWeight.w700,
                         color: Theme.of(context).colorScheme.onSurface,
@@ -135,7 +136,7 @@ class _MenuProofScreenState extends State<MenuProofScreen> {
                         Text(
                           category.name,
                           style: TextStyle(
-                            fontFamily: 'Readex Pro',
+                            fontFamily: T.family, fontFamilyFallback: T.fallback,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             color: Theme.of(context).colorScheme.onSurface,
@@ -153,7 +154,7 @@ class _MenuProofScreenState extends State<MenuProofScreen> {
                                   child: Text(
                                     item.name,
                                     style: TextStyle(
-                                      fontFamily: 'Readex Pro',
+                                      fontFamily: T.family, fontFamilyFallback: T.fallback,
                                       fontSize: 13,
                                       color: Theme.of(context).colorScheme.onSurface,
                                     ),
@@ -162,7 +163,7 @@ class _MenuProofScreenState extends State<MenuProofScreen> {
                                 Text(
                                   Money(item.prices[0]?.minor ?? 0).format(),
                                   style: TextStyle(
-                                    fontFamily: 'Readex Pro',
+                                    fontFamily: T.family, fontFamilyFallback: T.fallback,
                                     fontSize: 13,
                                     color: Theme.of(context).colorScheme.onSurfaceVariant,
                                   ),

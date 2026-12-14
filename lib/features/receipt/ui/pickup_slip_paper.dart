@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../core/theme/tokens.dart';
+
 import '../domain/receipt_texts.dart';
 import 'receipt_paper.dart';
 
@@ -23,7 +25,7 @@ class PickupSlipPaper extends StatelessWidget {
     return Directionality(
       textDirection: options.english ? TextDirection.ltr : TextDirection.rtl,
       child: DefaultTextStyle(
-        style: TextStyle(fontFamily: 'Readex Pro', color: _ink, fontSize: 15 * s, height: 1.4),
+        style: TextStyle(fontFamily: T.family, fontFamilyFallback: T.fallback, color: _ink, fontSize: 15 * s, height: 1.4),
         child: Container(
           width: width,
           color: _paper,

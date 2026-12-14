@@ -2,9 +2,9 @@ import 'dart:math' as math;
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
-import 'package:qr/qr.dart';
 
 import '../../../core/money.dart';
+import '../../../core/ui/qr_painter.dart';
 import '../../orders/domain/models.dart';
 import '../domain/receipt_options.dart';
 import '../domain/receipt_texts.dart';
@@ -473,7 +473,7 @@ class _Body extends StatelessWidget {
     final size = 92 * s;
     final (Widget? code, String title, String hint) = switch (options.qr) {
       ReceiptQr.menu when options.menuUrl != null =>
-        (CustomPaint(size: Size.square(size), painter: _QrPainter(options.menuUrl!)), texts.menuQrTitle, texts.menuQrHint),
+        (CustomPaint(size: Size.square(size), painter: QrPainter(options.menuUrl!)), texts.menuQrTitle, texts.menuQrHint),
       ReceiptQr.payment when art.paymentQr != null =>
         (SizedBox.square(dimension: size, child: RawImage(image: art.paymentQr, fit: BoxFit.contain)), texts.paymentQrTitle, texts.paymentQrHint),
       _ => (null, '', ''),
@@ -654,29 +654,6 @@ class _DashPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DashPainter old) => old.s != s;
-}
-
-class _QrPainter extends CustomPainter {
-  _QrPainter(this.data);
-
-  final String data;
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final image = QrImage(QrCode(payload: QrPayload.fromString(data)));
-    final cell = size.width / image.moduleCount;
-    final paint = Paint()..color = _ink;
-    for (var row = 0; row < image.moduleCount; row++) {
-      for (var column = 0; column < image.moduleCount; column++) {
-        if (image.isDark(row, column)) {
-          canvas.drawRect(Rect.fromLTWH(column * cell, row * cell, cell + .5, cell + .5), paint);
-        }
-      }
-    }
-  }
-
-  @override
-  bool shouldRepaint(_QrPainter old) => old.data != data;
 }
 
 // SUMMARY

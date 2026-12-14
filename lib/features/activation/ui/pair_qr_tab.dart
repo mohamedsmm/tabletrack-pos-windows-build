@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:qr_flutter/qr_flutter.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/theme/tokens.dart';
+import '../../../core/ui/qr_painter.dart';
 import '../../../core/ui/widgets.dart';
 import '../controllers/activation_controller.dart';
 import '../data/activation_repository.dart';
@@ -152,7 +152,7 @@ class _PairQrTabState extends ConsumerState<PairQrTab> {
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(R.panel),
                 ),
-                child: QrImageView(data: request.qrPayload, size: 260),
+                child: CustomPaint(size: const Size.square(260), painter: QrPainter(request.qrPayload)),
               ),
               const SizedBox(height: 16),
               Text(

@@ -63,20 +63,12 @@ PosOrder _order({required bool english}) => PosOrder(
       payments: [OrderPayment(id: 1, amount: Money.parse('700'), method: 'cash')],
     );
 
-/// The two families the app ships: Satoshi carries the Latin, Noto Sans Arabic
-/// the Arabic, exactly as the theme resolves them at runtime.
 Future<void> _loadFont() async {
-  final latin = FontLoader('Satoshi');
-  for (final name in ['Light', 'Regular', 'Medium', 'Semibold', 'Bold']) {
-    latin.addFont(rootBundle.load('assets/fonts/Satoshi-$name.ttf'));
+  final loader = FontLoader('Readex Pro');
+  for (final weight in [300, 400, 500, 600, 700]) {
+    loader.addFont(rootBundle.load('assets/fonts/ReadexPro-$weight.ttf'));
   }
-  await latin.load();
-
-  final arabic = FontLoader('Noto Sans Arabic');
-  for (final name in ['Regular', 'Medium', 'Bold']) {
-    arabic.addFont(rootBundle.load('assets/fonts/NotoSansArabic-$name.ttf'));
-  }
-  await arabic.load();
+  await loader.load();
 }
 
 void main() {

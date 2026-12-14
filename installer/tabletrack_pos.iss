@@ -28,9 +28,6 @@ OutputDir=..\build\installer
 OutputBaseFilename=iCodetPOS-Setup-{#AppVersion}
 VersionInfoVersion={#AppVersion}
 SetupIconFile=..\assets\icon\app.ico
-; The site's mark on the site's paper: the same picture the download page shows.
-WizardImageFile=..\installer\banner.bmp
-WizardSmallImageFile=..\installer\banner-small.bmp
 UninstallDisplayIcon={app}\{#AppExeName}
 Compression=lzma2
 SolidCompression=yes

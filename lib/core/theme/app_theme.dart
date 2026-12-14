@@ -10,7 +10,6 @@ class AppTheme {
       useMaterial3: true,
       brightness: palette.isDark ? Brightness.dark : Brightness.light,
       fontFamily: T.family,
-      fontFamilyFallback: T.fallback,
       scaffoldBackgroundColor: palette.bg,
       colorScheme: ColorScheme.fromSeed(
         seedColor: Palette.accent,

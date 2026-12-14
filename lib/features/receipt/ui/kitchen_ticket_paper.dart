@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../core/theme/tokens.dart';
-
 import '../../orders/domain/models.dart';
 import '../domain/receipt_texts.dart';
 import 'receipt_paper.dart';
@@ -35,7 +33,7 @@ class KitchenTicketPaper extends StatelessWidget {
     return Directionality(
       textDirection: TextDirection.rtl,
       child: DefaultTextStyle(
-        style: TextStyle(fontFamily: T.family, fontFamilyFallback: T.fallback, color: _ink, fontSize: 16 * s, height: 1.35),
+        style: TextStyle(fontFamily: 'Readex Pro', color: _ink, fontSize: 16 * s, height: 1.35),
         child: Container(
           width: width,
           color: _paper,

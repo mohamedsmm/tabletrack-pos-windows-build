@@ -8,6 +8,7 @@ import 'session_payloads.dart';
 import '../../../core/api/api_client.dart';
 import '../../../core/api/api_exception.dart';
 import '../../../core/db/kv_cache.dart';
+import '../../../core/diag/trace.dart';
 import '../../../core/json.dart';
 import '../../../core/money.dart';
 import '../../../core/sync/sync_service.dart';
@@ -22,6 +23,7 @@ class ShiftRepository {
 
   static const _activeKey = 'shift.active';
   static const _drawerKey = 'shift.drawer';
+  static const _knownKey = 'shift.known';
 
   Future<CashSession?> activeSession() async {
     try {
@@ -41,7 +43,7 @@ class ShiftRepository {
       // 404 "No active session found" and the cashier simply opens a shift.
       if (error.statusCode == 404) {
         await _cache.write(_activeKey, null);
-        return _offlineOpened();
+        return await _offlineOpened() ?? await _knownOpenSession();
       }
       if (!error.isOffline) rethrow;
       return await _offlineOpened() ?? await _lastKnownSession();
@@ -90,6 +92,26 @@ class ShiftRepository {
       return null;
     }
     return session;
+  }
+
+  // The server once refused a new shift because this cashier's shift is open on this drawer, while its
+  // active-shift lookup still answered none; reading that shift by id keeps the till from asking forever.
+  Future<CashSession?> _knownOpenSession() async {
+    final id = asInt(asMap(await _cache.read(_knownKey))['id']);
+    if (id == null) return null;
+    try {
+      final map = asMap(await _api.get('/pos/cash-register/sessions/$id', withMachine: true));
+      final session = CashSession.fromJson(map);
+      if (session.id == id && session.isOpen && await _onThisDrawer(session) != null) {
+        trace('shift active lookup found none; using open shift $id');
+        await _cache.write(_activeKey, map);
+        return session;
+      }
+    } on ApiException catch (error) {
+      if (error.isOffline) return null;
+    }
+    await _cache.write(_knownKey, null);
+    return null;
   }
 
   Future<bool> _closeQueued(bool Function(Map<String, dynamic>) matches) async {
@@ -168,8 +190,11 @@ class ShiftRepository {
       data = await _sendOrQueue('shift_open', uuid, '/pos/cash-register/sessions/open', payload);
     } on ApiException catch (error) {
       // The cashier's shift is already open on this very drawer: show it instead of a refusal.
-      final held = asInt(asMap(error.details?['data'])['cash_register_id']);
+      final refusal = asMap(error.details?['data']);
+      final held = asInt(refusal['cash_register_id']);
       if (error.statusCode != 409 || held == null || held != drawer?.id) rethrow;
+      final sessionId = asInt(refusal['session_id']);
+      if (sessionId != null) await _cache.write(_knownKey, {'id': sessionId});
       return await activeSession() ?? (throw error);
     }
     if (data == null) {
@@ -323,4 +348,5 @@ class ShiftRepository {
 
 // SUMMARY
 // The till's shifts on the server and offline: the drawer this device works on, the cashier's open
-// shift on that drawer, opening and closing, cash movements, approvals and the shift's summary.
+// shift on that drawer, also when the server names it only in its refusal to open another, opening and
+// closing, cash movements, approvals and the shift's summary.

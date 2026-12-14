@@ -97,6 +97,7 @@ class ApiClient {
     bool raw = false,
     /// Optional bootstrap calls must not sign the cashier out when they fail.
     bool signOutOn401 = true,
+    Map<String, String>? headers,
   }) => _send(
     'GET',
     path,
@@ -105,6 +106,7 @@ class ApiClient {
     withMachine: withMachine,
     raw: raw,
     signOutOn401: signOutOn401,
+    extraHeaders: headers,
   );
 
   /// [asUser] sends the call with another staff member's token, so work taken
@@ -155,8 +157,11 @@ class ApiClient {
     bool withUser = true,
   }) => _send('PUT', path, body: body, query: query, withUser: withUser);
 
-  Future<dynamic> delete(String path, {bool withUser = true}) =>
-      _send('DELETE', path, withUser: withUser);
+  Future<dynamic> delete(
+    String path, {
+    bool withUser = true,
+    bool withMachine = false,
+  }) => _send('DELETE', path, withUser: withUser, withMachine: withMachine);
 
   Future<dynamic> _send(
     String method,
@@ -168,8 +173,9 @@ class ApiClient {
     bool raw = false,
     bool signOutOn401 = true,
     String? asUser,
+    Map<String, String>? extraHeaders,
   }) async {
-    final headers = <String, String>{};
+    final headers = <String, String>{...?extraHeaders};
     final bearer = asUser ?? userToken;
     if (withUser && bearer != null) {
       headers['Authorization'] = 'Bearer $bearer';

@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../app/providers.dart';
 import '../../../core/money.dart';
 import '../../../core/feedback/app_sound.dart';
+import '../../approvals/ui/owner_approval_dialog.dart';
 import '../../auth/ui/manager_approval_dialog.dart';
 import '../../catalog/domain/models.dart';
 import '../../customers/ui/customer_picker_dialog.dart';
@@ -168,15 +169,18 @@ class MainScreen extends ConsumerWidget {
     final controller = ref.read(saleProvider.notifier);
     final order = await controller.submit(action: action);
     if (order != null || !controller.needsManager || !context.mounted) return order;
-    final token = await askManagerApproval(
-      context,
-      ref,
-      action: 'discount',
-      title: 'خصم على الطلب',
-      amount: ref.read(saleProvider).totals.discount,
-    );
+    final token = await _discountApproval(context, ref);
     if (token == null) return null;
     return controller.submit(action: action, approvalToken: token);
+  }
+
+  // The owner approves from his phone; the manager PIN stays for a till with no owner in reach.
+  Future<String?> _discountApproval(BuildContext context, WidgetRef ref) async {
+    final discount = ref.read(saleProvider).totals.discount;
+    final outcome = await showOwnerApprovalDialog(context, action: 'discount', amount: double.parse(discount.toApi()));
+    if (outcome == null || !context.mounted) return null;
+    if (!outcome.useManagerPin) return outcome.token;
+    return askManagerApproval(context, ref, action: 'discount', title: 'خصم على الطلب', amount: discount);
   }
 
   Future<void> _openPay(BuildContext context, WidgetRef ref) async {

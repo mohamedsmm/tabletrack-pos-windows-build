@@ -63,6 +63,9 @@ class SaleState {
   final bool offline;
   final String? error;
   final String? info;
+
+  /// The last refusal was a manager approval, so the screen can offer the owner
+  /// request or the manager PIN instead of only showing the message.
   final PosOrder? lastOrder;
   final List<PosTable> tables;
 

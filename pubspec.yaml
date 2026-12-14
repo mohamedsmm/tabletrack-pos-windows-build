@@ -47,6 +47,7 @@ dependencies:
   uuid: ^4.6.0
   intl: ^0.20.3
   device_info_plus: ^13.3.0
+  qr_flutter: ^4.1.0
   window_manager: ^0.7.2
   esc_pos_utils_plus: ^2.0.4
   collection: ^1.19.1

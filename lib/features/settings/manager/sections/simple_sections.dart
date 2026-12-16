@@ -9,6 +9,7 @@ import '../../../../core/ui/admin_dialogs.dart';
 import '../../../../core/ui/widgets.dart';
 import '../../../license/controllers/packages_controller.dart';
 import '../../../restaurant/data/branch_switcher.dart';
+import '../../../receipt/data/local_receipt_settings.dart';
 import '../../../restaurant/data/local_restaurant_profile.dart';
 import '../../../settings/ui/database_backup_card.dart';
 
@@ -74,6 +75,8 @@ class RestaurantSection extends ConsumerWidget {
     try {
       final branch = await switcher.switchTo(chosen);
       await ref.read(sessionProvider.notifier).update(session.copyWith(branchId: branch.id, branchName: branch.name));
+      // The receipt copy is per branch: load the new branch's before the next bill prints.
+      await LocalReceiptSettings(services.db, services.api, branchId: branch.id).load();
       // Every page holds the old branch's answers; starting over loads the new branch cleanly.
       await services.db.restartApp();
     } catch (error) {

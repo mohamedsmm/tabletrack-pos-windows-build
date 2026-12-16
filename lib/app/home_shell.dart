@@ -94,6 +94,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       unawaited(ref.read(servicesProvider).api.get('/auth/me').catchError((_) => null));
       _sync();
       _refresh(_page);
+      // One tiny read: the receipt copy reloads only when this branch's settings version moved.
+      final receiptServices = ref.read(servicesProvider);
+      LocalReceiptSettings(receiptServices.db, receiptServices.api, branchId: ref.read(sessionProvider).branchId ?? 0)
+          .refreshIfStale()
+          .ignore();
       // Kept fresh off its page too: it is what rings for a new online order.
       if (ref.read(sessionProvider).can('Show Order')) {
         ref.invalidate(ordersProvider);
@@ -135,7 +140,7 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     if (session.can('Show Delivery Executive')) ref.read(deliveryOrdersProvider);
     // Receipts print from the device's copy, so it is refreshed while the till is online.
     final services = ref.read(servicesProvider);
-    LocalReceiptSettings(services.db, services.api).load().ignore();
+    LocalReceiptSettings(services.db, services.api, branchId: session.branchId ?? 0).load().ignore();
   }
 
   // Pages opened from a shortcut keep their rail item lit, so the cashier still sees where they are.

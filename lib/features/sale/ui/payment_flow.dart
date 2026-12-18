@@ -101,7 +101,6 @@ Future<bool> collectPayment(
   // network printer that does not answer costs its socket timeout on every
   // copy, and the next sale waited with them.
   final printing = _printReceipt(ref, order.id);
-  final paymentId = await OrdersRepository(ref.read(servicesProvider).api).paymentId(order.id);
   final receipt = controller.lastReceipt;
   final change = receipt?.change == null ? null : receipt!.change + (result.amount - amount);
   if (context.mounted) {
@@ -109,7 +108,7 @@ Future<bool> collectPayment(
       context: context,
       builder: (_) => PaymentDoneDialog(
         orderNumber: order.orderNumber,
-        paymentId: paymentId,
+        paymentId: receipt?.paymentId,
         paid: receipt?.paid,
         change: change,
         tableFreed: receipt?.tableFreed ?? false,
@@ -221,3 +220,7 @@ class PaymentDoneDialog extends StatelessWidget {
     ));
   }
 }
+
+// SUMMARY
+// Taking payment for an order: asks for the amount and method, records it, prints the receipt and
+// shows the payment-done screen with the payment number, the change and whether the table was freed.

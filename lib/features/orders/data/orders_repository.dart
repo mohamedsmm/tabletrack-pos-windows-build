@@ -95,23 +95,6 @@ class OrdersRepository {
     }
   }
 
-  /// The id of the payment row the server recorded for this order. The cashier
-  /// reads this number back when the drawer is checked, so it has to come from
-  /// the server; null when the server does not report one.
-  Future<int?> paymentId(int orderId) async {
-    try {
-      final data = await _api.get('/pos/orders/$orderId/refundable-payments');
-      final payload = data is Map && data['data'] is Map ? data['data'] : data;
-      final payments = payload is Map ? payload['payments'] : null;
-      final rows = asMapList(payments);
-      if (rows.isEmpty) return null;
-      final id = rows.last['id'];
-      return id is int ? id : int.tryParse('$id');
-    } catch (_) {
-      return null;
-    }
-  }
-
   Future<PosOrder> get(int id) async =>
       PosOrder.fromJson(asMap(await _get('/pos/orders/$id', const {})));
 
@@ -267,3 +250,7 @@ class OrderCounters {
         _ => null,
       };
 }
+
+// SUMMARY
+// Orders as the server holds them: lists, one order with its kitchen tickets, and the status,
+// item and discount changes the orders screen sends.

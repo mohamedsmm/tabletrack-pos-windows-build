@@ -90,9 +90,11 @@ class _HomeShellState extends ConsumerState<HomeShell> {
   void initState() {
     super.initState();
     _syncTimer = Timer.periodic(AppConfig.liveRefresh, (_) {
+      _sync();
+      // A locked till only uploads; its screens and the sign-in check wait for the next person.
+      if (!ref.read(sessionProvider).isSignedIn) return;
       // The server refuses this person on another till only while this one keeps calling in.
       unawaited(ref.read(servicesProvider).api.get('/auth/me').catchError((_) => null));
-      _sync();
       _refresh(_page);
       // One tiny read: the receipt copy reloads only when this branch's settings version moved.
       final receiptServices = ref.read(servicesProvider);

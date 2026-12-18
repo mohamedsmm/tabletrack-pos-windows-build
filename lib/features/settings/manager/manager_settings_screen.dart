@@ -3,7 +3,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../app/providers.dart';
 import '../../../core/arabic_date.dart';
-import '../../../core/db/kv_cache.dart';
 import '../../../core/json.dart';
 import '../../../core/ui/widgets.dart';
 import '../../devices/ui/devices_screen.dart';
@@ -13,7 +12,6 @@ import '../../license/ui/license_screen.dart';
 import '../../menu/ui/menu_editor_screen.dart';
 import '../../payments/ui/payment_methods_screen.dart';
 import '../../platforms/ui/platform_links_screen.dart';
-import '../../printers/data/printers_repository.dart';
 import '../../printers/ui/printers_screen.dart';
 import '../../staff/data/staff_repository.dart';
 import '../../staff/ui/staff_screen.dart';
@@ -49,7 +47,7 @@ final managerOverviewProvider = FutureProvider.autoDispose<ManagerOverviewData>(
   }
 
   final taxes = await safe(() => TaxesRepository(api).settings());
-  final staff = await safe(() => StaffRepository(api).members());
+  final staff = session.can('Show Staff Member') ? await safe(() => StaffRepository(api).members()) : null;
   final payments = await safe(() async => asMapList(await api.get('/pos/payment-methods')));
   final printers = await safe(() => LocalPrinters(services.db, api).printers(cached: true));
   final machines = await safe(() async => asMapList(await api.get('/pos/multi-pos/machines')));
@@ -284,3 +282,7 @@ class _OverviewSection extends ConsumerWidget {
 }
 
 final managerSections = [for (final group in managerGroups) ...group.sections];
+
+// SUMMARY
+// The restaurant settings screen: an overview with counts and alerts read only for what the signed-in
+// person may see, and the sections for taxes, staff, payments, printers, devices and the plan.

@@ -741,7 +741,7 @@ class SaleController extends Notifier<SaleState> {
       payment: {'amount': amount.toApi(), 'method': method, 'uuid': _uuid.v4()},
     );
     final applied = amount.minor > order.total.minor ? order.total : amount;
-    lastReceipt = (paid: applied, change: amount - applied, tableFreed: false);
+    lastReceipt = (paid: applied, change: amount - applied, tableFreed: false, paymentId: null);
     return PosOrder(
       id: 0,
       orderNumber: order.orderNumber,
@@ -763,7 +763,7 @@ class SaleController extends Notifier<SaleState> {
   /// The last payment as the server reported it: what it applied, the change it
   /// says is due, and whether the table was freed. The cashier's receipt panel
   /// reads these, never a local subtraction.
-  ({Money paid, Money change, bool tableFreed})? lastReceipt;
+  ({Money paid, Money change, bool tableFreed, int? paymentId})? lastReceipt;
 
   /// Records a payment against a saved order. Cash lands in the drawer on the
   /// server side; the app must not send a drawer movement of its own.
@@ -793,6 +793,7 @@ class SaleController extends Notifier<SaleState> {
           paid: Money.fromJson(reply['amount_paid'] ?? 0),
           change: Money.fromJson(change ?? 0),
           tableFreed: reply['table_freed'] == true,
+          paymentId: asInt(reply['payment_id']),
         );
         state = state.copyWith(
           submitting: false,
@@ -826,3 +827,7 @@ class SaleController extends Notifier<SaleState> {
 final saleProvider = NotifierProvider<SaleController, SaleState>(
   SaleController.new,
 );
+
+// SUMMARY
+// The sale in progress: menu, cart, order type, customer, table and discounts, sending the order and
+// its payments to the server or the device queue, and the last payment as the server reported it.
